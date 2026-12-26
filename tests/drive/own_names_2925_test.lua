@@ -1,7 +1,7 @@
 -- 2.9.25: three things a driver's own set-up got wrong.
 --  1. A place name of the driver's own with the real place under "Also called": every ride booked through Wuber was refused.
 --  2. A crew Warlock who learned to summon after joining never came onto the list of who summons.
---  3. The EU's RP and RP-PvP servers were not built in.
+--  3. The EU's RP-PvP servers were not built in, and one server had a type its players do not agree on.
 -- Loaded by tests/run.lua with its helper table T.
 local T = ...
 local test, eq, ok, H = T.test, T.eq, T.ok, T.H
@@ -151,11 +151,46 @@ test("own names 2925: Take turns with only the captain on the list brings in the
 	T.clean(w)
 end)
 
-test("own names 2925: the EU's RP and RP-PvP servers are built in; one whose players do not agree is not", function()
-	local w = T.newWorld()
-	local c = T.rider(w, T.TESTCHAR)
-	local S = c.W.SERVER_TYPES
-	eq(S[6943], "EU-RPPvP") eq(S[6951], "EU-RPPvP") eq(S[6944], "EU-RP") eq(S[6952], "EU-RP")
-	eq(S[6936], nil)
+-- a client on server `id` whose game names no realm; saved: its saved settings
+local function on(id, saved)
+	local w = T.newWorld({ seed = 1, realm = "" })
+	local add = w.addClient
+	function w.addClient(self, name, o)
+		o.prepare = function(env)
+			local real = env.UnitGUID
+			env.UnitGUID = function(u) if u == "player" then return "Player-" .. id .. "-0A1B2C3D" end return real(u) end
+		end
+		return add(self, name, o)
+	end
+	local c = T.rider(w, T.TESTCHAR, { faction = "Alliance", realm = "", class = "WARRIOR", saved = saved })
+	T.settle(w)
+	return w, c
+end
+
+test("own names 2925: the EU's RP-PvP servers are built in; servers whose players do not agree are not", function()
+	for _, id in ipairs({ 6943, 6951 }) do
+		local w, c = on(id)
+		eq(c.W.RulesetSure(), "EU-RPPvP", "server " .. id)
+		T.clean(w)
+	end
+	local w, c = on(6936)
+	for _, id in ipairs({ 6936, 6944, 6952 }) do eq(c.W.SERVER_TYPES[id], nil, "server " .. id) end
+	eq(c.W.RulesetKnown(), nil)
+	T.clean(w)
+end)
+
+test("own names 2925: the type 2.9.24 saved for a server in doubt is forgotten; the player's own pick stays", function()
+	local function saved(chosen)
+		return { Wuber = { serverRuleset = { [6936] = "US-RPPvP" }, serverRulesetChosen = chosen and { [6936] = true } or {},
+			chars = { [key(T.TESTCHAR)] = { ruleset = "US-RPPvP", rulesetServer = 6936, rulesetChosen = chosen } } } }
+	end
+	local w, c = on(6936, saved(nil))
+	eq(c.W.RulesetKnown(), nil, "not remembered")
+	eq(c.W.RulesetSure(), nil, "so nobody is left out by it")
+	ok(c.W.SetRuleset("US-RP"), "picked")
+	eq(c.W.RulesetSure(), "US-RP")
+	T.clean(w)
+	w, c = on(6936, saved(true))
+	eq(c.W.RulesetSure(), "US-RPPvP", "their own pick")
 	T.clean(w)
 end)
