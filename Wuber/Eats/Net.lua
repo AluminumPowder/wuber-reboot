@@ -237,6 +237,11 @@ local function beaconFields(t)
 	if f11 ~= "" then out[9], out[10], out[11] = f9, f10, f11
 	elseif f10 ~= "" then out[9], out[10] = f9, f10
 	elseif f9 ~= "" then out[9] = f9 end
+	-- (2.9.24) field 12: her realm type and server (W.RealmClaimTag), for the channel carries other realm types too
+	if type(t.claim) == "string" and t.claim:match("^%u%d+$") and #t.claim <= 9 then
+		for i = 9, 11 do out[i] = out[i] or "" end
+		out[12] = t.claim
+	end
 	return out
 end
 
@@ -267,7 +272,9 @@ function Eats.DecodeBeacon(f)
 	local r11 = W.Plain(f[11])
 	if type(r11) ~= "string" then r11 = "" end
 	local readyFood = r11 ~= "" and int(r11, 0, 127) or nil
-	return { on = on == "1", faction = fac, water = water, food = food, fee = fee, map = map > 0 and map or nil, rank = rank,
+	local claim = W.Plain(f[12])
+	claim = type(claim) == "string" and #claim <= 9 and claim:match("^%u%d+$") or nil
+	return { claim = claim, on = on == "1", faction = fac, water = water, food = food, fee = fee, map = map > 0 and map or nil, rank = rank,
 		maxWater = maxWater, maxFood = maxFood, readyWater = readyWater, readyFood = readyFood }
 end
 

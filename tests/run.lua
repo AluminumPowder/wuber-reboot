@@ -2338,6 +2338,7 @@ for _, part in ipairs({ "core/registry_test", "core/base_test", "core/vig_codes_
 	"net/crowd_2917_test", -- 2.9.17: many riders at once: one driver answers on the name for all of them
 	"net/fewer_whispers_2918_test", -- 2.9.18: no whispers for what the channel says already
 	"net/lists_2923_test", -- 2.9.23: a listed driver stays listed until the driver says otherwise
+	"net/other_worlds_2924_test", -- 2.9.24: players of other realm types go from the lists by themselves
 	"ui/rider/other_trade_2923_test", -- 2.9.23: the warning under somebody else's trade stays until it closes
 	"net/order_ahead_2921_test", -- 2.9.21: an order number far ahead of the clock is ignored
 	"net/channel_back_2911_test", -- 2.9.11: the way back to the walk's first name, by the driver's own echo alone
