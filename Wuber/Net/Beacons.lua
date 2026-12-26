@@ -436,7 +436,7 @@ function W.HeardRealmClaim(key, tag, addr)
 	if not (rs and id and mine and id == mine) then return false end
 	local from = W.RulesetSource()
 	local picked = from == "chosen"
-	if from == "named" or from == "founders" or from == "memory" then return false end -- (known here already: nothing to learn)
+	if from == "named" or from == "founders" or from == "servers" or from == "memory" then return false end -- (known here already: nothing to learn)
 	if claims.server ~= mine then W.ResetRealmClaims() claims.server = mine end
 	if claims.by[key] == nil then
 		if claims.n >= CLAIM_MAX then return false end
@@ -493,6 +493,16 @@ local function fromMyServer(tag)
 	local id = type(tag) == "string" and #tag <= 9 and tonumber(tag:match("^%u(%d+)$")) or nil
 	return id ~= nil and id == W.ServerId()
 end
+
+-- (2.9.24) The realm type a claim names (nil: none, or one from my own server, where one of us picked the wrong type), and whether
+-- it is another one than mine, which I must know. For the messages other than a D.
+function Mod.claimType(tag)
+	local code = type(tag) == "string" and #tag <= 9 and tag:match("^(%u)%d+$")
+	if not code or fromMyServer(tag) then return nil, false end
+	local theirs, ours = CODE_TO_RULESET[code], W.RulesetSure()
+	return theirs, theirs ~= nil and ours ~= nil and theirs ~= ours
+end
+function Mod.fromMyServer(tag) return fromMyServer(tag) end
 
 local function unlist(key)
 	if W.drivers[key] then
@@ -642,6 +652,7 @@ end
 -- after the other. Who is asked once, by whisper:
 --   a driver who says no server type (since 2.7.2), or another than mine (listed only while mine is in doubt, W.RulesetDoubt: an
 --   old servers table of the Helper is enough)
+--   (2.9.24) a driver who says a type while mine is not known or in doubt
 --   for 30 minutes after a driver bounced who had just been heard (Reach.doubt): everybody listed whom nothing vouches for
 -- They are listed all the while; until that question went and brought no such line, the row stands behind the others in what Wuber
 -- offers (W.Unchecked, Net.DriverList; never a VIG or a favourite). A name that bounced is listed again when a whisper gets there:
@@ -696,6 +707,10 @@ function Reach.queued(key, t)
 	return at ~= nil and t - at < 20 and at > (fb.bounceAt[key] or -1) and at > (fb.whispered[key] or -1)
 end
 
+-- (2.9.24, Eats.Mage) The same one question for a Mage of whom I know no more than her word on the channel: true when it went.
+-- Whether a whisper of mine got to her: Mod.gotThrough.
+function Mod.askMage(key, addr) return Reach.ask(key, addr, now()) end
+
 -- The same for a passed-on driver. Their times are kept apart (fb.toldSent) and count against these questions alone: no
 -- question to somebody heard first-hand ever waits for them.
 function Reach.askTold(key, t)
@@ -740,6 +755,8 @@ function Reach.through(key, t, secs)
 	local out = fb.whispered[key]
 	return out ~= nil and out > (fb.bounceAt[key] or -1) and t - out >= secs
 end
+
+function Mod.gotThrough(key) return Reach.through(key, now(), NETK.REACH_SETTLE) end
 
 function Reach.tick()
 	Reach.on = false
@@ -811,12 +828,13 @@ function Reach.needs(key, d)
 	if d.via ~= "CHANNEL" or d.whisperAt or fromMyServer(tag) or (W.DriverBeacon and W.DriverBeacon()) then return nil end
 	local mine = W.Ruleset()
 	if mine and d.saidType ~= mine then return 1 end -- (another type: listed while mine is in doubt or a guess, see W.RulesetDoubt)
+	if d.saidType and not W.RulesetSure() then return 1 end -- (2.9.24: a type I cannot judge, for mine is not known or in doubt)
 	if not (Reach.doubt and now() - Reach.doubt < NETK.REACH_PING_GAP) then return nil end
 	if not d.saidType or not W.RulesetSure() then return 1 end
 	local from = W.RulesetSource()
 	if from == "named" then return nil end
 	local id = tonumber(tostring(tag or ""):match("^%u(%d+)$"))
-	if from == "founders" and (not id or W.FOUNDER_SERVERS[id]) then return nil end
+	if (from == "founders" or from == "servers") and (not id or W.SERVER_TYPES[id] == mine) then return nil end
 	return 2
 end
 function Reach.check(key, d)
