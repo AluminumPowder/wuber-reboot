@@ -392,9 +392,9 @@ end
 -- Removed from the group (the game's own line) while the summon box is up: the ride is over, unpaid, and the
 -- ended page says why (r.removed). Leaving by oneself says another line and changes nothing here.
 W.On("CHAT_MSG_SYSTEM", function(text)
-	local line = rawget(_G, "ERR_UNINVITE_YOU")
+	text = W.Str(text) -- (a line the client keeps secret, as in every dungeon, says nothing: comparing it would be an error)
 	local r = W.ride
-	if type(line) ~= "string" or text ~= line then return end
+	if not text or text ~= rawget(_G, "ERR_UNINVITE_YOU") then return end
 	if not (W.RideActive() and r.state == "portal" and r.summonUp) then return end
 	r.removed = true
 	r.unpaid = not r.paid or nil

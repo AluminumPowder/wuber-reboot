@@ -38,3 +38,30 @@ test("#233 every flagged function answers a secret: a rider asks a driver for a 
 	eq(#w.violations, 0, "no broken rule: " .. table.concat(w.violations, "; "))
 	T.clean(w)
 end)
+
+-- (2.9.23) The client may keep a text secret and still call it a string: comparing it is an error there. Here such a text is a plain one
+-- that issecretvalue calls secret, so a comparison before the question shows by what it does.
+local function hidden(c, text)
+	local real = c.env.issecretvalue
+	c.env.issecretvalue = function(v) return rawequal(v, text) or real(v) end
+	return function() c.env.issecretvalue = real end
+end
+
+test("secret texts: the game's line \"removed from the group\", kept secret as in every dungeon, ends no ride; said openly it does", function()
+	local w = T.newWorld()
+	local d = T.driver(w, T.ANITA, { spot = "Undercity" })
+	local r = T.rider(w, T.BOB, { spot = "Orgrimmar" })
+	T.settle(w)
+	r.W.ride = { id = "abcdef", driver = d.player.name, driverKey = d.W.myKey, dest = "Undercity", price = 10000, state = "portal", summonUp = true,
+		at = r.env.GetTime() }
+	local line = r.env.ERR_UNINVITE_YOU
+	eq(type(line), "string", "control: the game's line")
+	local back = hidden(r, line)
+	r:fire("CHAT_MSG_SYSTEM", line)
+	eq(r.W.ride.removed, nil, "secret: not read")
+	eq(r.W.ride.state, "portal")
+	back()
+	r:fire("CHAT_MSG_SYSTEM", line)
+	eq(r.W.ride.removed, true, "said openly: removed")
+	eq(#w.errors, 0, "no error: " .. errors(w))
+end)
