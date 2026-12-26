@@ -15,7 +15,7 @@
 --   DR.WuberHourWindow, DR.WuberHourOptedIn, DR.WuberHourActive, DR.WuberHourJoinToday, DR.WuberHourSkipToday,
 --   DR.WuberHourSetAuto, DR.EffectivePrice, DR.WuberHourWire, DR.WuberHourHeard, DR.ClearWuberHour, DR.CheckWuberHourNudge, DR.WuberHourAdvertDue (2.9.1 WUBER HOUR, CFG field 17),
 --   DR.SetOpen, DR.LeadOpen, DR.OpenedBy, DR.LeadSign, DR.LeadClosed, DR.OpenSaid (2.9.6: the leading crew Warlock's Open and Close), DR.LeadCasts (2.9.6: two captains, the leader summons first), DR.SetPaused, DR.LastRide, DR.SetLastRide, DR.UnfinishedCount, DR.LastRideOwed, DR.CheckLastRide, DR.SetPrice, DR.SetDest, DR.SetService, DR.SetCaster, DR.NameOf,
---   DR.Summoners, DR.SetSummoners, DR.AddSummoner, DR.RemoveSummoner, DR.SetOpt, DR.CastOrder,
+--   DR.Summoners, DR.SetSummoners, DR.AddSummoner, DR.FillTurns, DR.RemoveSummoner, DR.SetOpt, DR.CastOrder,
 --   DR.MainCaster, DR.CanCast, DR.MayCast, DR.NextCaster, DR.Payee, DR.FareOpen, DR.PayeeHasApp, DR.WhoIs,
 --   DR.TeamShards, DR.ShardsChanged, DR.AdTargets, DR.NextAd, DR.MarkAdvert, DR.AdvertDue,
 --   DR.AdvertText, DR.CheckAdvert
@@ -1104,6 +1104,28 @@ function DR.AddSummoner(name)
 	return DR.SetSummoners(list)
 end
 
+-- (2.9.25) "Take turns" with nobody but the captain on the "Who summons?" list has nobody to turn to: the crew's other Warlocks who
+-- are here with Wuber and can summon go onto it (and so to every window of the crew, whatever version it runs). At the click on the
+-- switch, and as each is first heard after a login (key: that one); one the driver takes off again after that stays off.
+local turnsAlone -- the list held only me when a login first looked
+function DR.FillTurns(key)
+	if not DR.IsCaptain() or DR.Opt("takeTurns") ~= true then return end
+	local list = DR.char().summoners
+	local alone = #list == 1 and W.Key(list[1]) == myKey()
+	if key then
+		if turnsAlone == nil then turnsAlone = alone end
+		if not turnsAlone then return end
+	elseif not alone then
+		return
+	end
+	for _, m in ipairs(DR.char().crew) do
+		local k = W.Key(m.name)
+		if (not key or k == key) and m.role == "lock" and m.app and DR.peers[k] and DR.peers[k].role == "L" and not DR.CantSummon(k) then
+			DR.AddSummoner(m.name)
+		end
+	end
+end
+
 function DR.RemoveSummoner(name)
 	local ch = DR.char()
 	local k = W.Key(name)
@@ -1135,6 +1157,7 @@ function DR.SetOpt(key, value)
 	if key == "autoInvite" or key == "maxGroup" or key == "oneAtATime" or key == "takeNextRider" then
 		if DR.PumpInvites then DR.PumpInvites() end
 	end
+	if key == "takeTurns" and clean == true then DR.FillTurns() end
 	if key == "ritual" then DR.lastCd = nil end
 	if key == "acceptUnder" and DR.SettleShort then DR.SettleShort() end
 	if key == "clickersOffline" or key == "crewOnCall" then DR.AutoPauseCheck() end -- (2.5.1/2.6.2) the crew pause lifts or comes back at once
