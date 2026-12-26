@@ -188,7 +188,7 @@ local function noteHardFail(onStop) -- (2.9.9: on a stop it may be the name's fa
 	W.Fire("NETWORK", W.OnNetwork())
 	if not W.net.cantSendSaid then
 		W.net.cantSendSaid = true
-		W.Print("This account can't send addon messages (trial accounts can't). You can still see drivers and book: your request goes as a whisper.")
+		W.Print(W.L["This account can't send addon messages. You can still see drivers and book: your request goes as a whisper."])
 	end
 end
 

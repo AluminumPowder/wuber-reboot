@@ -5126,7 +5126,8 @@ L["Happy Christmas from Wuber! Thank you for every ride."] = "Joyeux Noël de la
 L["Your price is already the lowest."] = "Votre prix est déjà le plus bas."
 L["not linked yet"] = "pas encore relié"
 L["%s is on your blocked list. Yes takes them off it."] = "%s est sur votre liste de blocage. Oui l'en retire."
-L["No answer. Trial account? Press %s."] = "Pas de réponse. Compte d'essai ? Appuyez sur %s."
+L["No answer? Press %s."] = "Pas de réponse ? Appuyez sur %s."
+L["This account can't send addon messages. You can still see drivers and book: your request goes as a whisper."] = "Ce compte ne peut pas envoyer de messages d'addon. Vous pouvez quand même voir les chauffeurs et réserver : votre demande part en chuchotement."
 
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["A newer Wuber is out. Click to open Help at \"Where to get Wuber\", which shows the address and how to turn this note off (/wuber updates off)."] = "Une version plus récente de Wuber est disponible. Cliquez pour ouvrir l'aide à « Où obtenir Wuber », qui montre l'adresse et comment désactiver cette note (/wuber updates off)."

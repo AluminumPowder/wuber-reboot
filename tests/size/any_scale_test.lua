@@ -331,7 +331,7 @@ test("any size: the long 'You need two others' line is whole in French and Russi
 	end
 end)
 
--- (2.9.15) "No answer. Trial account? Press Add anyway." on the setup's Step 2 and on the Crew page. The row was measured before it had
+-- (2.9.15) "No answer? Press Add anyway." on the setup's Step 2 and on the Crew page. The row was measured before it had
 -- its place, so the line stayed on one line, cut, in the languages the game's own font draws. (The known list has a line for this label
 -- in three languages, for another sentence: this looks at this sentence itself, known or not.)
 test("any size: a clicker who does not answer: the whole line in every language, with the languages pass's margin", function()

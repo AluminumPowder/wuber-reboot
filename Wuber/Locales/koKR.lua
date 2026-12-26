@@ -5126,7 +5126,8 @@ L["Happy Christmas from Wuber! Thank you for every ride."] = "Wuber가 전하는
 L["Your price is already the lowest."] = "이미 가장 낮은 가격입니다."
 L["not linked yet"] = "아직 연결되지 않음"
 L["%s is on your blocked list. Yes takes them off it."] = "%s님은 차단 목록에 있습니다. 예를 누르면 목록에서 빠집니다."
-L["No answer. Trial account? Press %s."] = "응답 없음. 체험 계정인가요? “%s” 버튼을 누르세요."
+L["No answer? Press %s."] = "응답이 없나요? “%s” 버튼을 누르세요."
+L["This account can't send addon messages. You can still see drivers and book: your request goes as a whisper."] = "이 계정은 애드온 메시지를 보낼 수 없습니다. 그래도 기사를 보고 예약할 수 있으며, 요청은 귓속말로 전달됩니다."
 
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["A newer Wuber is out. Click to open Help at \"Where to get Wuber\", which shows the address and how to turn this note off (/wuber updates off)."] = "새 Wuber가 나왔습니다. 클릭하면 도움말의 \"Wuber를 받을 수 있는 곳\"이 열리며, 주소와 이 알림을 끄는 방법(/wuber updates off)을 볼 수 있습니다."
