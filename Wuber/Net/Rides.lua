@@ -5,7 +5,7 @@
 -- API: W.RideActive, W.AlreadyAt, W.RequestRide, W.CancelRide, W.EndRide, W.Rate, W.ClearRide,
 --   W.RequestWhisper, W.RequestMacro, W.CancelWhisper, W.CancelMacro, W.CheckArrival,
 --   CX.autoEnd, CX.driverHeard, W.CheckRide, W.GroupKeys, W.AutoLeave, W.tradeOpen, W.FareSteps, W.PayFare,
---   W.RideTrader, W.TradePartnerOK, W.SummonerMapOK, W.FareLeft, W.THANK_GAP, W.THANK_PER_HOUR, W.BALLER_TIP_WINDOW,
+--   W.RideTrader, W.TradePartnerOK, W.OutsideRideGroup, W.SummonerMapOK, W.FareLeft, W.THANK_GAP, W.THANK_PER_HOUR, W.BALLER_TIP_WINDOW,
 --   W.ValidateThankText, W.ThankDriver, W.Booking, W.Booking.ON, W.Booking.Plan, W.Booking.Start,
 --   W.Booking.Cancel, W.Booking.State, W.LetDown (2.9.6), W.SeenWaiting (2.9.11), W.GlowForecast, W.GlowDriverRow, W.GlowForecastFor (2.9.0 GLOW UP)
 -- Internals: heardAccept, heardDecline, heardQueue, heardStage, restoreRide, requestArgs, noteLetDown, weighRide, moreToAsk,
@@ -69,7 +69,7 @@ end
 local SAVED = { "id", "driver", "addr", "driverKey", "service", "dest", "price", "state", "stage",
 	"eta", "rated", "stars", "paid", "from", "reason", "summonAccepted", "inviter",
 	"destWire", "destOk", "saved", "savedHow", "fromZone", "position", "tier", "rides",
-	"origGroup", "wasGrouped", "waitingOut", "autoAccepted", "payClicked", "noAddon",
+	"origGroup", "mates", "mateGap", "wasGrouped", "waitingOut", "autoAccepted", "payClicked", "noAddon",
 	"startedAt", "arrivedAt", "arrivedZone", "unpaid", "removed", "endedBy", "flightCost", "flightExact", "paidSoFar",
 	"payee", "payto", "summoner", "summonedBy", "crew", "gifted", "finishing", "summonFailed", "crewRide",
 	"voucher", "voucherCover", "voucherTaken", "voucherRefused", "fare", "raincheck", "paidAt", "endedAt", "showPass", "arrivalSent", "thankSent", "moneyBefore", "tradeComplete", "tradeCompleteAt", "baller", "glow", "guildRide", "ballerPaid", "ballerTipUntil", "wuberHour" } -- (2.3.0: raincheck; round 9: showPass; 2.4: arrivalSent; 2.6.2: thankSent; 2.8.1: baller; 2.8.2: the BALLER tip window; 2.9.0: glow; 2.9.1: wuberHour)
@@ -1134,6 +1134,7 @@ end
 function W.CheckRide()
 	local r = W.ride
 	if not W.RideActive() then return end
+	if not r.mates or r.mateGap == "open" then Mod.noteGroup() end
 	local t = now()
 	if r.state == "requesting" and not r.resent and t - (r.at or t) >= NETK.RESEND_AFTER then
 		r.resent = true
@@ -1375,6 +1376,7 @@ end)
 
 W.On("GROUP_ROSTER_UPDATE", function()
 	local r = W.ride
+	Mod.noteGroup()
 	if not W.RideActive() then
 		if revive(r) then fireRide(r) end
 		return
@@ -1506,6 +1508,74 @@ function W.GroupKeys(except)
 		if k and k ~= except and k ~= myKey() then out[k] = true end
 	end
 	return out
+end
+
+-- (2.9.23) Who is, or was, in the rider's group during the ride. The driver names only the crew who may take the fare, so
+-- somebody who clicked the portal can open the trade unnamed, also after the group is over: UI.Rider.Pay's red strip is
+-- for a partner who was surely never in it. On the ride, saved over a /reload:
+--   r.mates    { [key] = true }: everybody seen in the group since the ride began, and in the minute before
+--   r.mateGap  true: somebody without a name may have been in it and gone (nobody is surely a stranger any more);
+--              "open": somebody in it has no name yet (looked at again every second)
+local GROUP = { MINUTE = 60, MOST = 120 }
+local groupNow = { here = {}, left = {}, whole = false } -- (this session: who is in it, who left it when, every name known)
+
+-- How many are in the group with me (0: no group), or nil when the game does not say.
+local function groupSize()
+	if type(IsInGroup) ~= "function" or type(GetNumGroupMembers) ~= "function" then return nil end
+	local v = plain(IsInGroup())
+	if v == nil then return nil end
+	return v and num(GetNumGroupMembers()) or not v and 0 or nil
+end
+
+function Mod.noteGroup()
+	local t, size, keys, named = now(), groupSize(), W.GroupKeys(myKey()), 0
+	for _ in pairs(keys) do named = named + 1 end
+	for k in pairs(groupNow.here) do if not keys[k] then groupNow.left[k] = t end end
+	for k, at in pairs(groupNow.left) do if keys[k] or t - at > GROUP.MINUTE then groupNow.left[k] = nil end end
+	-- one without a name was in it and somebody left: it may have been that one
+	if not size or not groupNow.whole and size < (groupNow.size or 0) then groupNow.lostAt = t end
+	groupNow.here, groupNow.size = keys, size
+	groupNow.whole = size ~= nil and (size == 0 and named == 0 or size > 0 and named + 1 >= size)
+	local r = W.ride
+	if not W.RideActive() then return end
+	local changed, gap, count = false, r.mateGap, 0
+	if type(r.mates) ~= "table" then
+		r.mates, changed = {}, true
+		for k in pairs(groupNow.left) do r.mates[k] = true end
+	end
+	for k in pairs(keys) do if not r.mates[k] then r.mates[k], changed = true, true end end
+	for _ in pairs(r.mates) do count = count + 1 end
+	if gap ~= true then
+		gap = (count > GROUP.MOST or groupNow.lostAt ~= nil and t - groupNow.lostAt <= GROUP.MINUTE) or not groupNow.whole and "open" or nil
+	end
+	if gap ~= r.mateGap then r.mateGap, changed = gap, true end
+	if changed then persist(r) end
+end
+
+-- Two keys that can be one player: the same, or one of them came without its second part (or with a server in its place).
+local function maybeSame(a, b)
+	if a == b then return true end
+	local a1, a2 = a:match("^(%S+) (.+)$")
+	local b1, b2 = b:match("^(%S+) (.+)$")
+	return (a1 or a) == (b1 or b) and (not a2 or not b2 or W.IsRealmTail(a2) or W.IsRealmTail(b2))
+end
+
+-- Whether the partner of the trade open now is surely somebody from outside: not in the rider's group, and not in it since
+-- the ride began or in the last minute. Anything the game does not say is a no; so is a ride whose driver was not seen in
+-- the group (yet): who else is of that crew nobody can know.
+function W.OutsideRideGroup(r)
+	local partner = W.Key(W.UnitName("npc"))
+	if type(r) ~= "table" or not partner then return false end
+	Mod.noteGroup() -- (as it is this moment)
+	if type(r.mates) ~= "table" or r.mateGap or not groupNow.whole then return false end
+	local seen = false
+	for _, set in ipairs({ r.mates, groupNow.here, groupNow.left }) do
+		for k in pairs(set) do
+			if maybeSame(k, partner) then return false end
+			seen = seen or k == r.driverKey or k == r.inviter or rideTeam(r, k)
+		end
+	end
+	return seen
 end
 
 -- Thank-you whisper limits (polestar 19: docs/POLITE-SENDING.md).
@@ -2133,6 +2203,7 @@ local function restoreRide()
 	for _, k in ipairs(SAVED) do r[k] = s[k] end
 	r.at, r.changed, r.resent, r.addr = now(), now(), r.state ~= "requesting", r.addr or r.driver
 	r.restored = true
+	if type(r.mates) ~= "table" or r.mateGap then r.mateGap = true end -- (2.9.23: nobody can say any more who was in the group)
 	if (RANK[r.state] or 0) >= RANK.accepted then r.acceptedAt = now() end -- (acceptedAt is not saved: the driver's live G is believed again after a reload)
 	for _, f in ipairs({ "paidAt", "endedAt" }) do if num(r[f]) then noteTime(r, f, num(r[f])) end end -- (2.3.0)
 	W.ride = r
