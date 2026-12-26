@@ -59,7 +59,7 @@
 1.076	slash commands: /wuber, /ride, drive, price, ping, map, minimap, status, help
 0.992	Drive tab: price typed in the box
 1.020	search box: typing a place filters, Escape and hiding clear focus
-0.701	minimum fare 50s: a 1c cheater is invisible, its price drop removes it, low R refused
+1.100	minimum fare 50s: a 1c cheater is invisible, a listed driver's fare never shows below it, low R refused
 0.611	minimum fare 50s: /wuber price and the Drive price box refuse less
 1.940	summon: accepting in combat is refused, an expired summon goes back to waiting
 0.830	lost S messages: the rider still follows the ride from the game's own events
