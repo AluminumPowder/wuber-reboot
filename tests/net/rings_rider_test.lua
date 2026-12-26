@@ -470,6 +470,10 @@ READERS["Net/Favourites.lua"] = READERS["Net/Favourites.lua"] - 1
 -- listed keeps its place, a told row like any other. It sends, saves and counts nothing.)
 READERS["Net/Beacons.lua"] = READERS["Net/Beacons.lua"] + 1
 
+-- (2.9.23, Net/Beacons.lua Mod.namesake: whether a beacon of a listed name is another server's player: it passes over a told row, whose
+-- driver said nothing yet, and reads the one row it was given: nothing is sent, saved, counted, picked or booked by it.)
+READERS["Net/Beacons.lua"] = READERS["Net/Beacons.lua"] + 1
+
 test("rings rider: the readers of the driver table are the ones decided on: a new reader must be judged against a told row", function()
 	local files, root = R.wuberFiles()
 	local found = {}

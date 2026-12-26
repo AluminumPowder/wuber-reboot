@@ -181,6 +181,7 @@ W.On("CHAT_MSG_ADDON", function(prefix, text, chan, sender, _, _, localID, chanN
 	local spread = chan == "CHANNEL" and not viaComm and spreadMod() or nil
 	if spread and spread.heard(kind, addr, key, f, chanName, localID) then return end
 	if (kind == "D" or kind == "X") and W.VigOther and W.VigOther(key, addr) then return end -- (2.9.6 Net.Vig: a second sender under a proven name)
+	if chan == "CHANNEL" and kind == "D" and BeaconsMod.namesake(key, f) then return end -- (2.9.23: another server's player of that name)
 	if (chan == "WHISPER" or (chan == "CHANNEL" and not viaComm)) and (kind == "D" or kind == "X")
 		and overtaken(key, str(text), f, kind) then return end
 	-- (2.9.0) another player's realm claim (D field 32, Q field 9): never over the community channel, which crosses worlds.

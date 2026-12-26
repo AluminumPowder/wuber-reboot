@@ -74,6 +74,60 @@ local function scene(seed)
 end
 local OTHER = { faction = { [10] = "A" }, ["realm type"] = { [29] = "B" }, ["fare too low"] = { [5] = "1" } }
 
+test("lists 2923: a player of the same name on another server, of the other faction or realm type, takes no driver off the list", function()
+	for what, fields in pairs(OTHER) do
+		local v = scene(2)
+		local low = 2
+		for i = 1, 6 do
+			v.say(beacon(clockOf(v.d) + 1, fields))
+			for _ = 1, 20 do v.w:advance(1) low = math.min(low, v.listed()) end
+		end
+		eq(low, 2, what .. ": riders who list the driver, the fewest in two minutes")
+		T.clean(v.w)
+	end
+end)
+
+test("lists 2923: heard before the driver, that player keeps the driver off the list no longer than the driver's own next word", function()
+	for what, fields in pairs(OTHER) do
+		local v = scene(3)
+		local r = v.rs[1]
+		r.W.drivers[key(v.d)] = nil
+		v.say(beacon(clockOf(v.d), fields))
+		v.w:advance(1)
+		eq(r.W.drivers[key(v.d)], nil, what .. ": no driver for this rider")
+		v.w:advance(3)
+		local B = r.W.Mod("Net.Beacons")
+		local own = { "Orgrimmar", "1413", "500", "500", "9600", "", "open", "3", "4", "H", "2.9.20", "", "0", "1", HERE, "1" }
+		for i = 17, 28 do own[i] = "" end
+		own[29] = MINE
+		B.heardBeacon("Anor Hill", "Anor Hill", key(v.d), own, "1", "CHANNEL", false)
+		ok(r.W.drivers[key(v.d)] ~= nil, what .. ": listed at the driver's own word")
+		T.clean(v.w)
+	end
+end)
+
+test("lists 2923: a driver whose own word named another type or faction stays out until a word of theirs names mine", function()
+	local w = world(1)
+	local r = addRider(w, "Rida Way")
+	w:advance(5)
+	local B, K = r.W.Mod("Net.Beacons"), r.W.Key("Flip Hill")
+	local function hear(o)
+		local f = { "Orgrimmar", "1413", "500", "500", "9600", "", "open", "3", "4", "H", "2.9.20", "", "0", "1", HERE, "1" }
+		for i = 17, 29 do f[i] = "" end
+		for i, v in pairs(o) do f[i] = v end
+		B.heardBeacon("Flip Hill", "Flip Hill", K, f, "1", "CHANNEL", false)
+		return r.W.drivers[K] ~= nil
+	end
+	eq(hear({ [29] = "B" }), false, "another type")
+	eq(hear({}), false, "no type named: still out")
+	eq(hear({ [29] = "B" }), false, "another type again")
+	eq(hear({ [29] = MINE }), true, "my type: listed")
+	eq(hear({ [29] = "B" }), false, "the same realm, another type: the driver has corrected it, and is out")
+	r.W.Mod("Net.Base").fb.saidOther[K] = nil -- (as after a whisper of mine that bounced: nothing the driver said)
+	eq(hear({ [29] = MINE }), false, "a name that bounced stays out its time")
+	T.clean(w)
+end)
+
 test("lists 2923: one driver heard just before the first question: the rider asks all the same, and lists the others within 15 s", function()
 	for _, one in ipairs({ true, false }) do for seed = 1, 2 do
 		local w = world(seed)
