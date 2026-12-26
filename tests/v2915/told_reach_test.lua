@@ -351,14 +351,15 @@ end)
 
 -- (2.9.21) A rider with a saved list: the questions to those of earlier days, one a second, went first, so the rows of the tables that
 -- came in the first two seconds stood in the list after 10 s. Nobody is asked more often for it.
-test("told 2921: the first drivers I am told of are asked ahead of those of other days, so all of them are listed 6 s after the word", function()
+-- (2.9.23) The rider's own question to everybody on the channel takes the first of those seconds (Net.ChannelSlots firstFew): 7 s.
+test("told 2921: the first drivers I am told of are asked ahead of those of other days, so all of them are listed 7 s after the word", function()
 	local w, r = rider({ soon = 5, wait = 2, days = 14, teller = false })
 	local near, old = names("Near", 12), names("Olden", 14)
 	for _, x in ipairs(near) do w:addBot(x, { spot = SPOT }) end
 	ok(asked(w, old) >= 2, "setup: those of other days are being asked: " .. asked(w, old))
 	tellAll(w, r, near)
-	w:advance(6.2)
-	ok(listed(r, near) >= 11, "listed 6 s after the word: " .. listed(r, near) .. " of 12")
+	w:advance(7.2)
+	ok(listed(r, near) >= 11, "listed 7 s after the word: " .. listed(r, near) .. " of 12")
 	-- (only the first few go ahead: the others are asked as well, and nobody twice)
 	w:advance(20)
 	ok(asked(w, old) >= 12, "those of other days are asked all the same: " .. asked(w, old))

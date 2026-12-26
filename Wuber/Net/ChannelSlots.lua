@@ -1872,13 +1872,25 @@ local function coldHeld(l, t)
 	return true
 end
 
+-- (2.9.23) Whether she has not asked on this name since her window opened (nor in the time the drivers there count a question,
+-- Net.ChannelScale) and heard fewer than K.FEW drivers herself: one driver's word just before her first question is no answer to
+-- it, and with room for one Wuber name nothing else asks for the others. One question, no second try; never on a ride. While
+-- others are heard asking there the drivers' answers to them serve her too: then only after K.FEW_WAIT s in the name.
+local function firstFew(l, t)
+	local scale = W.Mod("Net.ChannelScale")
+	local asked = S.askedOn[l or ""] or -1e9
+	return l ~= nil and asked < (S.openedAt or -1e9) and t - asked >= (scale.K and scale.K.ASKED_LIVE or 660) and listsFew()
+		and not (W.RideActive and W.RideActive()) and (t - (S.inSince[l] or t) >= K.FEW_WAIT or not othersAsked(l, t - K.PUBLIC_NEAR))
+end
+
 -- The rider's cold Q (joined: the game has just let her in, so one that came back before goes at once). Returns whether one went.
 function Mod.coldAsk(joined)
 	if not Mod.on() or Mod.tester() or Mod.role() ~= "rider" then return false end
 	if not recent(S.uiAt, now()) then return false end -- (a courier with her window shut is not looking for a ride)
-	if not (W.OnNetwork and W.OnNetwork()) or silenced() or listsAnyone() then return false end
+	if not (W.OnNetwork and W.OnNetwork()) or silenced() then return false end
 	-- (only on the name her plan holds: never on one she is leaving, whose echo would also clear its leave tries)
 	local here = lower(W.CHANNEL)
+	if listsAnyone() and not firstFew(here, now()) then return false end
 	if not here or S.leaving[here] or not planned(here) then return false end
 	local t, c = now(), S.cold
 	-- (a cold request belongs to its name: one moved off a silent name, by savedQuiet or her cold echo, asks afresh on the
@@ -2585,6 +2597,7 @@ function Mod.quick()
 	local open = uiShown()
 	local opened = open and not S.uiWas
 	S.uiWas = open
+	if opened then S.openedAt = now() end
 	if not open then return end
 	if opened and not driving() then
 		Mod.tick()
@@ -2595,7 +2608,7 @@ function Mod.quick()
 		if not (W.OnNetwork and W.OnNetwork()) and not wait then W.CheckChannel(true) end
 	end
 	local c = S.cold
-	if not listsAnyone() and (coldBack(c) or not coldRests(c, now())) then Mod.coldAsk() end
+	if (not listsAnyone() or firstFew(lower(W.CHANNEL), now())) and (coldBack(c) or not coldRests(c, now())) then Mod.coldAsk() end
 	W.Safe("look home", lookHome)
 	W.Safe("look round", lookRound)
 	-- (the rider's bridge: WuberNet joined at once when it is wanted, and her one Q there as soon as she is in)

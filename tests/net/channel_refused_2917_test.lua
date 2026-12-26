@@ -873,9 +873,9 @@ test("channel refused 2920: with one updated driver open she visits WuberNet onc
 		local v = visitWorld(how, free, 1, 1, 1)
 		watchVisit(v, 300)
 		ok(v.first and v.first <= 25, how .. ", " .. free .. " free: first driver after " .. tostring(v.first))
-		-- (2.9.21: with one place too, few drivers count like none. In a full first name she asks nothing while she lists somebody, so
-		-- she does not know that it is silent)
-		eq(v.visits, (free == 2 or how == "refused") and 1 or 0, how .. ", " .. free .. " free: WuberNet joined")
+		-- (2.9.21: with one place too, few drivers count like none. 2.9.23: in a full first name she asks once although she lists
+		-- somebody, so she finds out that it is silent)
+		eq(v.visits, 1, how .. ", " .. free .. " free: WuberNet joined")
 		eq(v.on, false, how .. ", " .. free .. " free: and left")
 		T.clean(v.w)
 	end end
