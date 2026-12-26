@@ -177,7 +177,7 @@ local function beacon(on)
 	local s = Eats.Stock()
 	local mw = Eats.CanMake("water")
 	local mf = Eats.CanMake("food")
-	return { on = on, faction = W.Faction(), water = availStock("water"), food = availStock("food"),
+	return { claim = W.RealmClaimTag and W.RealmClaimTag() or nil, on = on, faction = W.Faction(), water = availStock("water"), food = availStock("food"),
 		fee = Eats.Fee(), map = myMap() or 0, rank = rank(),
 		maxWater = mw, maxFood = mf, readyWater = readyBits(s.rows, "water"), readyFood = readyBits(s.rows, "food") }
 end
@@ -264,12 +264,29 @@ local function prune()
 	if dropped then courierCache = nil end
 end
 
+-- (2.9.24) buyer: Mages no whisper got to: key -> { n, till }. The channel carries players of other realm types, whom nothing of
+-- mine reaches. A Mage whose word does not say that she plays on mine (every version before this one says nothing) is asked once,
+-- by the silent question drivers get (Net.Beacons Reach), while I look at Wuber Eats; "No player named" takes her row away.
+-- She may only have logged off: she is listed again by her next word after CHECK_AGAIN.
+local gone = {}
+local CHECK_AGAIN = { 60, 600, 1800 } -- seconds she stays off after the 1st, 2nd, 3rd (and any later) bounce
+local CHECK_EVERY, CHECK_MAX = 2, 10  -- one question in this many seconds, at most so many each time Wuber Eats opens
+local checkOn, checkLeft = false, 0
+local askedMages = {} -- key -> clock() of that question: one a session is enough, unless she bounced
+Mod.gone = gone
+
 -- buyer: a beacon heard (Eats.Net checked it; sender as the game reported it)
 local function heardBeacon(b, sender)
 	local key = sender and sender.key
 	if not key or key == W.Key(W.Me()) then return end
 	local fac = W.Faction()
 	if fac ~= "" and b.faction ~= fac then return end
+	local B = W.Mod("Net.Beacons")
+	local _, other = B.claimType(b.claim)
+	if other then Eats.ForgetCourier(key) return end -- (2.9.24: she plays on another realm type)
+	if gone[key] and b.chan ~= "WHISPER" and not B.fromMyServer(b.claim) then
+		if clock() < gone[key].till then return end -- (no whisper got to her a moment ago)
+	end
 	if not b.on then
 		if couriers[key] then
 			couriers[key] = nil
@@ -287,10 +304,14 @@ local function heardBeacon(b, sender)
 	-- (over the community's channel, which crosses worlds, somebody else may have this name: the rank from there counts for nothing)
 	local rank = couriers[key] and couriers[key].rank or 0
 	if not sender.viaComm then rank = W.CountBelieved and W.CountBelieved(key, b.rank, "E") or b.rank end
-	couriers[key] = { key = key, name = sender.name, addr = sender.addr, map = b.map, water = b.water, food = b.food,
+	couriers[key] = { sure = b.chan == "WHISPER" or B.fromMyServer(b.claim) or (b.claim ~= nil and W.RulesetSure() ~= nil), key = key, name = sender.name, addr = sender.addr, map = b.map, water = b.water, food = b.food,
 		fee = b.fee, rank = rank, maxWater = b.maxWater, maxFood = b.maxFood, readyWater = b.readyWater, readyFood = b.readyFood,
 		at = clock() }
 	courierCache = nil
+	if checkLeft > 0 and not checkOn and not couriers[key].sure and not askedMages[key] then
+		checkOn = true
+		W.After(CHECK_EVERY, function() Eats.Safe("check", Mod.checkNext) end)
+	end
 	W.Fire("EATS", "couriers")
 end
 Eats.On("E", heardBeacon)
@@ -303,6 +324,40 @@ function Eats.ForgetCourier(key)
 	courierCache = nil
 	W.Fire("EATS", "couriers")
 	return true
+end
+
+-- the game says that nobody of this name plays, after a whisper of mine
+W.On("CHAT_MSG_SYSTEM", function(text)
+	local key = type(W.NotFoundKey) == "function" and W.NotFoundKey(text) or nil
+	if not key or not couriers[key] then return end
+	local n = (gone[key] and gone[key].n or 0) + 1
+	askedMages[key] = nil
+	gone[key] = { n = n, till = clock() + CHECK_AGAIN[math.min(n, #CHECK_AGAIN)] }
+	Eats.ForgetCourier(key)
+end)
+
+local function checkNext()
+	checkOn = false
+	local why = Mod.askWhy()
+	if checkLeft <= 0 or why and why ~= "minute" or not Mod.windowOpen() then return end
+	local B, best = W.Mod("Net.Beacons"), nil
+	prune()
+	for key, c in pairs(couriers) do
+		if not c.sure and not askedMages[key] and not B.gotThrough(key) and (not best or c.at > best.at or c.at == best.at and key < best.key) then best = c end
+	end
+	if not best then return end -- (the next Mage heard looks again: heardBeacon)
+	if B.askMage(best.key, best.addr) then
+		checkLeft = checkLeft - 1
+		askedMages[best.key] = clock()
+	end
+	checkOn = true
+	W.After(CHECK_EVERY, function() Eats.Safe("check", checkNext) end)
+end
+Mod.checkNext = checkNext
+-- Wuber Eats is on my screen: its Mages are looked at
+function Mod.checkMages()
+	checkLeft = CHECK_MAX
+	if not checkOn then Eats.Safe("check", checkNext) end
 end
 
 -- Eats.Couriers() -> the Mages heard, newest first: { { key, name, map, sameZone, water, food (count or "r"), fee, rank,
@@ -363,7 +418,7 @@ local function askWhy()
 end
 Mod.askWhy = askWhy
 
-local function windowOpen()
+function Mod.windowOpen()
 	local UI = W.UI
 	if type(UI) ~= "table" or type(UI.IsShown) ~= "function" then return false end
 	local ok, shown = pcall(UI.IsShown)
@@ -375,6 +430,7 @@ end
 -- instance, with an order on the go or with the Eats card hidden. While her channel name is still being joined (the
 -- window just opened) it is tried every 2 s for EATS.ASK_TRY s, as long as the window stays open.
 function Eats.AskMages()
+	Mod.checkMages()
 	if askWhy() then return false end
 	if Eats.SendAsk(W.Faction()) then
 		askAt, askToken = clock(), nil
@@ -386,7 +442,7 @@ function Eats.AskMages()
 	local again
 	again = function()
 		if askToken ~= token then return end
-		if not windowOpen() or clock() >= deadline or askWhy() then
+		if not Mod.windowOpen() or clock() >= deadline or askWhy() then
 			askToken = nil
 			return
 		end

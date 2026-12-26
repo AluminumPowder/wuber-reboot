@@ -4,7 +4,7 @@
 --   defaults and W.InitDB / W.Char.
 -- API: W.ADDON, Wuber, W.VERSION, W.PREFIX, W.CHANNEL, W.PROTO, W.CREATOR, W.IsCreator, W.IsVig, W.VigGold,
 --   W.CheckVigCode, W.VigSpelling, W.VigProof, W.UnlockVig, W.VigFlag, W.VIG_REVOKED, W.MIN_PRICE,
---   W.SCROLL_HOP_ON, W.FOUNDER_RULESET, W.RulesetOf, W.Ruleset, W.NamedRuleset, W.ServerId, W.SetRuleset, W.RulesetChosen, W.RulesetSource, W.RulesetKnown, W.RulesetDoubt, W.RulesetSure, W.OnFounderRuleset, W.SaveCharFacts, W.SEEDS, W.SEED_FOUNDERS, W.SeedList,
+--   W.SCROLL_HOP_ON, W.FOUNDER_RULESET, W.SERVER_TYPES, W.RulesetOf, W.Ruleset, W.NamedRuleset, W.ServerId, W.SetRuleset, W.RulesetChosen, W.RulesetSource, W.RulesetKnown, W.RulesetDoubt, W.RulesetSure, W.OnFounderRuleset, W.SaveCharFacts, W.SEEDS, W.SEED_FOUNDERS, W.SeedList,
 --   W.IsSeed, W.PIONEERS, W.PIONEER_NO, W.PIONEER_PLACES, W.PIONEER_LEFT, W.PioneerKind, W.PioneerNo, W.IsPioneer, W.PioneerNames, W.Plain, W.Str, W.Num, W.DEFAULTS,
 --   W.CHAR_DEFAULTS, W.InitDB, W.Char, W.Advanced, W.SetAdvanced, W.XMAS_HAT_TEX, W.IsXmasDay, W.XmasPreview, W.SetXmasPreview, W.XmasHatOn,
 --   W.BALLER_HOUR_TIP, W.WUBER_HOUR_PRICE, W.BallerTipFor, W.RealmClock, W.RealmDay, W.WuberHourWindow, W.WuberHourHeard, W.CheckWuberHour
@@ -54,7 +54,7 @@ Wuber = W -- the one global (also read by tests and by /dump)
 -- Internal builds say "a.b.c-dev" (PLAN-2.3.2 release rule): the update notice's strict a.b.c
 -- parse ignores it, every version gate (W.VerAtLeast) reads it as a.b.c. Only the CurseForge build
 -- says the plain number.
-W.VERSION = "2.9.23"
+W.VERSION = "2.9.24"
 -- A TEST install (the build the maintainer looks at in the game before it is published) is marked by one toc line,
 -- "## X-Wuber-Test-Build: 1", that tools/test-build.py writes into the installed Wuber.toc only; the published zip
 -- never has it (tools/make_release_zip.py refuses one that does). W.VERSION stays the plain number, because Leylines
@@ -199,10 +199,23 @@ W.FOUNDER_RULESET = "EU-PvE"
 -- Server ids of the EU-PvE characters, as the middle part of a player GUID "Player-<id>-<hex>". Build 71037 names
 -- no realm at all (GetRealmName "", UnitFullName no realm: the in-game realm census, recorded fact realm.name.empty71037), so W.Ruleset
 -- falls back on this, only then. Evidence: the founders' own characters' GUIDs in the author's saved data show 6939
--- (Farra Way, Hayley Cab), 6941 (Wuber Rocks), 6947 (Anita Lift); chat on the same ruleset (channels never cross
--- rulesets) also shows 6841, 6855, 6937, 6945, 6949.
+-- (Farra Way, Hayley Cab), 6941 (Wuber Rocks), 6947 (Anita Lift); chat on the same ruleset (not the hidden
+-- channel, which carries players of others too) also shows 6841, 6855, 6937, 6945, 6949.
 W.FOUNDER_SERVERS = { [6841] = true, [6855] = true, [6937] = true, [6939] = true, [6941] = true, [6945] = true,
 	[6947] = true, [6949] = true }
+-- (2.9.24) The servers whose realm type 3 or more installs of the Wuber Helper agree on (its list of 26 December 2026): the player
+-- need not say it there, so nobody stands in a list of another realm type for want of an answer. [server id] = ruleset.
+W.SERVER_TYPES = {}
+for rs, ids in pairs({
+	["US-PvE"] = { 6794, 6796, 6797, 6921, 6923, 6925, 6929, 6931, 6933 },
+	["US-PvP"] = { 6798, 6800, 6801, 6922, 6924, 6926, 6930, 6932, 6934 },
+	["US-RP"] = { 6928, 7055 },
+	["US-RPPvP"] = { 6927, 6935, 6936 },
+	["EU-PvE"] = { 6841, 6855, 6937, 6939, 6941, 6945, 6947, 6949 },
+	["EU-PvP"] = { 6842, 6856, 6938, 6940, 6942, 6946, 6948, 6950 },
+}) do
+	for _, id in ipairs(ids) do W.SERVER_TYPES[id] = rs end
+end
 
 -- "CAMWOW EU5 Realm 5 PvE" -> "EU-PvE"; "... US2 Realm 1 PvP" -> "US-PvP"; also RP, RPPvP
 -- and HC (Hardcore). The internal realm numbers are ignored. nil when the name carries no
@@ -332,6 +345,7 @@ local function guessRuleset(id)
 	hd = type(hd) == "table" and hd.v == 1 and hd or nil
 	local hs = id and hd and type(hd.servers) == "table" and hd.servers[id] or nil
 	if type(hs) == "string" and RULESETS[hs] then return hs, "helper" end
+	if id and W.SERVER_TYPES[id] then return W.SERVER_TYPES[id], "helper" end -- (2.9.24: what puts a pick in doubt there)
 	local db = W.db
 	local heard = id and type(db) == "table" and type(db.serverRulesetHeard) == "table" and db.serverRulesetHeard[id] or nil
 	if type(heard) == "string" and RULESETS[heard] then return heard, "peers" end
@@ -350,7 +364,7 @@ end
 -- With no realm named: the player's choice for this server, then the founders' server list (2.7.1 could save another
 -- character's type for a server), then what is known of this server, then this character's memory (never one made on
 -- another server), then a guess (guessRuleset). Returns the ruleset and where it came from: "named", "chosen",
--- "founders", "memory" (known: W.RulesetKnown), or a guess's source.
+-- "founders", "servers" (W.SERVER_TYPES), "memory" (known: W.RulesetKnown), or a guess's source.
 local function resolveRuleset()
 	local rs, r, n = namedRuleset()
 	local db, me = W.db, W.myKey
@@ -383,6 +397,12 @@ local function resolveRuleset()
 		keepServer(db, id, W.FOUNDER_RULESET)
 		return W.FOUNDER_RULESET, "founders"
 	end
+	local built = id and W.SERVER_TYPES[id]
+	if built then
+		setChar(charEntry(chars, me), built, id, nil)
+		keepServer(db, id, built)
+		return built, "servers"
+	end
 	if sr then
 		setChar(charEntry(chars, me), sr, id, nil)
 		return sr, "memory"
@@ -394,13 +414,13 @@ local function resolveRuleset()
 	return guessRuleset(id)
 end
 
-local KNOWN_FROM = { named = true, chosen = true, founders = true, memory = true }
+local KNOWN_FROM = { named = true, chosen = true, founders = true, servers = true, memory = true }
 
 function W.Ruleset()
 	return (resolveRuleset())
 end
 
--- 2.8.2: where W.Ruleset() came from ("named", "chosen", "founders", "memory"; a guess: "helper", "peers",
+-- 2.8.2: where W.Ruleset() came from ("named", "chosen", "founders", "servers", "memory"; a guess: "helper", "peers",
 -- "helperlist"; nil: not known).
 function W.RulesetSource()
 	local _, from = resolveRuleset()
