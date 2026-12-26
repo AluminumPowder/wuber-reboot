@@ -370,7 +370,10 @@ test("trial account: every addon message refused - Wuber listens, books by the c
 	w:advance(3)
 	ok(t.W.net.cantSend, "the trial account is noticed")
 	local said = 0
-	for _, l in ipairs(t.chatLines) do if l:find("can't send addon messages", 1, true) then said = said + 1 end end
+	for _, l in ipairs(t.chatLines) do
+		if l:find("This account can't send addon messages. You can still see drivers and book: your request goes as a whisper.", 1, true) then said = said + 1 end
+		ok(not l:lower():find("trial account", 1, true), "(2.9.23) the kind of account is not named: " .. l)
+	end
 	eq(said, 1, "said once")
 	ok(t.W.drivers["anita lift"], "the trial rider still sees the driver (receiving works)")
 	ok(table.concat(t.W.NetStatusLines(), " "):find("listening only", 1, true), "status says so")

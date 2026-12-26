@@ -1,17 +1,17 @@
 -- Module: UI.Rider.Pay
 -- Purpose: Tips (UI.TIP_STOPS, UI.SetTipPct, UI.TipFor, UI.PayTotal) and the how-to-pay strip under the
---   trade window (UI.TradePartnerOK).
+--   trade window (UI.TradePartnerOK); under a trade with somebody from outside the ride's group, a red strip in its place.
 -- API: UI.TIP_STOPS, UI.TIP_QUICK, UI.SetTipPct, UI.TipPct, UI.TipFor, UI.PayTotal, UI.TradePartnerOK, UI.GuildRide, UI.GuildTip,
 --   UI.RaincheckCover, UI.RaincheckLine, UI.OpenForPay, UI.OVERPAY_TIMES, UI.OverpayLine,
 --   (2.9.0 GLOW UP) UI.GlowWould, UI.GlowSignState, UI.GlowName, UI.GlowLine, UI.GlowBadgeTier, UI.GlowBadgeLine,
 --   UI.GLOW_SIGN, UI.GlowSignFrame, UI.GlowBadgeFrame
--- Internals: tradePayWanted, showTradePay, typedGold, drawOverpay (the red line under the strip), openForPay (the app
+-- Internals: tradePayWanted, foodTrade, showWrong (the red strip), showTradePay, lookForName, typedGold, drawOverpay (the red line under the strip), openForPay (the app
 --   opens on the ride's pay screen)
 -- Uses: UI.Kit
--- Later: Net.Rides (W.GlowForecastFor, W.GlowDriverRow), Net.Beacons (W.GlowOf), FX.Moments (FX.GlowSign, FX.GlowBadge,
+-- Later: Eats.Order (Eats.MyOrder), Net.Rides (W.GlowForecastFor, W.GlowDriverRow), Net.Beacons (W.GlowOf), FX.Moments (FX.GlowSign, FX.GlowBadge,
 --   FX.GlowCoords) (at run time, nil-safe)
 -- Events: listens On TRADE_SHOW, Listen RIDE (shows the strip while a trade is open), On PLAYER_TRADE_MONEY (the red
---   line follows the gold typed), On TRADE_CLOSED; fires (none)
+--   line follows the gold typed), On GROUP_ROSTER_UPDATE, On TRADE_CLOSED; fires (none)
 --   (UI.Moments calls UI.OpenForPay("arrived") from its RIDE toast)
 -- Standalone: no
 -- Test: tests/ui/rider/pay_test.lua
@@ -343,20 +343,78 @@ function UI.TradePartnerOK(rv)
 	return false, partner
 end
 
+-- The trade is the hand-over of this player's accepted Wuber Eats order: its Mage is neither the driver nor a wrong partner.
+local function foodTrade(partner)
+	local Eats = W.Eats
+	if not partner or type(Eats) ~= "table" or type(Eats.MyOrder) ~= "function" then return false end
+	local o = call(Eats.MyOrder)
+	return type(o) == "table" and o.role == "buyer" and o.state == "accepted" and o.mage == partner
+end
+
+-- (2.9.23) The red strip: in the pay strip's place under the trade window for as long as a trade with somebody who is
+-- surely not of the ride's group (W.OutsideRideGroup) is open during a ride. It only says so: no mouse, and nothing in the trade is touched.
+-- text nil: it goes. The two strips are never up together: showing one hides the other.
+-- As wide as the trade window; words that would get small on its two lines (another language, long names) make it a
+-- little wider, to the right (the window stands near the left edge of the screen).
+local WRONG = { pad = 10, wider = 80, fill = 1.7 }
+local wrongPay
+local function showWrong(tf, text)
+	if not text then
+		if wrongPay then wrongPay:Hide() end
+		return
+	end
+	if tradePay then tradePay:Hide() end
+	local width = N(tf.GetWidth and tf:GetWidth()) or 0
+	if width <= 0 then width = 330 end
+	if not wrongPay then
+		local f = CreateFrame("Frame", nil, tf)
+		f:SetSize(width, T.MAIN.h)
+		f:SetPoint("TOPLEFT", tf, "BOTTOMLEFT", 0, -8)
+		f:SetFrameStrata("DIALOG")
+		Try(f, "EnableMouse", false)
+		f.bg = T.Rounded(f, "red", 12, "BACKGROUND", 0)
+		f.text = T.Text(f, "body", "ink", "CENTER", "medium")
+		f.text:SetPoint("CENTER", f, "CENTER", 0, 0)
+		Try(f.text, "SetMaxLines", 2)
+		T.Lines(f.text, 2)
+		wrongPay = f
+	end
+	local need = (N(T.MeasureText(text, "sub", "medium")) or 0) / WRONG.fill + 2 * WRONG.pad
+	width = math.ceil(math.max(width, math.min(need, width + WRONG.wider)))
+	wrongPay:SetWidth(width)
+	wrongPay.text:SetWidth(width - 2 * WRONG.pad)
+	wrongPay.text:SetText(text)
+	wrongPay:Show()
+end
+
 function showTradePay()
 	local tf = TradeFrame
 	if type(tf) ~= "table" or type(tf.IsShown) ~= "function" or W.Plain(call(tf.IsShown, tf)) ~= true then return end
 	local rv = tradePayWanted()
-	local okPartner, partner = UI.TradePartnerOK(rv or rideView())
-	if okPartner == false and rideActive(rideView()) then
-		-- a stranger opened trade mid-ride: no "Type 50 in silver" under their trade, a warning
+	local view = rideView()
+	local okPartner, partner = UI.TradePartnerOK(rv or view)
+	-- (a ride that ends unpaid under the open trade: its fare is still owed, so a red strip that is up stays)
+	local owed = wrongPay and wrongPay:IsShown() and view and view.state == "done" and (N(view.price) or 0) > 0
+		and not (view.raw and view.raw.paid)
+	if okPartner == false and (rideActive(view) or owed) then
+		-- somebody else's trade mid-ride: no "Type 50 in silver" under it
+		local outside = call(W.OutsideRideGroup, view.raw) == true
 		if tradePay then tradePay:Hide() end
-		local raw = (rv or rideView() or {}).raw or {}
+		if not outside then showWrong(tf, nil) end
+		if foodTrade(partner) then
+			showWrong(tf, nil)
+			return
+		end
+		local raw = (rv or view or {}).raw or {}
 		local payTo = (S(raw.payto) and (S(raw.payee) and W.ShowName(S(raw.payee), "driver") or W.ShowName(S(raw.payto), "driver")))
 			or (S(raw.driver) and W.ShowName(raw.driver, "driver")) or W.L["your driver"]
-		UI.Toast(W.Lf("%s isn't your driver or crew. Don't pay this trade: pay %s.", W.ShowName(S(call(W.UnitName, "npc")) or partner, "rider"), payTo), "warn")
+		local words = W.Lf("%s isn't your driver or crew. Don't pay this trade: pay %s.", W.ShowName(S(call(W.UnitName, "npc")) or partner, "rider"), payTo)
+		-- from outside the group: the red strip until the trade closes. Anybody who is or was in the group may be the crew's
+		-- (who only clicks the portal is not named to us): a toast, and nothing that stays
+		if outside then showWrong(tf, words) elseif rideActive(view) then UI.Toast(words, "warn") end
 		return
 	end
+	showWrong(tf, nil)
 	if not rv then
 		if tradePay then tradePay:Hide() end
 		return
@@ -503,9 +561,26 @@ function UI.OpenForPay(why)
 	return openForPay(why == "trade" and "trade" or "arrived")
 end
 
+-- (2.9.23) the game can name the trade partner a moment after the window opens: look again until it does
+local NAME_EVERY = 0.25
+local looking = false
+local function lookForName()
+	looking = false
+	if not tradeOpen() then return end
+	local view = rideView()
+	if not rideActive(view) then return end
+	if UI.TradePartnerOK(view) ~= nil then
+		W.Safe("trade pay", showTradePay)
+		return
+	end
+	looking = true
+	W.After(NAME_EVERY, lookForName)
+end
+
 W.On("TRADE_SHOW", function()
 	W.After(0.15, function()
 		W.Safe("trade pay", showTradePay)
+		if not looking and tradeOpen() and UI.TradePartnerOK(rideView()) == nil then lookForName() end
 		if tradeOpen() then W.Safe("pay open", openForPay, "trade") end
 	end)
 end)
@@ -517,6 +592,14 @@ end)
 W.On("PLAYER_TRADE_MONEY", function()
 	if tradeOpen() and tradePay and tradePay:IsShown() then W.Safe("trade overpay", drawOverpay, tradePayWanted()) end
 end)
+-- (2.9.23) the group changed under an open trade: whether its partner is from outside is looked at again
+W.On("GROUP_ROSTER_UPDATE", function()
+	if not tradeOpen() then return end
+	local view = rideView()
+	local red = wrongPay ~= nil and wrongPay:IsShown() == true
+	if view and UI.TradePartnerOK(view) == false and red ~= (call(W.OutsideRideGroup, view.raw) == true) then W.Safe("trade pay", showTradePay) end
+end)
 W.On("TRADE_CLOSED", function()
 	if tradePay then tradePay:Hide() end
+	if wrongPay then wrongPay:Hide() end
 end)

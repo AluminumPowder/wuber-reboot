@@ -5126,7 +5126,8 @@ L["Happy Christmas from Wuber! Thank you for every ride."] = "Wuber 祝你聖誕
 L["Your price is already the lowest."] = "你的價格已經是最低價。"
 L["not linked yet"] = "尚未連接"
 L["%s is on your blocked list. Yes takes them off it."] = "%s 在你的封鎖名單上。按「是」即可移出名單。"
-L["No answer. Trial account? Press %s."] = "沒有回應。是體驗帳號嗎？請按「%s」。"
+L["No answer? Press %s."] = "沒有回應？請按「%s」。"
+L["This account can't send addon messages. You can still see drivers and book: your request goes as a whisper."] = "此帳號無法傳送插件訊息。你仍然可以看到司機並預約：你的請求會以密語送出。"
 
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["A newer Wuber is out. Click to open Help at \"Where to get Wuber\", which shows the address and how to turn this note off (/wuber updates off)."] = "有新版 Wuber 了。點擊開啟說明中的「Where to get Wuber」，那裡有下載網址，以及如何關閉此通知（/wuber updates off）。"

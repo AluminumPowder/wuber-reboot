@@ -6,7 +6,7 @@ local H, test, eq, ok = T.H, T.test, T.eq, T.ok
 
 local ANA, BOB, CAM = "Ana Smith", "Bob Helper", "Cam Helper"
 local SPOT = "Undercity"
-local LINE = "No answer. Trial account? Press Add anyway."
+local LINE = "No answer? Press Add anyway."
 
 local function world()
 	local w = T.newWorld()

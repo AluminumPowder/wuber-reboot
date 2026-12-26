@@ -1902,7 +1902,7 @@ test("search box: typing a place filters, Escape and hiding clear focus", functi
 	clean(w)
 end)
 
-test("minimum fare 50s: a 1c cheater is invisible, its price drop removes it, low R refused", function()
+test("minimum fare 50s: a 1c cheater is invisible, a listed driver's fare never shows below it, low R refused", function()
 	local w = newWorld()
 	local d = driver(w)
 	local r = rider(w)
@@ -1912,13 +1912,20 @@ test("minimum fare 50s: a 1c cheater is invisible, its price drop removes it, lo
 	w:advance(1)
 	eq(r.W.drivers["cheap lock"], nil, "a 1c driver is not listed")
 	eq(r.W.drivers["free lock"], nil, "a free driver is not listed")
-	-- a listed driver that drops below 50s goes
+	-- (2.9.23) no Wuber sends less, so a lower fare in a listed driver's name is not theirs: it is never shown. The driver stays with the
+	-- fare they said themselves, for as long as a driver who says nothing more (Net.Beacons Mod.namesake)
 	w:inject("Fair Lock", "D~1~Ratchet~1413~627~370~5000~Fair~open~1~1~H~1.0.0", "CHANNEL")
 	w:advance(1)
 	ok(r.W.drivers["fair lock"], "a 50s driver is listed")
 	w:inject("Fair Lock", "D~1~Ratchet~1413~627~370~4999~Fair~open~1~1~H~1.0.0", "CHANNEL")
 	w:advance(1)
-	eq(r.W.drivers["fair lock"], nil, "dropped below 50s: removed")
+	eq((r.W.drivers["fair lock"] or {}).price, 5000, "49s 99c in a listed driver's name: the fare stays")
+	for _ = 1, 8 do
+		w:advance(20)
+		w:inject("Fair Lock", "D~1~Ratchet~1413~627~370~4999~Fair~open~1~1~H~1.0.0", "CHANNEL")
+	end
+	w:advance(1)
+	eq(r.W.drivers["fair lock"], nil, "and nothing but low fares for 150 s: gone")
 	if HAVE_UI then
 		r.W.UI.Show("home")
 		w:advance(2.5)
@@ -2330,6 +2337,8 @@ for _, part in ipairs({ "core/registry_test", "core/base_test", "core/vig_codes_
 	"net/channel_refused_2917_test", -- 2.9.17: nothing sent before a join is answered; a refused name left at once and remembered
 	"net/crowd_2917_test", -- 2.9.17: many riders at once: one driver answers on the name for all of them
 	"net/fewer_whispers_2918_test", -- 2.9.18: no whispers for what the channel says already
+	"net/lists_2923_test", -- 2.9.23: a listed driver stays listed until the driver says otherwise
+	"ui/rider/other_trade_2923_test", -- 2.9.23: the warning under somebody else's trade stays until it closes
 	"net/order_ahead_2921_test", -- 2.9.21: an order number far ahead of the clock is ignored
 	"net/channel_back_2911_test", -- 2.9.11: the way back to the walk's first name, by the driver's own echo alone
 	"net/both_names_2911_test", -- 2.9.11: a driver is heard on both names of the walk, and passes on whom they hear on the other one

@@ -511,6 +511,40 @@ local function otherType(key, theirs)
 	if saved then saved.ruleset, saved.heardOn = theirs, nil end -- (heard before: W.SeenHere now leaves it out)
 	unlist(key)
 end
+-- (2.9.23) The realm type a D names: its letter (field 29), else its realm's name; the second result: whether by the letter.
+local function typeOf(f)
+	local raw = W.Str(f[29])
+	local wire = raw and (CODE_TO_RULESET[raw] or W.RulesetOf(raw)) or nil
+	return wire or W.RulesetOf(W.CleanRealm(f[15])), wire ~= nil
+end
+-- (2.9.23) A channel names a player without their server, and two servers may each have one of that name. Whether a D that would
+-- take a listed driver off is the other one's: nobody changes faction, Wuber sends no fare below the lowest, and a driver of
+-- another realm type on a realm of another name than the row's is somebody else. The row stays, by the listed driver's own word.
+function Mod.namesake(key, f)
+	local d = W.drivers[key] or W.hiddenDrivers[key]
+	if not d or d.told then return false end
+	local mine = W.Faction()
+	if d.faction and d.faction == mine and (f[10] == "H" or f[10] == "A") and f[10] ~= mine then return true end
+	if netInt(f[5], 0, NETK.MAX_PRICE, 0) < W.MIN_PRICE then return true end
+	local ours, realm = W.RulesetSure(), W.CleanRealm(f[15])
+	local theirs = typeOf(f)
+	return ours ~= nil and ours ~= "" and theirs ~= nil and theirs ~= ours and d.saidType == ours
+		and d.realm ~= nil and realm ~= "" and realm ~= d.realm and not fromMyServer(f[32])
+end
+-- (2.9.23) A name left out for what a D of it said (fb.saidWrong: faction or fare; fb.saidOther: realm type) is heard again as
+-- soon as a D of it says my faction, my realm type and a fare: only that driver's own word was against them. A name whose
+-- whisper bounced stays out its time (Reach).
+fb.saidWrong = {} -- key -> fb.rejected[key] of a D that named the other faction or a fare below the lowest
+local function saysMine(key, f)
+	local at, other = fb.rejected[key], fb.saidOther[key]
+	local byType = other ~= nil and other.at == at
+	if not byType and fb.saidWrong[key] ~= at then return false end
+	local ours, theirs = W.RulesetSure(), typeOf(f)
+	if f[10] ~= W.Faction() or netInt(f[5], 0, NETK.MAX_PRICE, 0) < W.MIN_PRICE then return false end
+	if theirs ~= ours and (byType or theirs ~= nil) then return false end
+	fb.rejected[key], fb.saidOther[key], fb.saidWrong[key] = nil, nil, nil
+	return true
+end
 -- (2.9.6) The player picked the realm type: the drivers listed until now who said another one go at once, not at their next word.
 -- was: the type known before. When that was a wrong pick, what it did is undone: those it left out are heard again now, not
 -- after 30 minutes, and whoever was saved under it with no word of their own gets the new type.
@@ -978,20 +1012,20 @@ function heardBeacon(addr, name, key, f, proto, via, viaComm)
 	if via == "WHISPER" or fromMyServer(f[32]) then Reach.back(key)
 	elseif Reach.out(key, addr, { addr, name, key, f, proto, via, viaComm }) then return end
 	-- (2.9.12: not a driver whose own word names my server: whispers reach them, so "No player named" only meant they were offline)
-	if (via == "CHANNEL" or via == nil) and fb.rejected[key] and now() - fb.rejected[key] < (NETK.REACH_PING_GAP or 1800) and not fromMyServer(f[32]) then
+	if (via == "CHANNEL" or via == nil) and fb.rejected[key] and now() - fb.rejected[key] < (NETK.REACH_PING_GAP or 1800) and not fromMyServer(f[32])
+		and not saysMine(key, f) then
 		return
 	end
 	local faction, mine = f[10], W.Faction()
 	if (faction == "H" or faction == "A") and mine ~= "" and faction ~= mine then
 		-- the other faction: not a driver for us
 		fb.rejected[key] = now() -- and not taken from a K again for 30 min (no Q, D, Q... each K)
+		fb.saidWrong[key] = fb.rejected[key]
 		unlist(key)
 		return
 	end
 	-- 2.7.1/2.7.2: a driver whose trailing ruleset (field 29, 1-letter code) or own realm name (field 15) reads as another ruleset is not a driver for us
-	local raw29 = W.Str(f[29])
-	local wireRuleset = raw29 and (CODE_TO_RULESET[raw29] or W.RulesetOf(raw29)) or nil
-	local theirs = wireRuleset or W.RulesetOf(W.CleanRealm(f[15]))
+	local theirs, wireRuleset = typeOf(f)
 	local ours = theirs and W.RulesetSure() -- (2.9.6: never a guess: a driver is left out only on what I know)
 	-- (2.9.8) a driver who names my own server plays where I do, so one of us tapped the wrong type: listed, as one who said none
 	if ours and theirs ~= ours and wireRuleset and fromMyServer(f[32]) then theirs, ours = nil, nil end
@@ -1012,6 +1046,7 @@ function heardBeacon(addr, name, key, f, proto, via, viaComm)
 	if d.price < W.MIN_PRICE then
 		-- below the network's lowest fare: not shown to riders at all
 		fb.rejected[key] = now()
+		fb.saidWrong[key] = fb.rejected[key]
 		W.hiddenDrivers[key] = nil
 		if W.drivers[key] then
 			W.drivers[key] = nil
@@ -1826,6 +1861,26 @@ function Mod.OwnEcho(f)
 	end
 	readPlace(said, f)
 	readStand(said, f)
+end
+-- (2.9.23, Net.Inbox) A D or X under my name on the channel that I did not send: another server has a player of this name, and
+-- riders read it as my word. While I am open and it says something else (closed, not open, a fare below the lowest, or my own
+-- realm, where this name is mine alone, or none, which every Wuber that knows its own names), I say my D again: as a change, once in NETK.AGAIN_GAP s, whatever came meanwhile.
+-- Never for a namesake's open D: two of them would answer each other for good.
+NETK.AGAIN_GAP = 30
+local againAt, againDue = -1e9, false
+function Mod.heardOther(kind, f)
+	local b = beacon.online and beaconFor(nil)
+	if againDue or not b or b.state ~= "open" then return end
+	local mine, realm = W.CleanRealm(W.RealmHere()), W.CleanRealm(f[15])
+	if kind == "D" and f[7] == "open" and netInt(f[5], 0, NETK.MAX_PRICE, 0) >= W.MIN_PRICE
+		and (mine == "" or realm ~= "" and realm ~= mine) then return end
+	againDue = true
+	W.After(math.max(1, againAt + NETK.AGAIN_GAP - now()) + math.random(), function()
+		againDue = false
+		if not beacon.online then return end -- (closed meanwhile)
+		againAt, beacon.sig = now(), nil
+		W.SendBeacon()
+	end)
 end
 function Mod.LastSaid()
 	return beacon.online and said and now() - said.at <= NETK.DRIVER_TTL_WHISPER and said or nil

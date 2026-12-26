@@ -873,9 +873,9 @@ test("channel refused 2920: with one updated driver open she visits WuberNet onc
 		local v = visitWorld(how, free, 1, 1, 1)
 		watchVisit(v, 300)
 		ok(v.first and v.first <= 25, how .. ", " .. free .. " free: first driver after " .. tostring(v.first))
-		-- (2.9.21: with one place too, few drivers count like none. In a full first name she asks nothing while she lists somebody, so
-		-- she does not know that it is silent)
-		eq(v.visits, (free == 2 or how == "refused") and 1 or 0, how .. ", " .. free .. " free: WuberNet joined")
+		-- (2.9.21: with one place too, few drivers count like none. 2.9.23: in a full first name she asks once although she lists
+		-- somebody, so she finds out that it is silent)
+		eq(v.visits, 1, how .. ", " .. free .. " free: WuberNet joined")
 		eq(v.on, false, how .. ", " .. free .. " free: and left")
 		T.clean(v.w)
 	end end
@@ -1226,6 +1226,34 @@ test("minute 2921: that visit never begins while a ride is asked for or on, ends
 			watchVisit(v, 40)
 			eq(v.visits, 1, "it comes when the ride is over")
 		end
+		T.clean(v.w)
+	end
+end)
+
+test("lists 2923: a ride that began before the question on WuberNet had gone: it is asked soon after the ride, not five minutes later", function()
+	for seed = 1, 2 do
+		local v = visitWorld("refused", 1, seed, 2, 1)
+		local tag, drv = "seed " .. seed .. ": "
+		for d in pairs(v.new) do drv = d end
+		local function asked()
+			for _, e in ipairs(v.w.addonLog) do if e.from == "Look Rider" and tostring(e.channel):lower() == "wubernet" then return true end end
+			return false
+		end
+		for _ = 1, 40 do if v.visits > 0 then break end watchVisit(v, 1) end
+		eq(v.visits, 1, tag .. "setup: the visit has begun")
+		eq(asked(), false, tag .. "setup: no question yet")
+		v.r.W.RequestRide(drv.W.Key(drv.player.name))
+		ok(v.r.W.RideActive(), tag .. "setup: a ride is asked for")
+		watchVisit(v, 20)
+		eq(v.on, false, tag .. "WuberNet is left for it")
+		eq(asked(), false, tag .. "setup: still no question")
+		v.r.W.CancelRide()
+		local at
+		for s = 1, 400 do
+			watchVisit(v, 1)
+			if asked() then at = s break end
+		end
+		ok(at and at <= 60, tag .. "asked there so many s after the ride: " .. tostring(at))
 		T.clean(v.w)
 	end
 end)

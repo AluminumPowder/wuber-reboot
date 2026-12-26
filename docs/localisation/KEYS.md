@@ -177,6 +177,7 @@ word comes from the client instead.
 | Update notice: not while you are summoning. | Net/Update.lua:251 | sentence |  |  |  |
 | not available (no C_Club) | Net/Community.lua:249 | pending, sentence |  |  |  |
 | , switched off | Net/Community.lua:259 | pending, label |  |  |  |
+| This account can't send addon messages. You can still see drivers and book: your request goes as a whisper. | Net/Transport.lua:191 | sentence |  |  |  |
 | Leave combat first. | Net/Transport.lua:720 (+1) | sentence |  |  |  |
 | Click Accept on the game's summon box. | Net/Transport.lua:724 | sentence |  |  | glossary: summon |
 | %s rated your ride %s out of 5. | Net/Requests.lua:387 | format | s s |  | glossary: ride |
@@ -2841,7 +2842,7 @@ word comes from the client instead.
 | %s doesn't have Wuber: added as a clicker without it | UI/Driver/Wizard.lua:98 | format | s |  |  |
 | %s joined | UI/Driver/Wizard.lua:99 (+1) | format | s |  |  |
 | %s said no | UI/Driver/Wizard.lua:105 | format | s |  |  |
-| No answer. Trial account? Press %s. | UI/Driver/Wizard.lua:142 | format | s |  |  |
+| No answer? Press %s. | UI/Driver/Wizard.lua:142 | format | s |  |  |
 | Waiting for %s to tap Yes | UI/Driver/Wizard.lua:108 | format | s |  |  |
 | In my crew | UI/Driver/Wizard.lua:132 | label |  |  | glossary: crew |
 | On: this person gets a crew offer when you tap Send offers. They must tap Yes on their side. | UI/Driver/Wizard.lua:132 | sentence |  |  | glossary: crew |

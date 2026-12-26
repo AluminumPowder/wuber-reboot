@@ -188,7 +188,7 @@ local function noteHardFail(onStop) -- (2.9.9: on a stop it may be the name's fa
 	W.Fire("NETWORK", W.OnNetwork())
 	if not W.net.cantSendSaid then
 		W.net.cantSendSaid = true
-		W.Print("This account can't send addon messages (trial accounts can't). You can still see drivers and book: your request goes as a whisper.")
+		W.Print(W.L["This account can't send addon messages. You can still see drivers and book: your request goes as a whisper."])
 	end
 end
 
@@ -245,8 +245,7 @@ local function charTable()
 	local ok, c = pcall(W.Char)
 	return (ok and type(c) == "table") and c or nil
 end
-function ORDER.next()
-	local now0 = ORDER.clock() - ORDER.DAY0
+local function loadLast(now0)
 	if not ORDER.loaded then
 		local c = charTable()
 		if c then
@@ -255,13 +254,26 @@ function ORDER.next()
 			if saved and saved <= math.max(0, now0) + ORDER.AHEAD then ORDER.last = math.max(ORDER.last, math.floor(saved)) end
 		end
 	end
+end
+function ORDER.next()
+	local now0 = ORDER.clock() - ORDER.DAY0
+	loadLast(now0)
 	local n = math.max(ORDER.last + 1, now0)
 	ORDER.last = n
 	local c = charTable()
 	if c then c.orderLast = n end
 	return n
 end
-Mod.ORDER = ORDER -- (tests)
+-- (2.9.23) Whether a D or X under my own name with the number n is not mine: every one of mine is numbered, none higher than my
+-- last. My next number goes above it then (never above most: a number further ahead is kept by nobody, Net.Inbox), or whoever
+-- read it would put my own words aside as older ones.
+function ORDER.foreign(n, most)
+	loadLast(ORDER.clock() - ORDER.DAY0)
+	if n > 0 and n <= ORDER.last then return false end
+	if n > 0 and n <= most then ORDER.last = n end
+	return true
+end
+Mod.ORDER = ORDER -- (Net.Inbox, tests)
 -- (v4) A cut text never ends in half a letter: a trailing UTF-8 lead byte, or a lead byte whose continuation bytes were cut
 -- away, goes with them (a German or Russian note cut to the byte count ends on a whole character).
 function ORDER.whole(s)

@@ -1362,6 +1362,7 @@ local function pruneFallback(t)
 	pruneHeld(t)
 	older(fb.rejected, NETK.GOSSIP_FRESH)
 	for k in pairs(fb.saidOther or {}) do if not fb.rejected[k] then fb.saidOther[k] = nil end end -- (Net.Beacons otherType)
+	for k in pairs(fb.saidWrong or {}) do if not fb.rejected[k] then fb.saidWrong[k] = nil end end -- (Net.Beacons saysMine)
 	if fb.reachPingAt then older(fb.reachPingAt, NETK.REACH_PING_GAP or 1800) end
 	older(fb.direct, NETK.GOSSIP_FRESH)
 	older(fb.routeHeard, NETK.ADVERT_FRESH)

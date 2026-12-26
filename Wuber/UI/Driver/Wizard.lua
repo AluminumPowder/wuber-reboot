@@ -139,7 +139,7 @@ local function offerState(key, name)
 	if type(o) ~= "table" then return nil end
 	if o.state == "no" then return W.Lf("%s said no", short(name)), "red" end
 	-- (2.9.15) a trial account hears the offer, but the game lets nothing it answers out: the line names the button that takes them in
-	if o.state == "noapp" then return W.Lf("No answer. Trial account? Press %s.", W.L["Add anyway"]), "red", true end
+	if o.state == "noapp" then return W.Lf("No answer? Press %s.", W.L["Add anyway"]), "red", true end
 	if o.state == "yes" then return W.Lf("%s joined", short(name)), "glow" end
 	return W.Lf("Waiting for %s to tap Yes", short(name)), "muted"
 end

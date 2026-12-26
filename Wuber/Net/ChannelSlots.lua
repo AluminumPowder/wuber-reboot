@@ -236,7 +236,7 @@ local K = {
 	VISIT_MAX = 40,     -- s in all, whatever keeps her from getting in or asking
 	VISIT_REST = 300,   -- s from one visit to the next (a driver who opens later is found by then) ...
 	VISIT_REST_ONE = 3600, -- ... and with room for one Wuber name only (it costs her own name for that long)
-	VISIT_CUT = 30,     -- ... this long after one cut short by her window, with room for two ...
+	VISIT_CUT = 30,     -- ... this long after one cut short by her window, with room for two, or by a ride before her question ...
 	VISIT_CUTS = 3,     -- ... for so many of them in K.VISIT_CUT_IN s at most
 	VISIT_CUT_IN = 600,
 	AWAY_WAIT = 1,      -- s after her window opened one with room for two names asks there, whomever she lists (S.visitAway) ...
@@ -386,7 +386,7 @@ local S = {
 	visitAt = nil,     -- now() the visit under way began
 	visitRest = -1e9,  -- no other one before then
 	visitPlains = 0,   -- her questions to every driver there in this one
-	visitCuts = {},    -- times of those cut short by her window in the last K.VISIT_CUT_IN s
+	visitCuts = {},    -- times of those cut short by her window or a ride in the last K.VISIT_CUT_IN s
 	aloneAt = nil,     -- since when her window is open and she lists nobody
 	homeAt = nil, homeN = 0, -- (lookHome) when she asks the first name from her second seat next, and how often it was asked in a row
 	homeIn = nil,      -- when she was in it last
@@ -1872,13 +1872,25 @@ local function coldHeld(l, t)
 	return true
 end
 
+-- (2.9.23) Whether she has not asked on this name since her window opened (nor in the time the drivers there count a question,
+-- Net.ChannelScale) and heard fewer than K.FEW drivers herself: one driver's word just before her first question is no answer to
+-- it, and with room for one Wuber name nothing else asks for the others. One question, no second try; never on a ride. While
+-- others are heard asking there the drivers' answers to them serve her too: then only after K.FEW_WAIT s in the name.
+local function firstFew(l, t)
+	local scale = W.Mod("Net.ChannelScale")
+	local asked = S.askedOn[l or ""] or -1e9
+	return l ~= nil and asked < (S.openedAt or -1e9) and t - asked >= (scale.K and scale.K.ASKED_LIVE or 660) and listsFew()
+		and not (W.RideActive and W.RideActive()) and (t - (S.inSince[l] or t) >= K.FEW_WAIT or not othersAsked(l, t - K.PUBLIC_NEAR))
+end
+
 -- The rider's cold Q (joined: the game has just let her in, so one that came back before goes at once). Returns whether one went.
 function Mod.coldAsk(joined)
 	if not Mod.on() or Mod.tester() or Mod.role() ~= "rider" then return false end
 	if not recent(S.uiAt, now()) then return false end -- (a courier with her window shut is not looking for a ride)
-	if not (W.OnNetwork and W.OnNetwork()) or silenced() or listsAnyone() then return false end
+	if not (W.OnNetwork and W.OnNetwork()) or silenced() then return false end
 	-- (only on the name her plan holds: never on one she is leaving, whose echo would also clear its leave tries)
 	local here = lower(W.CHANNEL)
+	if listsAnyone() and not firstFew(here, now()) then return false end
 	if not here or S.leaving[here] or not planned(here) then return false end
 	local t, c = now(), S.cold
 	-- (a cold request belongs to its name: one moved off a silent name, by savedQuiet or her cold echo, asks afresh on the
@@ -2220,7 +2232,9 @@ function Mod.oldVisit()
 		if BaseMod.turnedAway(oldName()) then worldState().oldNo = clock() end
 		if S.rOldQAt < S.visitAt then S.visitRest = math.min(S.visitRest, t + K.VISIT_REST) end -- (she never got to ask)
 		-- (she shut the window before an answer: when she opens it again she does not wait the whole rest)
-		if not waited and not uiShown() and not listsAnyone() and Mod.riderFree() >= 2 then
+		-- (2.9.23: nor when a ride began before her question went: the drivers there are still not asked)
+		local ride = S.rOldQAt < S.visitAt and W.RideActive and W.RideActive()
+		if not waited and (ride or not uiShown() and not listsAnyone() and Mod.riderFree() >= 2) then
 			local cuts = S.visitCuts
 			while cuts[1] and t - cuts[1] >= K.VISIT_CUT_IN do table.remove(cuts, 1) end
 			if #cuts < K.VISIT_CUTS then cuts[#cuts + 1], S.visitRest = t, math.min(S.visitRest, t + K.VISIT_CUT) end
@@ -2245,6 +2259,8 @@ function Mod.oldVisit()
 	if not first and (t - since < K.SWAP_NOD or t - S.aloneAt < K.RIDER_OLD_WAIT) then return false, true end
 	S.visitAt, S.visitPlains, S.visitRest, S.visitAway, S.visitFew = t, 0, t + (free < 2 and K.VISIT_REST_ONE or K.VISIT_REST), first, listsAnyone()
 	S.stats.riderBridges = S.stats.riderBridges + 1
+	-- (2.9.23: with room for one name she leaves her own for it, also when she did a moment ago, for a visit that was cut)
+	if S.leftAt[here] and S.inSince[here] > S.leftAt[here] and C.forgetLeave then C.forgetLeave(here, true) end
 	say("old_visit", here)
 	return true, false
 end
@@ -2581,6 +2597,7 @@ function Mod.quick()
 	local open = uiShown()
 	local opened = open and not S.uiWas
 	S.uiWas = open
+	if opened then S.openedAt = now() end
 	if not open then return end
 	if opened and not driving() then
 		Mod.tick()
@@ -2591,7 +2608,7 @@ function Mod.quick()
 		if not (W.OnNetwork and W.OnNetwork()) and not wait then W.CheckChannel(true) end
 	end
 	local c = S.cold
-	if not listsAnyone() and (coldBack(c) or not coldRests(c, now())) then Mod.coldAsk() end
+	if (not listsAnyone() or firstFew(lower(W.CHANNEL), now())) and (coldBack(c) or not coldRests(c, now())) then Mod.coldAsk() end
 	W.Safe("look home", lookHome)
 	W.Safe("look round", lookRound)
 	-- (the rider's bridge: WuberNet joined at once when it is wanted, and her one Q there as soon as she is in)

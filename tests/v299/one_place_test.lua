@@ -472,8 +472,12 @@ test("299 one place: a table that says the driver is gone makes it a told row wi
 	row(r, NAME).whisperAt = nil -- (heard over the channel alone)
 	TT.asked[r.W.Key(TIA)] = { at = r.env.GetTime() }
 	w:inject(TIA, r.W.Encode("Z", unpack((RL.buildZ("f", { { name = NAME, state = "g", price = 0, age = 0, mark = 1 } }, nil, C)))), "WHISPER", r)
+	-- (2.9.23: the driver is asked first, and the row stays as heard for the 12 s an answer has)
+	eq(row(r, NAME).told, nil, "not on that table's word alone")
+	eq(paused(r, NAME), true, "as heard, so not offered either")
+	w:advance(20)
 	local d = row(r, NAME)
-	eq(d.told, true, "a told row now")
+	eq(d.told, true, "no answer: a told row now")
 	eq(d.state, "open", "as it was said")
 	eq(d.saidState, nil, "nothing left of it")
 	eq(#r.W.DriverList.OpenFor(C, 80000), 0, "and not offered")

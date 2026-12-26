@@ -51,7 +51,8 @@ test("net.inbox: our own echo on the channel is only noted, never handled", func
 	local w, r = setup()
 	local heard = r.W.net.heard
 	r.W.fallback.echoAt = nil
-	hear(r, r.W.Encode("X"), "CHANNEL", TESTCHAR)
+	-- (2.9.23: numbered, as every D and X of ours is; one with no number of ours is another server's player of the name)
+	hear(r, "X~1" .. ("~"):rep(26) .. r.W.Mod("Net.Transport").ORDER.next(), "CHANNEL", TESTCHAR)
 	ok(r.W.fallback.echoAt ~= nil, "the echo is noted (the whisper fallback's rejoin check reads it)") -- Inbox.lua:51-58
 	eq(r.W.net.heard, heard, "not counted as heard")
 	T.clean(w)
