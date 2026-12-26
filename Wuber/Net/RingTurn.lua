@@ -67,6 +67,7 @@ local TT = {
 	named = {},       -- key -> when a table last named her open (an older driver it names is asked herself less often)
 	shuf = {},        -- key -> her per-client place in "the rest" of the opening (spec A2 v2; a hash, kept for the session)
 	recheck = {},     -- key -> when a table said otherwise of a driver I hold first-hand (she is asked herself: recheckSoon, or a turn)
+	doubt = {},       -- key -> { from, at }: a driver I hold on a channel's word alone, whom a table called closed (settleDoubts)
 	rechecks = {},    -- when the plain questions about it left (the last K.POLL s)
 	freed = {},       -- key -> when a table said a busy driver is open again (shown so; she is asked at the next turn, not at once)
 	denied = {},      -- key -> when she answered that she is busy all the same: no table's "open again" of her for K.ROW_LIFE s
@@ -692,24 +693,17 @@ function applyTurnRow(row, from, place, t, me, askedAt, waited)
 	end
 	if row.state == "g" then
 		if not d then W.Mod("Net.Beacons").takenBack(key, from) end
+		if TT.caught[from] then return end -- (2.9.23: my own checks marked her: no row on her word, and none off on it)
 		if d and d.told and L.told[key] and L.told[key].goneAt then return end -- (spec B6 v2: already "closed"; goes at its 150 s, or hers)
 		if d and d.told then
 			local meta = L.told[key]
 			if meta then meta.vouchers[from] = nil end
-			if row.mark == 1 or not meta or next(meta.vouchers) == nil then dropTold(key, "g") end
+			if not meta or next(meta.vouchers) == nil then dropTold(key, "g")
+			elseif row.mark == 1 then meta.goneAt = t end -- (2.9.23: others vouch for her: asked herself at the next turn; her word, or gone in K.ROW_LIFE s)
 		elseif d and row.mark == 1 then
 			trust("goneSaid", from, key, true) -- (a voice, never a removal: a driver I heard myself stays)
-			if d.chanAt and not (d.whisperAt and t - d.whisperAt <= base().NETK.DRIVER_TTL_WHISPER) then
-				-- (spec B6 v3, A5: no ghosts) I hold her on a channel's word alone (the whisper rule by itself would no longer keep her
-				-- row: no whisper of her own in the last NETK.DRIVER_TTL_WHISPER s), where her X may have been lost: her row becomes a told row now (shown, not bookable), asked herself at the next
-				-- turn and gone K.ROW_LIFE s later unless she speaks herself (Net.Beacons hands her word to RingRider.firstHand).
-				-- A channel only adds: a row her whisper still keeps stays as it is, whatever a channel said after.
-				d.told, d.toldBy, d.toldAt, d.toldAge = true, from, t, 0
-				d.state, d.saidState = d.saidState or d.state, nil -- (2.9.9: a told row is never offered; its state is as told)
-				L.told[key] = { vouchers = { [from] = t }, firsts = {}, tellers = {}, since = t, goneAt = t }
-				TT.st.demoted = (TT.st.demoted or 0) + 1
-				L.changed = true
-			end
+			-- (spec B6 v3, A5: no ghosts; 2.9.23: not before she had time to answer my own question) expireTurn looks again
+			if d.chanAt and not TT.doubt[key] then TT.doubt[key] = { from = from, at = t } end
 		end
 		return
 	end
@@ -1031,7 +1025,29 @@ end
 
 -- The told rows under section C's rules: a row lives K.ROW_LIFE s after the last table that carried it; a row one teller
 -- alone gave, whose owner did not answer herself in K.ROW_LIFE s, goes and is not taken from that teller for K.SOLE_BAN s.
+-- (2.9.23) A driver I hold on a channel's word alone (the whisper rule by itself would no longer keep her row: no whisper of her own
+-- in the last NETK.DRIVER_TTL_WHISPER s), whom a table called closed: her X may have been lost. She was asked at once (Net.RingTrust);
+-- any word of hers ends the doubt. With none K.DOUBT_WAIT s after a question of mine, or K.ROW_LIFE s after the table where none
+-- could go, her row becomes a told row (shown, not bookable), asked herself at the next turn and gone K.ROW_LIFE s later unless
+-- she speaks (Net.Beacons hands her word to RingRider.firstHand). One table's word alone takes nobody's place.
+local function settleDoubts(t)
+	for key, o in pairs(TT.doubt) do
+		local d, q = W.drivers[key], base().fb.qAt[key]
+		if not d or d.told or (d.heard or 0) > o.at or d.whisperAt and t - d.whisperAt <= base().NETK.DRIVER_TTL_WHISPER then
+			TT.doubt[key] = nil
+		elseif q and q >= o.at and t - q >= K.DOUBT_WAIT or t - o.at >= K.ROW_LIFE then
+			TT.doubt[key] = nil
+			d.told, d.toldBy, d.toldAt, d.toldAge = true, o.from, t, 0
+			d.state, d.saidState = d.saidState or d.state, nil -- (2.9.9: a told row is never offered; its state is as told)
+			L.told[key] = { vouchers = { [o.from] = t }, firsts = {}, tellers = {}, since = t, goneAt = t }
+			TT.st.demoted = (TT.st.demoted or 0) + 1
+			L.changed = true
+		end
+	end
+end
+
 function expireTurn(t)
+	settleDoubts(t)
 	for key, meta in pairs(L.told) do
 		local d = W.drivers[key]
 		if not d or not d.told then

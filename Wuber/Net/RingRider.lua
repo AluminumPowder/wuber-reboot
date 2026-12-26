@@ -108,6 +108,7 @@ local K = {
 	                               -- table names the others who speak where this rider is not, whose rows would go after K.ROW_LIFE
 	SAME_GAP = 60,                 -- a turn goes to the driver it asked last only this long after that question (a lone driver: once a minute)
 	TURN_KEEP = 60,                -- a table is read this long after the question it answers
+	DOUBT_WAIT = 12,               -- 2.9.23: turns: a driver a table called closed has this long to answer my own question (Net.RingTurn settleDoubts)
 	ROW_LIFE = 150,                -- a table row lives this long after the last table that carried it, unless the driver speaks herself
 	SOLE_BAN = 600,                -- a row only one driver told, whose owner never answered herself within ROW_LIFE: not taken from that teller again this long
 	TABLE_ROWS = 12,               -- rows read from one question's answer in the list form (one Z holds as many)

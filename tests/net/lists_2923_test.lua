@@ -220,3 +220,72 @@ test("lists 2923: one driver heard just before the first question: the rider ask
 	end end
 end)
 
+-- A rider who holds drivers on the channel's word alone; tell(rows): a table that this rider asked the teller for.
+local function tables(names)
+	local w = world(3)
+	local r = addRider(w, "Rida Way")
+	w:advance(10)
+	local TT, L = r.W.Mod("Net.RingTurn"), r.W.Mod("Net.RingRider").L
+	local B = r.W.Mod("Net.Beacons")
+	w:addBot("Tell Hill", { spot = "Orgrimmar" })
+	for _, name in ipairs(names) do w:addBot(name, { spot = "Orgrimmar" }) end
+	local function hear(name, via)
+		local f = { "Orgrimmar", "1413", "500", "500", "9600", "", "open", "3", "4", "H", "2.9.20", "", "0", "1", HERE, "1" }
+		for i = 17, 28 do f[i] = "" end
+		f[29] = MINE
+		B.heardBeacon(name, name, r.W.Key(name), f, "1", via or "CHANNEL", false)
+		local d = r.W.drivers[r.W.Key(name)]
+		if d and not via then d.chanAt, d.whisperAt = w.time, nil end
+	end
+	local v = { w = w, r = r, TT = TT, L = L, hear = hear }
+	function v.tell(from, name, state)
+		local k = r.W.Key(from)
+		TT.TT.asked[k] = { at = w.time, rec = { sentAt = w.time }, tellers = {} }
+		TT.heard(k, { what = "f", rows = { { name = name, key = r.W.Key(name), state = state, price = state == "g" and 0 or 9600, age = 0, mark = 1, place = "Orgrimmar" } }, unknown = {}, place = "Orgrimmar" })
+	end
+	function v.row(name) return r.W.drivers[r.W.Key(name)] end
+	Swarm.setWindow(r, true)
+	return v
+end
+
+test("lists 2923: a driver one table calls closed is asked, and stays as heard while the answer is on its way; without one the row goes", function()
+	local v = tables({ "Anor Hill", "Belka Hill" })
+	v.hear("Tell Hill") v.hear("Anor Hill") v.hear("Belka Hill")
+	v.tell("Tell Hill", "Anor Hill", "g")
+	v.tell("Tell Hill", "Belka Hill", "g")
+	ok(v.row("Anor Hill") and not v.row("Anor Hill").told, "still the driver's own word")
+	local asked
+	for _ = 1, 12 do
+		v.w:advance(1)
+		for _, e in ipairs(v.w.addonLog) do
+			if e.from == "Rida Way" and e.target == "Anor Hill" and not asked then asked = true v.hear("Anor Hill", "WHISPER") end
+		end
+	end
+	ok(asked, "the driver is asked")
+	local told, gone
+	for s = 1, 260 do
+		v.w:advance(1)
+		local d = v.row("Belka Hill")
+		if d and d.told then told = told or s end
+		if not d then gone = gone or s end
+	end
+	ok(v.row("Anor Hill") and not v.row("Anor Hill").told, "who answered stays listed")
+	ok(told and told <= 30, "who did not is shown as told after so many s: " .. tostring(told))
+	ok(gone and gone <= 200, "and gone after " .. tostring(gone) .. " s")
+	T.clean(v.w)
+end)
+
+test("lists 2923: a driver two tables name stays shown when a third calls them closed, and is asked", function()
+	local v = tables({ "Anor Hill", "Second Hill", "Third Hill" })
+	v.hear("Tell Hill") v.hear("Second Hill") v.hear("Third Hill")
+	v.tell("Tell Hill", "Anor Hill", "o")
+	v.tell("Second Hill", "Anor Hill", "o")
+	v.w:advance(5)
+	local d = v.row("Anor Hill")
+	ok(d and d.told, "setup: shown on others' word")
+	v.tell("Third Hill", "Anor Hill", "g")
+	ok(v.row("Anor Hill"), "still shown")
+	local meta = v.L.told[v.r.W.Key("Anor Hill")]
+	ok(meta and meta.goneAt, "to be asked at the next turn")
+	T.clean(v.w)
+end)
