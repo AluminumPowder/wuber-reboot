@@ -1230,6 +1230,34 @@ test("minute 2921: that visit never begins while a ride is asked for or on, ends
 	end
 end)
 
+test("lists 2923: a ride that began before the question on WuberNet had gone: it is asked soon after the ride, not five minutes later", function()
+	for seed = 1, 2 do
+		local v = visitWorld("refused", 1, seed, 2, 1)
+		local tag, drv = "seed " .. seed .. ": "
+		for d in pairs(v.new) do drv = d end
+		local function asked()
+			for _, e in ipairs(v.w.addonLog) do if e.from == "Look Rider" and tostring(e.channel):lower() == "wubernet" then return true end end
+			return false
+		end
+		for _ = 1, 40 do if v.visits > 0 then break end watchVisit(v, 1) end
+		eq(v.visits, 1, tag .. "setup: the visit has begun")
+		eq(asked(), false, tag .. "setup: no question yet")
+		v.r.W.RequestRide(drv.W.Key(drv.player.name))
+		ok(v.r.W.RideActive(), tag .. "setup: a ride is asked for")
+		watchVisit(v, 20)
+		eq(v.on, false, tag .. "WuberNet is left for it")
+		eq(asked(), false, tag .. "setup: still no question")
+		v.r.W.CancelRide()
+		local at
+		for s = 1, 400 do
+			watchVisit(v, 1)
+			if asked() then at = s break end
+		end
+		ok(at and at <= 60, tag .. "asked there so many s after the ride: " .. tostring(at))
+		T.clean(v.w)
+	end
+end)
+
 test("channel refused 2920: a rider who knows many drivers of other days: her question on the channel goes before her whispers to them", function()
 	for seed = 1, 3 do
 		local v = visitWorld("fine", 2, seed, 0, 2)
