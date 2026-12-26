@@ -1862,6 +1862,26 @@ function Mod.OwnEcho(f)
 	readPlace(said, f)
 	readStand(said, f)
 end
+-- (2.9.23, Net.Inbox) A D or X under my name on the channel that I did not send: another server has a player of this name, and
+-- riders read it as my word. While I am open and it says something else (closed, not open, a fare below the lowest, or my own
+-- realm, where this name is mine alone, or none, which every Wuber that knows its own names), I say my D again: as a change, once in NETK.AGAIN_GAP s, whatever came meanwhile.
+-- Never for a namesake's open D: two of them would answer each other for good.
+NETK.AGAIN_GAP = 30
+local againAt, againDue = -1e9, false
+function Mod.heardOther(kind, f)
+	local b = beacon.online and beaconFor(nil)
+	if againDue or not b or b.state ~= "open" then return end
+	local mine, realm = W.CleanRealm(W.RealmHere()), W.CleanRealm(f[15])
+	if kind == "D" and f[7] == "open" and netInt(f[5], 0, NETK.MAX_PRICE, 0) >= W.MIN_PRICE
+		and (mine == "" or realm ~= "" and realm ~= mine) then return end
+	againDue = true
+	W.After(math.max(1, againAt + NETK.AGAIN_GAP - now()) + math.random(), function()
+		againDue = false
+		if not beacon.online then return end -- (closed meanwhile)
+		againAt, beacon.sig = now(), nil
+		W.SendBeacon()
+	end)
+end
 function Mod.LastSaid()
 	return beacon.online and said and now() - said.at <= NETK.DRIVER_TTL_WHISPER and said or nil
 end

@@ -59,6 +59,7 @@ Every limit on what Wuber sends to other players, in plain sentences, each with 
 | A beacon goes out every this many seconds ... | `NETK.BEACON_EVERY` | 60 | `Wuber/Net/Base.lua` |
 | ... plus or minus this many seconds of jitter. | `NETK.BEACON_JITTER` | 10 | `Wuber/Net/Base.lua` |
 | A change is beaconed at most once per this many seconds. | `NETK.BEACON_GAP` | 5 | `Wuber/Net/Base.lua` |
+| (2.9.23) An open driver under whose name another player speaks on the channel (another server may have a player of that name) and says something else than "open" says the own beacon again, as a change, at most once per this many seconds. Never because of the other one's open beacon, so two of one name do not answer each other. | `NETK.AGAIN_GAP` | 30 | `Wuber/Net/Beacons.lua` |
 | A driver answers at most one Q in this many seconds. | `NETK.Q_QUIET` | 15 | `Wuber/Net/Base.lua` |
 | A rider who whispered a Q is told when the driver opens or closes, for this many seconds, once each, after every waiting answer. A change while open (busy, price, destination) is not sent: they hear it when they ask again. | `NETK.RIDER_KEEP` | 330 | `Wuber/Net/Beacons.lua` |
 | ... memory cap of remembered askers (oldest go first; drained at most one a second). | `NETK.PUSH_MAX` | 600 | `Wuber/Net/Beacons.lua` |

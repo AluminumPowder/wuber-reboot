@@ -128,6 +128,64 @@ test("lists 2923: a driver whose own word named another type or faction stays ou
 	T.clean(w)
 end)
 
+test("lists 2923: an open driver whose namesake on another server closes is listed again within ten seconds, every time", function()
+	for _, what in ipairs({ "closes", "closes, numbered ahead", "is paused", "is busy" }) do
+		local v = scene(4)
+		local ahead = what == "closes, numbered ahead" and 110 or 1
+		local off, longest = 0, 0
+		for i = 1, 5 do
+			local n = clockOf(v.d) + ahead
+			if what:find("closes") then v.say("X~1" .. ("~"):rep(26) .. n) else v.say(beacon(n, { [7] = what:match("%a+$") })) end
+			for _ = 1, 60 do
+				v.w:advance(1)
+				off = v.listed() < 2 and off + 1 or 0
+				longest = math.max(longest, off)
+			end
+		end
+		eq(v.listed(), 2, what .. ": both riders list the driver")
+		ok(longest <= 10, what .. ": seconds in a row a rider lacked the driver: " .. longest)
+		T.clean(v.w)
+	end
+end)
+
+test("lists 2923: the driver's own beacon is said again once in half a minute at most, never for a namesake who is open, nor after closing", function()
+	local v = scene(5)
+	local from = v.w.time
+	local usual = fromMe(v.w, "Anor Hill", from - 120, "D")
+	for _ = 1, 60 do v.say("X~1" .. ("~"):rep(26) .. clockOf(v.d) + 1) v.w:advance(2) end
+	local n = fromMe(v.w, "Anor Hill", from, "D")
+	ok(n >= 3 and n <= 5 + usual, "sixty closings in two minutes: own beacons " .. n)
+	v.w:advance(60)
+	from = v.w.time
+	for _ = 1, 10 do v.say(beacon(clockOf(v.d) + 1)) v.w:advance(10) end
+	ok(fromMe(v.w, "Anor Hill", from, "D") <= 1, "an open namesake: no more than the usual beacon")
+	v.d.W.SetDriving(false)
+	v.w:advance(20)
+	from = v.w.time
+	v.say("X~1" .. ("~"):rep(26) .. clockOf(v.d) + 1)
+	v.w:advance(60)
+	eq(fromMe(v.w, "Anor Hill", from, "D"), 0, "closed: nothing is said")
+	eq(v.listed(), 0, "and nobody lists the driver")
+	T.clean(v.w)
+end)
+
+test("lists 2923: a driver's own beacons coming back are the driver's own, late and after a /reload too", function()
+	local v = scene(6)
+	local text
+	for _, e in ipairs(v.w.addonLog) do if e.from == "Anor Hill" and e.chatType == "CHANNEL" and tostring(e.text):match("^D~") then text = e.text end end
+	v.w:advance(20)
+	local from = v.w.time
+	v.say(text) v.w:advance(40)
+	eq(fromMe(v.w, "Anor Hill", from, "D"), 0, "a late one: nothing is said for it")
+	local O = v.d.W.Mod("Net.Transport").ORDER
+	local last = O.last
+	O.loaded, O.last = false, 0 -- (as after a /reload: the saved number is read)
+	eq(O.foreign(last, last + 50), false, "the last one before the /reload")
+	eq(O.foreign(last + 9, last + 50), true, "a higher number is somebody else's")
+	ok(O.next() > last + 9, "and the driver's next one goes above it")
+	T.clean(v.w)
+end)
+
 test("lists 2923: one driver heard just before the first question: the rider asks all the same, and lists the others within 15 s", function()
 	for _, one in ipairs({ true, false }) do for seed = 1, 2 do
 		local w = world(seed)

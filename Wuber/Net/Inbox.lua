@@ -127,6 +127,14 @@ W.On("CHAT_MSG_ADDON", function(prefix, text, chan, sender, _, _, localID, chanN
 	-- over the Wuber community's channel rather than WuberNet (counted apart: WuberNet's
 	-- echo and "others heard" figures drive the whisper fallback's rejoin check)
 	local viaComm = chan == "CHANNEL" and W.IsCommunityChannel(localID, chanName)
+	if key == myKey() and chan == "CHANNEL" and not viaComm then -- (2.9.23: a namesake's on another server is no echo of ours)
+		local kind, _, f = W.Decode(text)
+		local O = W.Mod("Net.Transport").ORDER
+		if (kind == "D" or kind == "X") and O.foreign(W.Int(f[26]) or 0, O.clock() - O.DAY0 + ORDER_AHEAD) then
+			BeaconsMod.heardOther(kind, f)
+			return
+		end
+	end
 	if key == myKey() then -- our own echo
 		if viaComm then
 			comm.echoAt = now()
