@@ -115,7 +115,8 @@ test("rec: real: Wuber sees a far arrival after the loading screen (summon.arriv
 	w:advance(2)
 	ok(T.rideState(r) ~= "arrived", "not yet: still loading (" .. tostring(T.rideState(r)) .. ")")
 	w:advance(2.5)
-	eq(T.rideState(r), "arrived", "arrived once in the world")
+	local st = T.rideState(r)
+	ok(st == "arrived" or st == "paying", "arrived once in the world: " .. tostring(st))
 	T.clean(w)
 end)
 

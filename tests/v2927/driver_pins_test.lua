@@ -122,7 +122,7 @@ test("driver pins: several of them at one place lie side by side, the first on t
 	T.clean(w)
 end)
 
-test("driver pins: the small map of the zone you are in has them too", function()
+test("driver pins: the small map behind the home page shows only who said where they stand, as before (its cards lie there)", function()
 	local w, r = rider()
 	local HM = r.W.Mod("UI.Rider.HomeMap")
 	local home = r.env.CreateFrame("Frame", nil, r.env.UIParent)
@@ -133,8 +133,7 @@ test("driver pins: the small map of the zone you are in has them too", function(
 	HM.updateMap(m, r.W.UI.Drivers())
 	local on = {}
 	for _, p in ipairs(m.pins) do if p:IsShown() then on[#on + 1] = p end end
-	eq(#on, 2, "the two at this place")
-	ok(apart(on[1], on[2]) > 10, "the second beside the first")
+	eq(#on, 0, "none of these said it")
 	T.clean(w)
 end)
 

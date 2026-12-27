@@ -73,6 +73,7 @@ local build = Hunt.build
 -- the real fault: the big button never offers Remove
 Hunt.build = function(...)
 	local ctx = build(...)
+	if ctx.W.Drive.trade then ctx.env.CloseTrade() end -- (2.9.27: Wuber asks for the trade a second after landing; an open one holds the offer back)
 	ctx.W.Drive.Plan = function() return { title = "Open - waiting for riders" } end
 	return ctx
 end
