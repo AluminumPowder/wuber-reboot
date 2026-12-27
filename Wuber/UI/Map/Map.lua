@@ -7,7 +7,7 @@
 -- Internals: PinLevel
 -- Uses: UI.Map.Base, UI.Map.Pins, UI.Map.Route
 -- Later: UI.InFlight (Driver)
--- Events: listens Listen DRIVERS, Listen RIDE, Listen SETTINGS, On ADDON_LOADED, login; fires SETTINGS
+-- Events: listens Listen DRIVERS, Listen DRIVE, Listen RIDE, Listen SETTINGS, On ADDON_LOADED, login; fires SETTINGS
 -- Standalone: no
 -- Test: tests/ui/map/map_test.lua
 -- From: Map.lua 864-907, 1201-1827 (and lines 68-71: the pin and tick state locals) (Wuber 2.2.1)
@@ -39,6 +39,7 @@ local OpenMapPos = BaseMod.OpenMapPos
 local PinsOn = BaseMod.PinsOn
 local PriceRanks = BaseMod.PriceRanks
 local Prominence = BaseMod.Prominence
+local Beside, Stand = BaseMod.Beside, BaseMod.Stand
 local STATE_LEVEL = BaseMod.STATE_LEVEL
 local ShownMapID = BaseMod.ShownMapID
 local Stitched = BaseMod.Stitched
@@ -724,6 +725,19 @@ local function Chosen()
 	return nil
 end
 
+-- (2.9.27) Your own pin, as riders see you while you are open as a driver (your beacon's words; never a private one). It is no driver of
+-- the list: nobody counts or ranks it, it opens nothing, and it stands a little to the left, for another driver may stand there.
+local OWN_ASIDE = -0.75
+local OWN_FIELDS = { "mapID", "x", "y", "state", "price", "service", "team", "seats", "queue", "badge", "rank" }
+local ownRow, onSpot = {}, {}
+local function Own()
+	local b = W.myKey and W.DriverBeacon()
+	if not b or b.only then return nil end
+	for _, f in ipairs(OWN_FIELDS) do ownRow[f] = b[f] end
+	ownRow.key, ownRow.name, ownRow.dest = W.myKey, W.Me(), b.destShown or b.dest
+	return ownRow
+end
+
 function M.Refresh()
 	if Setup then Setup() end
 	UpdateRoute()
@@ -746,12 +760,16 @@ function M.Refresh()
 	local list = Drivers()
 	local rank, nRank = PriceRanks(list)
 	local n = 0
-	for i = 1, #list do
+	for spot in pairs(onSpot) do onSpot[spot] = nil end
+	local own = Own()
+	for i = 1, #list + 1 do
 		local d = list[i]
+		if i > #list then d = own end
 		local key = type(d) == "table" and d.key
-		local mapID, x, y
-		if key then mapID, x, y = W.Num(d.mapID), W.Num(d.x), W.Num(d.y) end
-		if mapID and mapID > 0 and x and y then
+		if key == W.myKey and d ~= own then own = nil end -- (in the list after all: one pin)
+		local mapID, x, y, placed
+		if key then mapID, x, y, placed = Stand(d) end
+		if mapID then
 			local cx, cy
 			if stitched then
 				cx, cy = OpenMapPos(mapID, x, y, shown)
@@ -767,9 +785,19 @@ function M.Refresh()
 				end
 				if pin.key ~= key then pin.hover = false end
 				pin.key, pin.nx, pin.ny = key, cx, cy
+				pin.own, pin.dx, pin.dy = d == own and own or nil, 0, 0
+				if pin.own then
+					pin.dx = OWN_ASIDE
+				elseif placed then -- (several drivers at one place's own spot: side by side)
+					local spot = mapID .. ":" .. x .. ":" .. y
+					pin.dx, pin.dy = Beside(onSpot[spot] or 0)
+					onSpot[spot] = (onSpot[spot] or 0) + 1
+				end
 				local chosen = key == chosenKey
 				local glow, creator = Prominence(d, rank, nRank)
-				SetLevels(pin, level + (chosen and CHOSEN_LEVEL or (creator and d.state ~= "paused" and CREATOR_LEVEL)
+				if pin.own then glow = 0 end
+				-- (your own pin under everybody else's: a click there is the other driver's)
+				SetLevels(pin, level + (pin.own and 0 or chosen and CHOSEN_LEVEL or (creator and d.state ~= "paused" and CREATOR_LEVEL)
 					or (STATE_LEVEL[d.state] or 0)))
 				Paint(pin, d, chosen, glow, creator)
 				pin:Show()
@@ -1037,6 +1065,7 @@ end
 M.RedrawSoon = redrawSoon
 
 W.Listen("DRIVERS", redrawSoon)
+W.Listen("DRIVE", redrawSoon) -- (2.9.27: the player's own pin)
 W.Listen("RIDE", function() if MapShown() then M.Refresh() end end)
 W.Listen("SETTINGS", function() if MapShown() or used > 0 then M.Refresh() end end)
 
