@@ -666,10 +666,10 @@ local function heardHello(key, name, p)
 	if m and role == "L" and DR.IsCaptain() then
 		if cant then
 			m.cant = true
-		elseif m.cant and p[14] == "1" then
+		elseif m.cant and p[14] == "1" and not DR.NotLinked(key) then
 			m.cant = nil
 			if #DR.char().summoners > 0 and DR.AddSummoner then DR.AddSummoner(m.name) end
-		elseif not oldPeer and DR.FillTurns then
+		elseif DR.FillTurns then
 			DR.FillTurns(key)
 		end
 	end

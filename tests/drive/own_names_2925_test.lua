@@ -194,3 +194,64 @@ test("own names 2925: the type 2.9.24 saved for a server in doubt is forgotten; 
 	eq(c.W.RulesetSure(), "US-RPPvP", "their own pick")
 	T.clean(w)
 end)
+
+test("own names 2925: a zone no list knows by its name here is served as it is, with other words under 'Also called'", function()
+	local spot = { mapID = 1413, x = 0.300, y = 0.600, zone = "Brachland", sub = "" }
+	for _, o in ipairs({ { "Brachland", "barrens, the barrens" }, { "Orgrimmar", "org, og, orgrimmar", "Orgrimmar" } }) do
+		local w = T.newWorld()
+		w:setLocale("deDE")
+		local bea = w:addClient(BEA, { spot = o[3] or spot, class = "WARLOCK", locale = "deDE", saved = { Wuber = { chars = { [key(BEA)] = {
+			crew = { { name = "Mia Stone", role = "helper", app = true }, { name = "Pia Rose", role = "helper", app = true } }, captain = "", wizard = true, dest = o[1], destWords = o[2] } } } } })
+		for _, n in ipairs({ "Mia Stone", "Pia Rose" }) do
+			w:addClient(n, { spot = o[3] or spot, class = "PRIEST", locale = "deDE", saved = { Wuber = { chars = { [key(n)] = { crew = { { name = BEA, role = "lock", app = true } },
+				captain = BEA, wizard = true } } } } })
+		end
+		w:group({ BEA, "Mia Stone", "Pia Rose" })
+		T.settle(w)
+		ok(bea.W.Drive.SetOpen(true), "open")
+		w:advance(3)
+		if o[3] then
+			for _, n in ipairs({ BEA, "Mia Stone", "Pia Rose" }) do w:move(n, spot) end
+			w:advance(30)
+		end
+		local dan = T.rider(w, DAN, { spot = "Undercity" })
+		T.settle(w)
+		dan.W.RequestRide(key(BEA))
+		w:advance(5)
+		eq(rowState(bea), "joined", "booked at " .. o[1])
+		T.clean(w)
+	end
+end)
+
+test("own names 2925: Take turns waits for nobody whose window is not in this crew", function()
+	local w = H.NewWorld({})
+	w.helperEvents = false
+	local ana = w:addClient(ANA, { spot = "Undercity", class = "WARLOCK", shards = 5, saved = { Wuber = { chars = { [key(ANA)] = { captain = "", wizard = true,
+		crew = { { name = BEA, role = "lock", app = true } }, summoners = { ANA } } }, drive = { opts = { takeTurns = true } } } } })
+	local bea = w:addClient(BEA, { spot = "Undercity", class = "WARLOCK", shards = 12, saved = { Wuber = { chars = { [key(BEA)] = { wizard = true } } } } })
+	w:addBot("Bob Reed", { spot = "Undercity", class = "MAGE" })
+	w:group({ "Bob Reed", ANA, BEA })
+	w:advance(5)
+	bea.W.Drive.Hello()
+	w:advance(15)
+	ana.W.Drive.SetOpt("takeTurns", false)
+	ana.W.Drive.SetOpt("takeTurns", true)
+	ok(ana.W.Drive.NotLinked(key(BEA)), "her window is in no crew of Ana's")
+	eq(#ana.W.Char().summoners, 1, "not on the list")
+	eq(order(ana), key(ANA))
+	T.clean(w)
+end)
+
+test("own names 2925: a Warlock taken off the list stays off it when they leave the group and come back", function()
+	local w, ana, bea = pair({ chosen = { ANA } })
+	eq(#ana.W.Char().summoners, 2, "added by Take turns")
+	ana.W.Drive.RemoveSummoner(BEA)
+	w:leave(BEA)
+	w:advance(5)
+	w:join(w:player(ANA), w:player(BEA))
+	w:advance(30)
+	bea.W.Drive.Hello()
+	w:advance(3)
+	eq(#ana.W.Char().summoners, 1, "stays off")
+	T.clean(w)
+end)

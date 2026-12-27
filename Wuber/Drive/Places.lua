@@ -981,6 +981,10 @@ local function realPlace(name)
 end
 local function ownPlace(m, dest)
 	if realPlace(dest) or W.ExactPlace(dest) then return dest end
+	-- (a zone no list knows by this name, as many are in other languages, with the driver standing in it: served as it is)
+	for _, p in ipairs(DR.ServedPlaces and DR.ServedPlaces() or {}) do
+		if DR.SamePlace(dest, p) then return dest end
+	end
 	local real = realPlace(m.name)
 	if real then return real end
 	for w in tostring(DR.char and DR.char().destWords or ""):gmatch("[^,]+") do
