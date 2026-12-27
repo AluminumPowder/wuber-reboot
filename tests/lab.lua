@@ -860,8 +860,12 @@ test("lab sim: with the mode off nothing changes (no hooks, the cast line stays,
 	eq(DRof(an).SimHooks, nil, "no hook table")
 	eq(DRof(an).Shards(), 0, "real shards")
 	ok(not an.env.WuberLabSimBanner or not an.env.WuberLabSimBanner:IsShown(), "no banner")
+	w:player(ANITA).shards = 1 -- (2.9.26: with none left nobody new is taken: the booking comes first, then the last shard goes)
+	w:advance(6)
 	ok(requestVia(r, lkey(ANITA)), "the rider books Anita")
+	w:player(ANITA).shards = 0
 	w:advance(10)
+	eq(DRof(an).Shards(), 0, "real shards, none left")
 	local p = an.W.Drive.Plan()
 	ok(p.title and p.title:find("Soul Shard", 1, true), "dry as ever: " .. tostring(p.title))
 	ok(not (p.macrotext or ""):find("stopmacro", 1, true), "no lab line")
