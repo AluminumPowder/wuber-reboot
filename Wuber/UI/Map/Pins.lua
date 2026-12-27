@@ -237,7 +237,7 @@ local function Tooltip(pin)
 	-- (design 4) Wuber's own tip card (T.TipShow: a frame under UIParent, never under the game's map). The words
 	-- are as they were; a line's colour is a theme token
 	local Th = W.Theme
-	local d = Driver(pin.key)
+	local d = Driver(pin.key) or pin.own -- (own: your own pin, you are not in your list)
 	if not (type(Th) == "table" and type(Th.TipShow) == "function" and d) then return end
 	local name = W.ShowName(Text(d.name, "?"), "driver", "as")
 	local service = W.ShowService(Text(d.service, name), Text(d.name, "?"))
@@ -301,7 +301,9 @@ local function Place(pin, child, w, h, s)
 	pin:SetScale(scale)
 	pin:ClearAllPoints()
 	-- offsets are in the pin's own (scaled) units
-	pin:SetPoint("CENTER", child, "TOPLEFT", pin.nx * w / scale, -pin.ny * h / scale)
+	-- (2.9.27) pin.dx, pin.dy: beside its spot, in pin widths, as far on the screen at every zoom
+	local step = PIN / s
+	pin:SetPoint("CENTER", child, "TOPLEFT", (pin.nx * w + (pin.dx or 0) * step) / scale, -(pin.ny * h + (pin.dy or 0) * step) / scale)
 end
 
 local function CanvasMetrics(child)

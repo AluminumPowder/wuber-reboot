@@ -1336,7 +1336,7 @@ test("FX plays the ride's screen moments itself: portal_open once at portal, arr
 	eq(edges.portal_open, 1, "portal_open once when the summon is up")
 	r:clickText("Accept summon")
 	run(4)
-	eq(rideState(r), "arrived")
+	ok(rideState(r) == "arrived" or rideState(r) == "paying", "landed (the trade may be open already): " .. tostring(rideState(r)))
 	eq(edges.arrival, 1, "arrival once on landing")
 	eq(edges.portal_open, 1, "portal_open not again")
 	-- an expired and re-cast summon is the same ride + state: no second portal_open

@@ -87,7 +87,7 @@ test("guards2 b20 mixver 2: 2.4.9 crew driver finishes a 2.4.7 rider's ride afte
 	w:advance(1)
 	rOld:clickText("Accept summon")
 	w:advance(4)
-	eq(T.rideState(rOld), "arrived", "2.4.7 rider arrived")
+	ok(({ arrived = true, paying = true })[T.rideState(rOld)], "2.4.7 rider arrived") -- (or the trade is open already: Wuber opens it a second after they land)
 	w:openTrade(d, rOld)
 	w:tradeMoney(rOld, 5000)
 	w:tradeAccept(d)

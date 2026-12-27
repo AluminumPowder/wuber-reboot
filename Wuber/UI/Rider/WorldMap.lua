@@ -82,7 +82,7 @@ local WM = {
 	THICK = 1.5, GOLD_THICK = 2.5, PERIOD = 16, BOAT_PERIOD = 8, SPACING = 8, BUDGET = 700, EPS = 1,
 	CONT_MAPS = { [1] = 1414, [0] = 1415 }, AZEROTH = 947, CONTINENT_TYPE = 2,
 	LEGACY = { [1] = "Interface\\WorldMap\\Kalimdor\\Kalimdor", [0] = "Interface\\WorldMap\\Azeroth\\Azeroth" },
-	DEBOUNCE = 0.5, TAGS = 3, PINS = 40, NODE_HIT = 10,
+	DEBOUNCE = 0.5, TAGS = 3, PINS = 400, COINS = 40, NODE_HIT = 10,
 	-- (round 13, I21) the game's continent art has its name written across the middle ("KALIMDOR",
 	-- "EASTERN KINGDOMS"), wider than our boxes: a soft dark band over those letters (box y, half
 	-- height, alpha), the boxes' own labels name them. Not on our own fallback art.
@@ -1215,7 +1215,7 @@ local function drawBounties(wm)
 	for _, e in ipairs(want) do
 		local cont, wx, wy, pl = placeWorld(e.place)
 		local x, y = Mod.Project(cont, wx, wy)
-		if x and n < WM.PINS then
+		if x and n < WM.COINS then
 			n = n + 1
 			local c = coinFor(wm, n)
 			c:ClearAllPoints()

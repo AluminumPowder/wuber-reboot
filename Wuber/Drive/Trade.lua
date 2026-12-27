@@ -29,7 +29,7 @@ local plain, num, str = W.Plain, W.Num, W.Str
 
 DR.trade = nil -- the open trade: { name, key, money, due, ready, giving, mine, theirs, start, at, ours (Wuber asked for it, DR.PumpTrade) }
 local savedTrade
-local asked -- { key, at }: the rider DR.PumpTrade opened a trade with a moment ago
+local asked -- { key, at, came }: the rider DR.PumpTrade opened a trade with a moment ago; came: its window did open
 
 local function clearSavedTrade()
 	savedTrade = nil
@@ -128,6 +128,7 @@ local function openTradeRecord(late)
 		end
 	end
 	local key = resolve(name)
+	if asked and not late and (not key or key == asked.key) then asked.came = true end
 	local prev = late and savedTrade
 	savedTrade = nil
 	if prev and (not prev.key or not key or prev.key == key) then
@@ -412,26 +413,30 @@ local function inTradeRange(unit)
 end
 
 -- Once a second. The one who cast the summon opens the trade (the leader when that one is
--- gone): twice at most per rider, 20 s apart, 3 s after landing, never in combat, never
--- over another trade.
+-- gone): twice at most per rider, 20 s apart, 1 s after landing, never in combat, never
+-- over another trade. Asked, and no trade window came (the rider's screen was still loading): that one does not
+-- count and is made again after 2 s, twice at most.
 -- The payee opens it (2.1: the summoner who cast the rider); nobody does when the payee has
 -- no Wuber: the rider trades them by hand and the runner marks it paid.
+local TRADE_LANDED, TRADE_AGAIN, TRADE_MISSED, TRADE_MISSES = 1, 20, 2, 2
 function DR.PumpTrade()
 	local o, t = opts(), now()
 	if not call("IsOpen") or o.autoTrade == false or DR.trade or W.InCombat() or raidMode() then return end
 	if W.IsBlocked("trade-open") or type(InitiateTrade) ~= "function" then return end
 	local last = DR.lastTrade
 	if last and last.closedAt and t - last.closedAt < 3 then return end
+	if asked and not asked.came and t - asked.at < TRADE_MISSED then return end -- (that window is still on its way: nobody else is asked meanwhile)
 	local list = call("Sorted")
 	if type(list) ~= "table" then return end
 	for _, c in ipairs(list) do
 		local unit = DR.units and DR.units[c.key]
+		local missed = asked ~= nil and asked.key == c.key and asked.at == c.tradeAt and not asked.came and (c.tradeMiss or 0) < TRADE_MISSES
 		if c.state == "arrived" and unit and not c.walked and not c.gifted and (c.tries or 0) > 0 and (tonumber(call("Due", c)) or 0) > 0
 			and not (DR.PayeeBlind and DR.PayeeBlind(c))
 			and DR.Speaks and DR.Speaks((DR.PayeeKey and DR.PayeeKey(c)) or c.caster)
-			and (c.tradeTries or 0) < 2 and t - (c.arrivedAt or t) >= 3 and t - (c.tradeAt or -100) >= 20
+			and (missed or (c.tradeTries or 0) < 2) and t - (c.arrivedAt or t) >= TRADE_LANDED and t - (c.tradeAt or -100) >= (missed and TRADE_MISSED or TRADE_AGAIN)
 			and inTradeRange(unit) then
-			c.tradeTries = (c.tradeTries or 0) + 1
+			if missed then c.tradeMiss = (c.tradeMiss or 0) + 1 else c.tradeTries = (c.tradeTries or 0) + 1 end
 			c.tradeAt = t
 			asked = { key = c.key, at = t }
 			W.Try("trade-open", InitiateTrade, unit)
@@ -439,6 +444,12 @@ function DR.PumpTrade()
 		end
 	end
 end
+
+-- The second after landing is looked at when it is over, not at the next look of the clock that runs once a second.
+W.Listen("DRIVE_STATE", function(c)
+	if type(c) ~= "table" or c.state ~= "arrived" or opts().autoTrade == false then return end
+	W.After(TRADE_LANDED + 0.05, function() if c.state == "arrived" and call("Selling") then DR.PumpTrade() end end)
+end)
 
 -- A rider whose payee has no Wuber: nobody can watch them pay, so nobody may auto-block them
 -- (A's DR.NonPayer reads c.payeeBlind; the console row says "paid? ask Bea").
