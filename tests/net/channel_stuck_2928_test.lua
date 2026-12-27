@@ -242,3 +242,57 @@ test("channel stuck 2928: a name being left after a /reload is no name that refu
 	eq(signs(v).refused, nil, "nothing was taken for refused")
 	T.clean(v.w)
 end)
+
+-- A driver heard on a name of the walk (place), without anybody there.
+local function heardOn(v, key, place)
+	local W, now = v.c.W, v.c.W.Mod("Net.Base").now()
+	W.drivers[key] = { key = key, name = key, addr = key, state = "open", heard = now, whisperAt = now }
+	W.Mod("Net.ChannelSlots").heard("D", key, nil, v.C.Name(place))
+end
+local function inName(v, place)
+	for _, e in ipairs(v.c.player.channels) do
+		if e.name:lower() == v.C.Name(place):lower() then return not e.pending and not e.deaf end
+	end
+	return false
+end
+
+test("channel stuck 2928: names refuse a rider: one driver on each of two names moves nobody off the name that works", function()
+	local v = stuck("rider", 2)
+	v.c.W.UI.Toggle(true)
+	v.w:advance(40)
+	eq(inName(v, 3), true, "the scene: in the third name")
+	heardOn(v, "Lowone-Realm", 3)
+	v.w:advance(15)
+	v.joins, v.leaves = {}, {}
+	for i = 1, 40 do
+		heardOn(v, i % 2 == 0 and "Lowone-Realm" or "Highone-Realm", i % 2 == 0 and 3 or 4)
+		v.w:advance(15)
+		eq(inName(v, 3), true, "still in it after " .. i * 15 .. " s")
+	end
+	T.clean(v.w)
+end)
+
+test("channel stuck 2928: names refuse a rider: she goes where most drivers are, keeps the name that let her in, and is back without a join", function()
+	local v = stuck("rider", 2)
+	v.c.W.UI.Toggle(true)
+	v.w:advance(40)
+	eq(inName(v, 3), true, "the scene: in the third name")
+	heardOn(v, "Lowone-Realm", 3)
+	local function three(place, s)
+		for _ = 1, s / 15 do
+			for i = 1, 3 do heardOn(v, "Driver" .. i .. "-Realm", place) end
+			v.w:advance(15)
+		end
+	end
+	three(5, 60)
+	eq(v.c.W.CHANNEL, v.C.Name(5), "on the name of the three")
+	eq(works(v), true, "and in it")
+	eq(inName(v, 3), true, "the name before is kept")
+	three(5, 300)
+	eq(inName(v, 3), true, "as long as she needs no seat for another")
+	v.joins = {}
+	three(3, 60)
+	eq(v.c.W.CHANNEL, v.C.Name(3), "back with them")
+	for _, n in ipairs(v.joins) do ok(n:lower() ~= v.C.Name(3):lower(), "without asking the game again") end
+	T.clean(v.w)
+end)

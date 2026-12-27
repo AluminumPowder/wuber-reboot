@@ -802,6 +802,35 @@ function Mod.pairKept(pair)
 	return t - at <= K.BRIDGE_MAX
 end
 
+-- (2.9.28) Whether a name of the walk has refused her this session: a place she gives up may not be hers again then.
+local REFUSED_PLACES = 12 -- (more than she can ever have in her list, seatsTaken)
+local function refusedAny()
+	local C = chan()
+	for i = 1, REFUSED_PLACES do
+		local n = C.Name and C.Name(i)
+		if not n then return false end
+		if C.refuses and C.refuses(n) or BaseMod.turnedAway(n) then return true end
+	end
+	return false
+end
+
+-- (2.9.28) Once a name refused her: another name of the walk that let her in (not place a), which she keeps as her second one, so
+-- that she can go back without asking the game. Second result: whether anybody was heard there in the last K.DEAF_SEEN s; then no
+-- look and no visit takes that seat.
+local function keptPlace(a)
+	if Mod.tester() or not refusedAny() then return nil, false end
+	local C, list, best, at = chan(), Mod.listed(), nil, nil
+	for l in pairs(S.inSince) do
+		local i = list[l] and not isOld(l) and Mod.placeOf(l)
+		if i and i ~= a and (not best or i < best) and not S.leaving[l] and not S.pending[l] and BaseMod.answered(l) and not setAside(i)
+			and (not C.usable or C.usable(l)) then best, at = i, S.msgAt[l] end
+	end
+	return best, best ~= nil and at ~= nil and now() - at <= K.DEAF_SEEN
+end
+local function keepsHeard()
+	return (select(2, keptPlace(Mod.placeOf(W.CHANNEL))))
+end
+
 -- A rider's places (B13 v4): the most named (a tie: the freshest voice's place); the next one too as the bridge (K.VOICES_MIN voices and
 -- K.BRIDGE_SHARE of all, K.BRIDGE_MAX s at most, once per pair of places in K.BRIDGE_FORGET s). No voice: her saved name, else the Helper's.
 local function riderPlaces()
@@ -809,6 +838,10 @@ local function riderPlaces()
 	local best = mostNamed(counts, fresh)
 	-- (2.9.20: she is in the first name, which may not let her in again: another one takes her away only with twice its voices)
 	if best and best > 1 and (counts[1] or 0) * 2 > counts[best] and Mod.inFirst() then best = 1 end
+	-- (2.9.28: the same for any name she is in, once a name refused her: with a driver on each, every message of theirs moved her)
+	local here = best and lower(W.CHANNEL)
+	local p = here and Mod.placeOf(here)
+	if p and p ~= best and (counts[p] or 0) * 2 > counts[best] and S.inSince[here] and BaseMod.answered(here) and refusedAny() then best = p end
 	if best then
 		local up = counts[best + 1] or 0
 		if up >= K.VOICES_MIN and up >= total * K.BRIDGE_SHARE then
@@ -851,7 +884,10 @@ end
 -- visit needs that seat.
 local homeDue
 local function otherSeat(a)
-	if a == 1 or S.look or S.visitAt or homeDue(now()) then return nil end
+	local kept, heard = keptPlace(a)
+	if heard then return kept end
+	if S.look or S.visitAt or homeDue(now()) then return nil end
+	if kept or a == 1 then return kept end
 	local inIt, n, l = Mod.inFirst()
 	if not inIt or S.pending[l] or setAside(1) or chan().usable and not chan().usable(n) then return nil end
 	if (S.otherDAt[l] or -1e9) < (S.inSince[l] or 0) and not Mod.named()[1] then return nil end
@@ -1412,6 +1448,13 @@ function Mod.tick()
 	if C.refusedSecond then for l in pairs(list) do C.refusedSecond(l) end end
 	if not Mod.tester() then asideLapse(); silentName(); savedQuiet() end -- (B13 v4, before the plan reads the voices)
 	local plan = Mod.plan()
+	-- (2.9.28: she keeps the name before as her second one, keptPlace, and is in the new one: that is where she speaks now. Net.Channels
+	-- moves her only when the name before is gone from the list)
+	if plan[2] and plan[2].role == "next" and plan[2].name:lower() == live and Mod.role() == "rider" and indexOf(plan[1].name) and refusedAny() then
+		W.CHANNEL = plan[1].name
+		live = lower(W.CHANNEL)
+		W.CheckChannel(false)
+	end
 	local want = {}
 	for _, p in ipairs(plan) do want[p.name:lower()] = p end
 	-- (the names Net.Channels holds beside the one she speaks on: a doubted name, the control's candidate, the look down's
@@ -1682,7 +1725,7 @@ local function lookRound()
 	local t, here = now(), lower(W.CHANNEL)
 	if S.look or S.visitAt or (S.roundAt and t - S.roundAt < K.ROUND_REST) or Mod.tester() or Mod.role() ~= "rider" then return end
 	if not here or not (W.OnNetwork and W.OnNetwork()) or silenced() or S.leaving[here] or not planned(here) then return end
-	if not S.inSince[here] or t - S.inSince[here] < K.FEW_WAIT or not listsFew() then return end
+	if not S.inSince[here] or t - S.inSince[here] < K.FEW_WAIT or not listsFew() or keepsHeard() then return end
 	if W.RideActive and W.RideActive() or Mod.riderFree() < 2 then return end
 	local C, names = chan(), {}
 	for _, i in ipairs(ROUND) do
@@ -1732,7 +1775,7 @@ function homeDue(t)
 	-- (locked, or silent: the ladder's; one she set aside for another reason than a refusal, or that never answered, waits too)
 	local no, asked = C.refuses ~= nil and C.refuses(n), BaseMod.joinedAt(n) or -1e9
 	if t < S.homeAt or t - asked < K.HOME_AGAIN[1] * 2 / 3 or not no and (C.usable and not C.usable(n) or (S.skip[l] or -1e9) > t) or (S.deaf[l] or -1e9) > t then return nil end
-	if W.RideActive and W.RideActive() or Mod.riderFree() < 2 or silenced() then return nil end
+	if W.RideActive and W.RideActive() or Mod.riderFree() < 2 or silenced() or keepsHeard() then return nil end
 	return n
 end
 local function lookHome()
@@ -2253,7 +2296,7 @@ function Mod.oldVisit()
 		return false, false
 	end
 	-- (not in a fight: no channel can be left in one, neither her own for WuberNet nor WuberNet again)
-	if not may or S.look or homeDue(t) or t < S.visitRest or W.InCombat() or (C.off and C.off()) or (C.usable and C.usable(oldName()) ~= true) then return false, false end
+	if not may or keepsHeard() or S.look or homeDue(t) or t < S.visitRest or W.InCombat() or (C.off and C.off()) or (C.usable and C.usable(oldName()) ~= true) then return false, false end
 	local no, free = tonumber(worldState().oldNo), Mod.riderFree()
 	if free < 1 or no and clock() - no < ((C.CHK and C.CHK.REFUSED_KEEP) or 21600) then return false, false end
 	local since = indexOf(W.CHANNEL) and not BaseMod.turnedAway(here) and S.inSince[here]
