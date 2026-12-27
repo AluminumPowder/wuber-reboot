@@ -204,7 +204,8 @@ test("channel slots 265: B1 v2 a walk name left joined by a crash is left at the
 	local listedNow = false
 	for _, ch in ipairs(r.player.channels) do if ch.name:lower() == left:lower() then listedNow = true end end
 	ok(listedNow, "the leftover is joined")
-	r:fire("PLAYER_ENTERING_WORLD", false, true) -- (a /reload's first screen)
+	-- (2.9.28: the first screen of a new start; after a /reload the names stay two minutes, tests/net/channel_stuck_2928_test.lua)
+	r:fire("PLAYER_ENTERING_WORLD", true, false)
 	ok(until_(w, 5, function() return not inList(r, left) end) ~= nil, "left within 5 s of the first screen")
 	w:advance(60)
 	eq((ours(r)), 0, "nothing of ours joined")

@@ -116,7 +116,9 @@ local K = {
 	TICK = 5,           -- s between two looks at the plan
 	JOIN_GAP = 4,       -- s between two joins of ours
 	LEFT_LISTED = 20,   -- s after a leave in which the name still counts as one she is in
-	LOOSE_MAX = 2,      -- listed names she is not in that take no seat, at most (seatsTaken)
+	LOOSE_MAX = 2,      -- listed names she is not in that take no seat, at most (seatsTaken) ...
+	LOOSE_MORE = 2,     -- ... (2.9.28) and so many more while the list, the player's own channels counted, leaves LOOSE_FREE places of the
+	LOOSE_FREE = 3,     --     game's limit free: with four names that refuse her she was in none at all, though the fifth took her
 	JOIN_LOOK = 4,      -- s after a join before it is judged (the game takes up to half a second)
 	AFTER = 120,        -- s a driver (after her close) or a rider (after her window closed) stays in her names
 	VOICES_MIN = 2,     -- voices naming the next place for a rider's bridge
@@ -974,8 +976,9 @@ local function seated(l)
 end
 
 -- How many of her two seats are taken: names listed (list, total: Mod.listed) or being joined. At most K.LOOSE_MAX names go
--- uncounted (seated), and none once the list holds as many as Net.Channels' limit: when name after name refuses her and none can
--- be left, the last free places stay the player's.
+-- uncounted (seated), K.LOOSE_MORE more while K.LOOSE_FREE places of the game's limit (Net.Channels' and two) stay free, and none
+-- once the list holds as many as Net.Channels' limit: when name after name refuses her and none can be left, the last free places
+-- stay the player's.
 local function seatsTaken(list, total)
 	local C, mine, loose = chan(), 0, 0
 	for l in pairs(list) do
@@ -984,7 +987,9 @@ local function seatsTaken(list, total)
 		end
 	end
 	for l in pairs(S.pending) do if not list[l] then mine = mine + 1 end end
-	return mine + math.max(0, loose - (total < (C.limit and C.limit() or 18) and K.LOOSE_MAX or 0))
+	local limit = C.limit and C.limit() or 18
+	local may = total >= limit and 0 or K.LOOSE_MAX + (limit + 2 - total > K.LOOSE_FREE and K.LOOSE_MORE or 0)
+	return mine + math.max(0, loose - may)
 end
 
 -- Net.Base W.CheckChannel: no join of W.CHANNEL when Wuber is not in use, when there is no free slot for it, or (a rider)
@@ -1350,9 +1355,10 @@ function Mod.lookingAt(name)
 end
 
 -- Every walk name listed while Wuber is not in use is left (B1: after the K.AFTER s, and the leftovers of a crash or an
--- older version at the first screen). Returns how many were left.
+-- older version at the first screen). (2.9.28) After a /reload they stay K.AFTER s, as after a close: a name given up in the moment
+-- of a /reload was often not to be had again when the window opened. Nothing is joined or sent for it. Returns how many were left.
 function Mod.leftovers()
-	if not Mod.on() or Mod.inUse() then return 0 end
+	if not Mod.on() or Mod.inUse() or recent(S.reloadAt, now()) then return 0 end
 	local C, n = chan(), 0
 	for l in pairs((Mod.listed())) do
 		if C.isName and C.isName(l) and not S.pending[l] and not S.leaving[l]
@@ -2561,7 +2567,7 @@ function Mod.reset()
 	S.msgAt, S.inSince, S.aside, S.lockSeen, S.asideName = {}, {}, {}, {}, nil
 	S.noneIn, S.left, S.slowJoin = 0, {}, 0
 	S.deaf, S.wasDeaf, S.echoOf, S.deafName, S.noEcho, S.deafAskAt, S.deafSilent = {}, {}, {}, nil, nil, nil, nil
-	S.lastJoin, S.lastLive, S.liveSince, S.loadAt = -1e9, nil, -1e9, -1e9
+	S.lastJoin, S.lastLive, S.liveSince, S.loadAt, S.reloadAt = -1e9, nil, -1e9, -1e9, nil
 	S.sentAt, S.echoAt, S.lastChan, S.places, Mod.silentAt = nil, -1e9, nil, {}, nil
 	S.cold, S.coldSending, S.coldSeen, S.coldRider, S.coldAnswers, S.coldLater = nil, false, {}, {}, {}, {}
 	S.sideAt = {}
@@ -2580,6 +2586,7 @@ end
 
 W.On("PLAYER_ENTERING_WORLD", function(isInitialLogin, isReloadingUi)
 	S.loadAt = now()
+	if isReloadingUi then S.reloadAt = now() end
 	if isInitialLogin or isReloadingUi then
 		-- (B1: a walk name left joined by a crash or an older version is left at the first screen, before anything else)
 		W.After(1, function() W.Safe("channel leftovers", Mod.leftovers) end)

@@ -2335,6 +2335,7 @@ for _, part in ipairs({ "core/registry_test", "core/base_test", "core/vig_codes_
 	"net/rest_265_test", -- 2.6.5: the booked silences, cold start, the outbox points, place codes
 	"net/flight_places_wire_test", -- 2.7.0: the flight masters' new towns never reach a 2.6.5 copy by a name or code it lacks
 	"net/channel_refused_2917_test", -- 2.9.17: nothing sent before a join is answered; a refused name left at once and remembered
+	"net/channel_stuck_2928_test", -- 2.9.28: refused names in the list after a /reload, up to six of them; the name kept over a /reload
 	"net/crowd_2917_test", -- 2.9.17: many riders at once: one driver answers on the name for all of them
 	"net/fewer_whispers_2918_test", -- 2.9.18: no whispers for what the channel says already
 	"net/lists_2923_test", -- 2.9.23: a listed driver stays listed until the driver says otherwise

@@ -669,6 +669,8 @@ end)
 
 -- 2.9.20: a name that refused the player and that the game keeps in the list takes none of the two seats. That must have an end:
 -- the list has 20 places, and the player needs them for Trade in the next city or a guild's own channel.
+-- (2.9.28: six, four before. With four names refused and none to be left, a driver was in no name at all until a full log out,
+-- though the fifth would have taken them. The two names more only while three places stay free.)
 local function stuckWorld(who, others, refused)
 	local w = world(5)
 	w.frameStep = 1
@@ -684,7 +686,7 @@ local function stuckWorld(who, others, refused)
 	return w, c, C
 end
 
-test("channel refused 2920: every name refuses and none can be left: never more than four in the list, and the last places stay free", function()
+test("channel refused 2920: every name refuses and none can be left: never more than six in the list, and the last places stay free", function()
 	for _, who in ipairs({ "driver", "rider" }) do for _, others in ipairs({ 5, 14, 16 }) do
 		local w, c = stuckWorld(who, others)
 		local most, full = 0, 0
@@ -697,7 +699,7 @@ test("channel refused 2920: every name refuses and none can be left: never more 
 		end
 		local tag = who .. ", " .. others .. " other channels: "
 		ok(most >= 2, tag .. "the scene: more than one name was tried (" .. most .. ")")
-		ok(most <= 4, tag .. "names of the walk in the list at most: " .. most)
+		ok(most <= (others == 5 and 6 or 4), tag .. "names of the walk in the list at most: " .. most)
 		ok(full <= 18, tag .. "channels in all at most: " .. full .. " of 20")
 		T.clean(w)
 	end end
@@ -1501,7 +1503,7 @@ test("channel refused 2920: a refused name still in the list after a /reload is 
 	end end
 end)
 
-test("channel refused 2920: a driver's own names in the list after a /reload are what they were: the mark in the list is read for riders only", function()
+test("channel refused 2920: a driver's own names in the list after a /reload are what they were", function()
 	local w = world(1)
 	w.refusedStays = true
 	local d = T.driver(w, ANITA)
