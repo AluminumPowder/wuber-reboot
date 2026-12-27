@@ -425,7 +425,7 @@ function DR.PumpTrade()
 	if W.IsBlocked("trade-open") or type(InitiateTrade) ~= "function" then return end
 	local last = DR.lastTrade
 	if last and last.closedAt and t - last.closedAt < 3 then return end
-	if asked and not asked.came and t - asked.at < 1 then return end -- (that window is still on its way: nobody else is asked meanwhile)
+	if asked and not asked.came and t - asked.at < TRADE_MISSED then return end -- (that window is still on its way: nobody else is asked meanwhile)
 	local list = call("Sorted")
 	if type(list) ~= "table" then return end
 	for _, c in ipairs(list) do
