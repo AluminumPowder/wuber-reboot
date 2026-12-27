@@ -59,7 +59,7 @@ local function pausedWhy(f)
 	if f.auto == "away" then return W.L["You're away. Move or type, and riders see you open again."] end
 	if f.auto == "flight" then return W.L["You're on a flight. Riders see you open again when you land."] end
 	if f.auto == "instance" then return W.L["You're in an instance. Leave it so riders can book you."] end
-	if f.auto == "shards" then return W.L["You don't have enough Soul Shards. Riders see you open again when you get more."] end
+	if f.auto == "shards" then return not W.Driver.IsWarlock() and W.L["Paused: not enough Soul Shards"] or W.L["You don't have enough Soul Shards. Riders see you open again when you get more."] end
 	if f.auto == "crew" or f.crew then return W.L["Your crew isn't complete. Invite your clickers to the group."] end
 	if f.canInvite == false then return W.L["Nobody in your group can invite. Make yourself group leader."] end
 	return nil

@@ -62,7 +62,7 @@ local function idlePlan(plan)
 	local autoLine = call("AutoPauseLine") -- (driver auto pause) "Paused: away" and the like, or nil
 	-- (2.4.8) paused for the crew: what to do instead of "until you are back"
 	local crewLine = autoLine and call("AutoPauseReason") == "crew" and (call("CrewWaitLine") or DR.CREW_LINE) or nil
-	if autoLine and call("AutoPauseReason") == "shards" then crewLine = W.L["Drain Soul a mob as it dies to make more."] end
+	if autoLine and call("AutoPauseReason") == "shards" and call("IsWarlock") then crewLine = W.L["Drain Soul a mob as it dies to make more."] end
 	-- (2.4) a rider DR.NextSummon passed over because the game says they have a summon waiting already (DR.SummonHeld)
 	local held = call("SummonHeld", plan.station)
 	local closed = not joined and call("LeadClosed") or nil -- (2.9.6) the Warlock who leads is closed: no rider comes

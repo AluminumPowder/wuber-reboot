@@ -1491,11 +1491,12 @@ end
 -- summoned as before. A count nobody can tell (a summoner without Wuber, a window not heard yet) never stops the service.
 local spent = setmetatable({}, { __mode = "k" }) -- [customer] = true: this summon's shard is gone from the bags already
 local function shardsNeeded()
-	local n = 0
+	local n, units = 0, DR.units or {}
 	for _, c in pairs(DR.customers or {}) do
 		local s = c.state
 		if s ~= "summoning" then spent[c] = nil end
-		if s == "invited" or s == "joined" or s == "summoning" and not spent[c] then n = n + 1 end
+		local u = s == "joined" and units[c.key] or nil -- (somebody who stands here already needs no summon)
+		if s == "invited" or s == "joined" and not (u and DR.Here(u)) or s == "summoning" and not spent[c] then n = n + 1 end
 	end
 	return n
 end
