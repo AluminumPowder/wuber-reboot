@@ -282,6 +282,11 @@ test("reach: paused and busy words, one per reason", function()
 	eq(away.level, "warn", "amber")
 	eq(away.line, "Riders see you as paused", "line")
 	eq(away.todo, "You're away. Move or type, and riders see you open again.", "away")
+	eq(st({ bstate = "paused", auto = "shards" }).todo, "You don't have enough Soul Shards. Riders see you open again when you get more.", "no Soul Shards, a Warlock")
+	local isLock = W.Drive.IsWarlock
+	W.Drive.IsWarlock = function() return false end
+	eq(st({ bstate = "paused", auto = "shards" }).todo, "Paused: not enough Soul Shards", "no Soul Shards, the leader is no Warlock")
+	W.Drive.IsWarlock = isLock
 	eq(st({ bstate = "paused", auto = "flight" }).todo, "You're on a flight. Riders see you open again when you land.", "flight")
 	eq(st({ bstate = "paused", auto = "instance" }).todo, "You're in an instance. Leave it so riders can book you.", "instance")
 	eq(st({ bstate = "paused", canInvite = false }).todo, "Nobody in your group can invite. Make yourself group leader.", "nobody can invite")

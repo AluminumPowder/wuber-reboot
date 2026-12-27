@@ -946,8 +946,10 @@ test("lab sim (review 2.2 #3): a non-lab rider in the sim driver's group gets no
 	local w, cs = noShardsTeam(false)
 	local an = cs[1]
 	local dan = w:addClient("Dan Plain", { spot = "Orgrimmar", class = "MAGE", money = 100000, allowMissing = not HAVE_UI })
+	w:player(ANITA).shards = 1 -- (2.9.26: with none left nobody new is taken: the booking comes first, then the last shard goes)
 	w:advance(20)
 	ok(requestVia(dan, lkey(ANITA)), "the plain rider books Anita (mode off)")
+	w:player(ANITA).shards = 0
 	w:advance(10)
 	eq(cust(an, "Dan Plain") and cust(an, "Dan Plain").state, "joined", "in the group")
 	for _, c in ipairs(cs) do labOf(c).SimSet(true) end
