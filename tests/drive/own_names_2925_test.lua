@@ -255,3 +255,30 @@ test("own names 2925: a Warlock taken off the list stays off it when they leave 
 	eq(#ana.W.Char().summoners, 1, "stays off")
 	T.clean(w)
 end)
+
+test("own names 2925: a list picked by hand, or cleared, stays as it is when another crew Warlock comes", function()
+	local CEE = "Cee Hall"
+	for _, pick in ipairs({ {}, { BEA }, { ANA, BEA } }) do
+		local w = H.NewWorld({})
+		w.helperEvents = false
+		local function client(me, shards)
+			local crew = {}
+			for _, n in ipairs({ ANA, BEA, CEE }) do if n ~= me then crew[#crew + 1] = { name = n, role = "lock", app = true } end end
+			return w:addClient(me, { spot = "Undercity", class = "WARLOCK", shards = shards, saved = { Wuber = { chars = { [key(me)] = { crew = crew,
+				captain = me == ANA and "" or ANA, wizard = true, summoners = me == ANA and { ANA } or nil } }, drive = me == ANA and { opts = { takeTurns = true } } or nil } } })
+		end
+		local ana = client(ANA, 5)
+		client(BEA, 12)
+		w:group({ ANA, BEA })
+		w:advance(5)
+		eq(#ana.W.Char().summoners, 2, "Bea was added")
+		ana.W.Drive.SetSummoners(pick)
+		w:advance(1)
+		client(CEE, 9)
+		w:join(w:player(ANA), w:player(CEE))
+		w:advance(20)
+		ok(ana.W.Drive.peers[key(CEE)] ~= nil, "Cee is heard")
+		eq(#ana.W.Char().summoners, #pick, "as picked")
+		T.clean(w)
+	end
+end)

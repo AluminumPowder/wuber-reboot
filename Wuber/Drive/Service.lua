@@ -1069,8 +1069,10 @@ function DR.Summoners()
 	return out
 end
 
--- The runner picks who summons (keys or names, in order). Marks this character a runner.
-function DR.SetSummoners(list)
+local turnsAlone -- (DR.FillTurns) the list held only me when a login first looked, and nobody was picked by hand since
+
+-- The runner picks who summons (keys or names, in order). Marks this character a runner. added: one more at the end, not a pick.
+function DR.SetSummoners(list, added)
 	local ch = DR.char()
 	if ch.captain ~= "" then return false end
 	local names, seen = {}, {}
@@ -1082,6 +1084,7 @@ function DR.SetSummoners(list)
 		end
 	end
 	ch.summoners = names
+	if not added then turnsAlone = false end
 	ch.runner = true
 	DR.SendService()
 	W.Fire("DRIVE_CREW")
@@ -1104,14 +1107,14 @@ function DR.AddSummoner(name)
 		list[#list + 1] = n
 	end
 	list[#list + 1] = name
-	return DR.SetSummoners(list)
+	return DR.SetSummoners(list, true)
 end
 
 -- (2.9.25) "Take turns" with nobody but the captain on the "Who summons?" list has nobody to turn to: the crew's other Warlocks who
 -- are here with Wuber and can summon go onto it (and so to every window of the crew, whatever version it runs). At the click on the
--- switch, and as each is first heard after a login (key: that one); one the driver takes off again after that stays off. Only those
+-- switch, and as each is first heard after a login (key: that one); one the driver takes off again after that stays off, and
+-- a list the driver picks by hand stays as picked. Only those
 -- whose window is in my crew: another one would never take the turn I wait for.
-local turnsAlone -- the list held only me when a login first looked
 function DR.FillTurns(key)
 	if not DR.IsCaptain() or DR.Opt("takeTurns") ~= true then return end
 	local list = DR.char().summoners
@@ -1121,6 +1124,8 @@ function DR.FillTurns(key)
 		if not turnsAlone or turnsSeen[key] then return end
 	elseif not alone then
 		return
+	else
+		turnsAlone = true
 	end
 	for _, m in ipairs(DR.char().crew) do
 		local k = W.Key(m.name)
