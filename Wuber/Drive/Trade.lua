@@ -415,16 +415,17 @@ end
 -- Once a second. The one who cast the summon opens the trade (the leader when that one is
 -- gone): twice at most per rider, 20 s apart, 1 s after landing, never in combat, never
 -- over another trade. Asked, and no trade window came (the rider's screen was still loading): that one does not
--- count and is made again after 2 s, three times at most.
+-- count and is made again after 2 s, twice at most.
 -- The payee opens it (2.1: the summoner who cast the rider); nobody does when the payee has
 -- no Wuber: the rider trades them by hand and the runner marks it paid.
-local TRADE_LANDED, TRADE_AGAIN, TRADE_MISSED, TRADE_MISSES = 1, 20, 2, 3
+local TRADE_LANDED, TRADE_AGAIN, TRADE_MISSED, TRADE_MISSES = 1, 20, 2, 2
 function DR.PumpTrade()
 	local o, t = opts(), now()
 	if not call("IsOpen") or o.autoTrade == false or DR.trade or W.InCombat() or raidMode() then return end
 	if W.IsBlocked("trade-open") or type(InitiateTrade) ~= "function" then return end
 	local last = DR.lastTrade
 	if last and last.closedAt and t - last.closedAt < 3 then return end
+	if asked and not asked.came and t - asked.at < 1 then return end -- (that window is still on its way: nobody else is asked meanwhile)
 	local list = call("Sorted")
 	if type(list) ~= "table" then return end
 	for _, c in ipairs(list) do
