@@ -1316,13 +1316,14 @@ end
 -- (AUD-20) set by DR.SyncRoster: this window left its group itself (it is out of a group now and more than
 -- one other member was there), so the riders it no longer sees are still there, not walk-outs. With one
 -- other member it is that member who left (a rider walking out of a two-person party).
-local selfLeft = false
+local selfLeft, unread = false, false
 
 local function left(c)
 	if c.state == "done" then
 		DR.Remove(c, "done")
 	elseif c.state == "paid" then
-		c.gone, c.goneAt = true, GetTime() -- the thanks can still go out
+		-- (this window left, or a name could not be read: they did not go, so being seen again is no new ride)
+		c.gone, c.goneAt = true, (selfLeft or unread) and math.huge or GetTime() -- the thanks can still go out
 	else
 		local now = GetTime()
 		-- (AUD-20) this window left the group itself: the rider is still there, not a walk-out
@@ -1534,6 +1535,7 @@ function DR.SyncRoster()
 	local roster = DR.Roster()
 	local isOpen = open()
 	local short = W.InGroup() and #roster < DR.GroupSize() - 1
+	unread = short
 	if not short then
 		shortSince = nil
 	elseif not shortSince then
@@ -1570,7 +1572,7 @@ function DR.SyncRoster()
 		if not DR.NeverRider(m.key) then
 			local c = DR.customers[m.key]
 			if c then
-				local back = c.gone and (c.state == "paid" or c.state == "done") and (not c.goneAt or now - c.goneAt >= DR.BACK_AFTER)
+				local back = c.gone and not c.crewRide and (c.state == "paid" or c.state == "done") and (not c.goneAt or now - c.goneAt >= DR.BACK_AFTER)
 				c.name, c.gone, c.goneAt = m.name, nil, nil
 				if back and isOpen and DR.Role() == "driver" then
 					-- (2.9.25) paid, left, and in the group again while the thank-you was still open: a new ride, not a finished rider to remove

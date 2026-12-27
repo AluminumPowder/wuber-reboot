@@ -78,3 +78,23 @@ test("back again: a moment out of the group, or a closed driver, asks nobody for
 	local c = DR2.customers[KEY]
 	ok(not c or c.state == "paid" or c.state == "done", "closed: " .. tostring(c and c.state))
 end)
+
+test("back again: a paid rider who never left owes nothing when the driver left and is back", function()
+	local w, _, DR = paid()
+	w:leave(ANITA) w:advance(10)
+	w:group({ ANITA, ONE, TWO, FAR, RIDER }) w:advance(3)
+	eq(DR.customers[KEY] and DR.customers[KEY].state, "paid") eq(DR.Due(DR.customers[KEY]), 0, "owes nothing")
+end)
+
+test("back again: a paid rider whose name could not be read for a while owes nothing", function()
+	local w, d, DR = paid()
+	local real, hide = d.env.UnitName, nil
+	for i = 1, 4 do if tostring(real("party" .. i)):find("Dana", 1, true) then hide = "party" .. i end end
+	ok(hide, "control: in the group")
+	d.env.UnitName = function(u) if u == hide then return "Unknown", nil end return real(u) end
+	d:fire("GROUP_ROSTER_UPDATE") w:advance(25)
+	ok(DR.customers[KEY] and DR.customers[KEY].gone, "control: not seen")
+	d.env.UnitName = real
+	d:fire("GROUP_ROSTER_UPDATE") w:advance(8)
+	eq(DR.customers[KEY] and DR.customers[KEY].state, "paid") eq(DR.Due(DR.customers[KEY]), 0, "owes nothing")
+end)
