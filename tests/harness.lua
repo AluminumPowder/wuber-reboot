@@ -5161,6 +5161,7 @@ end
 
 function World:openTrade(a, b)
 	a, b = a.player or a, b.player or b
+	if a.trade and a.trade == b.trade then return true end -- (these two trade already: Wuber opened it a second after they landed)
 	if a.trade or b.trade or a.zone ~= b.zone then return false end
 	local t = { money = { [a.name] = 0, [b.name] = 0 }, accepted = { [a.name] = 0, [b.name] = 0 }, a = a, b = b }
 	a.trade, b.trade = t, t
