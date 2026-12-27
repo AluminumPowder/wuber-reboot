@@ -2339,6 +2339,7 @@ for _, part in ipairs({ "core/registry_test", "core/base_test", "core/vig_codes_
 	"net/fewer_whispers_2918_test", -- 2.9.18: no whispers for what the channel says already
 	"net/lists_2923_test", -- 2.9.23: a listed driver stays listed until the driver says otherwise
 	"drive/own_names_2925_test", "drive/back_again_2925_test", -- 2.9.25: the driver's own place name, a crew Warlock who learns to summon, EU RP servers
+	"v2926/shards_pause_test", "v2926/battleground_join_test", -- 2.9.26: no Soul Shards left, no channel joined in a battleground, names of one sign
 	"net/other_worlds_2924_test", -- 2.9.24: players of other realm types go from the lists by themselves
 	"ui/rider/other_trade_2923_test", -- 2.9.23: the warning under somebody else's trade stays until it closes
 	"net/order_ahead_2921_test", -- 2.9.21: an order number far ahead of the clock is ignored

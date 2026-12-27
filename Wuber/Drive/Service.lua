@@ -98,7 +98,7 @@ function DR.IsPaused() return DR.char().paused == true end
 ---------------------------------------------------------------------------
 
 local AUTO_LINES = W.LWords(function() return { away = W.L["Paused: away"], instance = W.L["Paused: in an instance"], flight = W.L["Paused: on a flight"],
-	crew = W.L["Paused: crew not complete"] } end)
+	crew = W.L["Paused: crew not complete"], shards = W.L["Paused: not enough Soul Shards"] } end)
 
 ---------------------------------------------------------------------------
 -- (2.4.8) Open needs the crew: a rider is summoned to the driver's place and brings nobody, so in sell mode a driver
@@ -337,13 +337,14 @@ function DR.CrewShort()
 end
 local autoSeen = nil
 
--- "crew" (the crew is not complete: always, whatever the setting), "flight", "instance", "away" or nil (not paused,
+-- "crew" (the crew is not complete: always, whatever the setting), "shards" (DR.ShardsShort: always too), "flight", "instance", "away" or nil (not paused,
 -- or "Pause driving when I am away, in an instance or on a flight" is off). (2.8.2) A battleground is "instance" whatever
 -- the setting: Wuber never invites or whispers anyone for the driver there ("Alerts in battlegrounds" tooltip).
 function DR.AutoPauseReason()
 	if not DR.on then return nil end
 	if DR.CrewStops() then return "crew" end
 	if W.InBattleground and W.InBattleground() then return "instance" end
+	if DR.ShardsShort() then return "shards" end
 	if DR.opts().autoPause == false then return nil end
 	if type(UnitOnTaxi) == "function" then
 		local ok, v = pcall(UnitOnTaxi, "player")
@@ -1485,6 +1486,40 @@ function DR.TeamShards()
 	return total, table.concat(parts, "   ")
 end
 
+-- (2.9.26) No Soul Shard is left for one more rider: the summoners' shards, less one for each rider in the group (or invited)
+-- who still needs a summon. Nobody new is invited or listed for then (DR.AutoPauseReason "shards"); those already here are
+-- summoned as before. A count nobody can tell (a summoner without Wuber, a window not heard yet) never stops the service.
+local spent = setmetatable({}, { __mode = "k" }) -- [customer] = true: this summon's shard is gone from the bags already
+local function shardsNeeded()
+	local n = 0
+	for _, c in pairs(DR.customers or {}) do
+		local s = c.state
+		if s ~= "summoning" then spent[c] = nil end
+		if s == "invited" or s == "joined" or s == "summoning" and not spent[c] then n = n + 1 end
+	end
+	return n
+end
+
+function DR.ShardsShort()
+	if not (DR.on and DR.IsOpen()) or DR.Mode() ~= "sell" or o().needShards == false then return false end
+	local need = shardsNeeded()
+	local mine = DR.IsWarlock() and DR.Shards() or nil
+	if mine and mine > need and #DR.Summoners() == 0 and not DR.CantSummon(myKey()) then return false end
+	local order, total = DR.CastOrder(), 0
+	if #order == 0 then return false end
+	for _, k in ipairs(order) do
+		local n
+		if k == myKey() then n = mine
+		else
+			local peer = DR.SummonerHasApp(k) and DR.peers[k] or nil
+			n = peer and tonumber(peer.shards) or nil
+		end
+		if not n or n < 0 then return false end
+		total = total + n
+	end
+	return total <= need
+end
+
 local lastShards, warnedAt
 function DR.ShardsChanged()
 	if not DR.IsWarlock() then return end
@@ -1493,6 +1528,11 @@ function DR.ShardsChanged()
 	if lastShards ~= nil and n ~= lastShards and W.InGroup() then DR.Hello() end
 	local was = lastShards
 	lastShards = n
+	if was and n < was then
+		for _, c in pairs(DR.customers or {}) do
+			if c.state == "summoning" and (c.caster == nil or c.caster == myKey()) then spent[c] = true end
+		end
+	end
 	if was ~= nil and n ~= was then DR.Changed() end -- (2.8.2) the console shows the new count at once, also while idle
 	-- back above the low line: the next fall warns again, even if the rise was one shard
 	if n > (tonumber(o().lowShards) or 0) then warnedAt = nil end
@@ -1505,7 +1545,7 @@ function DR.ShardsChanged()
 		DR.Alert(W.Plural(n, "%d Soul Shard left.", "%d Soul Shards left.") .. more, "shards")
 	end
 end
-W.On("BAG_UPDATE_DELAYED", function() if DR.on then DR.ShardsChanged() end end)
+W.On("BAG_UPDATE_DELAYED", function() if DR.on then DR.ShardsChanged() DR.AutoPauseCheck() end end)
 
 ---------------------------------------------------------------------------
 -- Adverts: which channel, and when
@@ -1613,6 +1653,7 @@ function DR.AdvertDue()
 	local every = (tonumber(o().adEvery) or 0) * 60
 	if every <= 0 or not DR.Selling() or DR.IsPaused() or not DR.IsLeader() or DR.Role() ~= "driver" then return false end
 	if DR.CrewStops() then return false end -- (2.4.8) the crew is not complete: not listed anywhere
+	if DR.ShardsShort() then return false end -- (2.9.26) nobody could be summoned
 	if W.AdvertWait and W.AdvertWait() > 0 then return false end
 	local now = GetTime()
 	for _, t in ipairs(DR.AdTargets()) do

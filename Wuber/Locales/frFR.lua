@@ -2139,6 +2139,7 @@ L["Somebody"] = "Quelqu'un"
 -- Drive/Service.lua
 L["Paused: away"] = "En pause : absent"
 L["Paused: in an instance"] = "En pause : en instance"
+L["Paused: not enough Soul Shards"] = "En pause : pas assez de fragments d'âme"
 L["Paused: on a flight"] = "En pause : en vol"
 L["Paused: crew not complete"] = "En pause : équipe incomplète"
 L["Open needs 2 others in your group to click the portal: invite them from Crew."] = "Ouvrir nécessite 2 autres personnes dans votre groupe pour cliquer sur le portail : invitez-les depuis Équipe."
@@ -2159,6 +2160,7 @@ L["Time to advertise: tap Advertise."] = "C'est le moment d'annoncer : touchez A
 -- Drive/LineTest.lua
 L["you are away"] = "vous êtes absent"
 L["you are in an instance"] = "vous êtes en instance"
+L["you don't have enough Soul Shards"] = "vous n'avez pas assez de fragments d'âme"
 L["you are on a flight"] = "vous êtes en vol"
 L["your crew is not complete"] = "votre équipe n'est pas complète"
 L["not clear enough"] = "pas assez clair"
@@ -4548,6 +4550,7 @@ L["Two or more riders asked for this place, and your Wuber hears no driver there
 L["You're away. Move or type, and riders see you open again."] = "Vous êtes absent. Bougez ou écrivez, et les passagers vous verront ouvert de nouveau."
 L["You're on a flight. Riders see you open again when you land."] = "Vous êtes en vol. Les passagers vous verront ouvert de nouveau à l'atterrissage."
 L["You're in an instance. Leave it so riders can book you."] = "Vous êtes en instance. Quittez-la pour que les passagers puissent vous réserver."
+L["You don't have enough Soul Shards. Riders see you open again when you get more."] = "Vous n'avez pas assez de fragments d'âme. Les passagers vous verront à nouveau ouvert quand vous en aurez plus."
 L["Your crew isn't complete. Invite your clickers to the group."] = "Votre équipe n'est pas complète. Invitez vos cliqueurs dans le groupe."
 L["Nobody in your group can invite. Make yourself group leader."] = "Personne dans votre groupe ne peut inviter. Devenez chef du groupe."
 L["Listed for riders"] = "Listé pour les passagers"

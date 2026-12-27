@@ -2139,6 +2139,7 @@ L["Somebody"] = "누군가"
 -- Drive/Service.lua
 L["Paused: away"] = "일시 중지: 자리 비움"
 L["Paused: in an instance"] = "일시 중지: 인스턴스 안"
+L["Paused: not enough Soul Shards"] = "일시 중지: 영혼의 조각 부족"
 L["Paused: on a flight"] = "일시 중지: 비행 중"
 L["Paused: crew not complete"] = "일시 중지: 크루가 다 모이지 않음"
 L["Open needs 2 others in your group to click the portal: invite them from Crew."] = "예약을 열려면 파티에 다른 2명이 차원문을 클릭해 줘야 합니다: 크루에서 초대하세요."
@@ -2159,6 +2160,7 @@ L["Time to advertise: tap Advertise."] = "홍보할 시간입니다: 홍보를 �
 -- Drive/LineTest.lua
 L["you are away"] = "자리 비움 중입니다"
 L["you are in an instance"] = "인스턴스 안에 있습니다"
+L["you don't have enough Soul Shards"] = "영혼의 조각이 부족합니다"
 L["you are on a flight"] = "비행 중입니다"
 L["your crew is not complete"] = "크루가 다 모이지 않았습니다"
 L["not clear enough"] = "충분히 분명하지 않음"
@@ -4548,6 +4550,7 @@ L["Two or more riders asked for this place, and your Wuber hears no driver there
 L["You're away. Move or type, and riders see you open again."] = "자리를 비운 상태입니다. 움직이거나 입력하면 승객에게 다시 예약 가능으로 표시됩니다."
 L["You're on a flight. Riders see you open again when you land."] = "비행 중입니다. 착륙하면 승객에게 다시 예약 가능으로 표시됩니다."
 L["You're in an instance. Leave it so riders can book you."] = "인스턴스 안에 있습니다. 승객이 예약할 수 있도록 밖으로 나오십시오."
+L["You don't have enough Soul Shards. Riders see you open again when you get more."] = "영혼의 조각이 부족합니다. 더 모으면 승객에게 다시 영업 중으로 보입니다."
 L["Your crew isn't complete. Invite your clickers to the group."] = "크루가 다 모이지 않았습니다. 도우미를 파티에 초대하십시오."
 L["Nobody in your group can invite. Make yourself group leader."] = "파티에서 초대할 수 있는 사람이 없습니다. 자신을 파티장으로 지정하십시오."
 L["Listed for riders"] = "승객에게 노출됨"

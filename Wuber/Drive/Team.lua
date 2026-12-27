@@ -781,7 +781,7 @@ end
 -- summoner pick (the card reads "Summon for X's raid?"), who then summons; one already
 -- in my crew gets no card and summons at once (returns true, "crew").
 -- Can this be a character's name? One word of letters only, or "First Surname" (two such words, one space),
--- 2 to 12 letters each (accented Latin letters count as one), then an optional -Realm of letters. Nothing is sent for anything else.
+-- 2 to 12 letters each (accented Latin letters count as one; one Chinese or Korean sign is enough), then an optional -Realm of letters. Nothing is sent for anything else.
 local function letters(s)
 	if s:find("[^%a\128-\255]") then return nil end
 	local n = 0
@@ -790,6 +790,12 @@ local function letters(s)
 		if b < 128 or b >= 192 then n = n + 1 end
 	end
 	return n
+end
+
+-- The shortest a word of a name may be: two letters, but one Chinese or Korean sign is a whole word ("First Surname" there: refused before).
+local function shortest(word)
+	local b = word:byte(1)
+	return b and b >= 227 and 1 or 2
 end
 
 function DR.ValidName(name, loose)
@@ -801,7 +807,7 @@ function DR.ValidName(name, loose)
 		-- what the game's own fakes and old saved names may hold: words of letters, a space between
 		for word in (name .. " "):gmatch("(%S*) ") do
 			local n = letters((word:gsub("%-", "")))
-			if not n or n < 2 or n > 24 then return false end
+			if not n or n < shortest(word) or n > 24 then return false end
 		end
 		return name ~= ""
 	end
@@ -811,7 +817,7 @@ function DR.ValidName(name, loose)
 	local first, second = who:match("^(%S+) (%S+)$")
 	for _, word in ipairs(first and { first, second } or { who }) do
 		local n = letters(word)
-		if not n or n < 2 or n > 12 then return false end
+		if not n or n < shortest(word) or n > 12 then return false end
 	end
 	if realm then
 		local r = letters((realm:gsub("'", ""))) -- a realm name may hold an apostrophe
