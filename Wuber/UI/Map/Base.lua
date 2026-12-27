@@ -2,10 +2,10 @@
 -- Purpose: World-map constants, colours, guarded helpers, OpenMap and Blizzard map positions, the driver
 --   list for pins.
 -- API: W.Map, M.focus
--- Internals: AMBER, Accent, BRIGHT, BadgeInfo, BlizzardPos, CHOSEN_LEVEL, CREATOR_LEVEL, CREATOR_SCALE,
+-- Internals: AMBER, Accent, BRIGHT, BadgeInfo, Beside, BlizzardPos, CHOSEN_LEVEL, CREATOR_LEVEL, CREATOR_SCALE,
 --   Canvas, Chosen, ClickOver, DOT, Driver, Drivers, FILL, FLOW, GAP, GLIDE_ZOOM, GOLD, IsFav, LEVEL_ABOVE, MAGENTA,
 --   MAX_DOTS, MEDIA, MUTED, MapShown, MapXY, NewFrame, OM, OMHas, OpenMapPos, PAUSED, PIN, PinsOn, PriceRanks,
---   Prominence, ROUTE, STATE_LEVEL, ScaleTo, Seed, ShownMapID, Stitched, TEXT, TICK, Text, VIOLET, World,
+--   Prominence, ROUTE, STATE_LEVEL, ScaleTo, Seed, ShownMapID, Stand, Stitched, TEXT, TICK, Text, VIOLET, World,
 --   WorldUV, XY, call, hex, pins, plainIcon
 -- Uses: (none: Core via W)
 -- Later: (none)
@@ -356,6 +356,35 @@ local function Drivers()
 	return out
 end
 
+-- Stand(d) -> mapID, x, y, and whether that is only the place's own spot: where a driver stands. One who has not said it yet (known from
+-- another player's list, or a message without it) stands at their place; nil when that is no place Wuber knows. The row itself is left
+-- as it is: a position in it is always the driver's own word.
+local function Stand(d)
+	local mapID, x, y = W.Num(d.mapID), W.Num(d.x), W.Num(d.y)
+	if mapID and mapID > 0 and x and y then return mapID, x, y, false end
+	local name = W.Str(d.dest)
+	local p = name and W.ExactPlace(name)
+	if type(p) ~= "table" then return nil end
+	if p.mapID then return p.mapID, p.x, p.y, true end
+	if p.at then return p.at[1], p.at[2], p.at[3], true end -- (a flight master's town: its spot on the zone's map)
+	-- a town with nothing but its flight master's world position: the game knows the map under it
+	local cont, wx, wy = W.PlaceWorld(p)
+	if not (cont and C_Map and type(C_Map.GetMapPosFromWorldPos) == "function" and type(CreateVector2D) == "function") then return nil end
+	local ok, id, pos = pcall(C_Map.GetMapPosFromWorldPos, cont, CreateVector2D(wx, wy))
+	id = ok and W.Num(id)
+	x, y = XY(pos)
+	if id and x then return id, x, y, true end
+	return nil
+end
+
+-- Beside(n) -> dx, dy in pin widths (right, down): where the nth driver more goes who stands on the very same spot. The first of them
+-- (n = 0) is on it, the others lie round it, each to be seen and clicked.
+local function Beside(n)
+	if n < 1 then return 0, 0 end
+	local r, a = 0.6 * math.sqrt(n + 1), (n - 1) * 2.4
+	return r * math.cos(a), r * math.sin(a)
+end
+
 local function IsCreator(d)
 	if type(W.IsCreator) ~= "function" then return false end
 	local ok, yes = pcall(W.IsCreator, d.key or d.name)
@@ -481,6 +510,7 @@ Mod.Accent = Accent
 Mod.BRIGHT = BRIGHT
 Mod.BadgeInfo = BadgeInfo
 Mod.BlizzardPos = BlizzardPos
+Mod.Beside = Beside
 Mod.CHOSEN_LEVEL = CHOSEN_LEVEL
 Mod.CREATOR_LEVEL = CREATOR_LEVEL
 Mod.CREATOR_SCALE = CREATOR_SCALE
@@ -517,6 +547,7 @@ Mod.STATE_LEVEL = STATE_LEVEL
 Mod.ScaleTo = ScaleTo
 Mod.Seed = Seed
 Mod.ShownMapID = ShownMapID
+Mod.Stand = Stand
 Mod.Stitched = Stitched
 Mod.TEXT = TEXT
 Mod.TICK = TICK

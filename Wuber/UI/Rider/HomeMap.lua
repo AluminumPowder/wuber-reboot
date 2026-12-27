@@ -15,7 +15,7 @@
 -- it); above (optional), the top of what sits just over it (the route header): the rider is centred no lower than 13
 -- above that, the map sliding up with the sheet. Read each time the map is laid out; a docked map ignores it.
 -- Uses: UI.Kit
--- Later: (none)
+-- Later: UI.Map.Base (where a driver stands)
 -- Events: listens (none); fires (none)
 -- Standalone: no
 -- Test: tests/ui/rider/homemap_test.lua
@@ -503,15 +503,25 @@ local function updateMap(m, list)
 		else
 			m.me:Hide()
 		end
+		local Base, onSpot = W.Mod("UI.Map.Base"), {}
 		for _, d in ipairs(list) do
-			if d.mapID == mapID and d.x and d.y and pins < 24 then
+			-- (2.9.27) a driver who has not said where they stand is at their place, and beside it when another one is there already
+			local at, x, y, placed = Base.Stand(d)
+			if at == mapID and pins < 24 then
 				pins = pins + 1
+				local px0, dy0 = x * cw, 0
+				if placed then
+					local spot = x .. ":" .. y
+					local dx, dy = Base.Beside(onSpot[spot] or 0)
+					px0, dy0 = px0 + dx * 22, dy * 22
+					onSpot[spot] = (onSpot[spot] or 0) + 1
+				end
 				local p = mapPin(m, pins)
 				p.key = d.key
 				p:ClearAllPoints()
-				local py0 = homePinY(m, d.y * ch, up)
-				local pdx, pdy = clearOf(m, ox + d.x * cw, py0 - up, 15, 15, 15)
-				p:SetPoint("CENTER", m.canvas, "TOPLEFT", d.x * cw + pdx, -py0 - pdy)
+				local py0 = homePinY(m, y * ch, up) + dy0
+				local pdx, pdy = clearOf(m, ox + px0, py0 - up, 15, 15, 15)
+				p:SetPoint("CENTER", m.canvas, "TOPLEFT", px0 + pdx, -py0 - pdy)
 				local colour = d.state == "open" and "accent" or (d.state == "busy" and "amber" or "off")
 				p.dot:SetVertexColor(T.RGB(colour))
 				local glow = prominence(d, list)
