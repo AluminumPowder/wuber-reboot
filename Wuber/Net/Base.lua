@@ -1423,6 +1423,8 @@ end
 -- keeps the minute's wait (a fresh login's channels may still come and must keep /1 and /2).
 local waitSince, listSince, listCount
 local function joinReady()
+	-- (the game refuses the join inside a battleground, with an error on the player's screen: it goes when the match is left)
+	if W.InBattleground and W.InBattleground() then return false end
 	if type(GetChannelList) ~= "function" then return true end
 	-- (2.7.3) not into /1 or /2 while the session's KEEP_FREE_WAIT runs: General and Trade may still come
 	if holdGameNumbers() then

@@ -1138,7 +1138,8 @@ end
 local function mayAgain(c, opts, now)
 	if not (DR.on and open()) or DR.Role() ~= "driver" or not DR.IsLeader() or W.IsBlocked("invite") or c.autoInvited and not opts.autoInvite then return "over" end
 	if DR.db.blocklist[c.key] or not DR.PlaceOK(c) or c.source ~= "manual" and DR.ServeHold and DR.ServeHold(c.key) then return "over" end
-	if DR.IsPaused() or DR.AutoPauseReason() or DR.Travelling() or c.offlineAt or (DR.inviteHold and now < DR.inviteHold) then return "wait" end
+	-- ("shards": this rider is among those the last ones are kept for)
+	if DR.IsPaused() or (DR.AutoPauseReason() or "shards") ~= "shards" or DR.Travelling() or c.offlineAt or (DR.inviteHold and now < DR.inviteHold) then return "wait" end
 	-- (this rider's own place is among the invited; two of the minute's invites are left for the other riders)
 	if DR.GroupSize() + DR.Count("invited") > DR.MaxGroup() or #inviteLog >= math.max(1, (opts.inviteCap or 8) - 2) then return "wait" end
 	return true

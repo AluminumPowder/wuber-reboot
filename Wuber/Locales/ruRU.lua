@@ -2142,6 +2142,7 @@ L["Somebody"] = "Кто-то"
 -- Drive/Service.lua
 L["Paused: away"] = "Пауза: отошли"
 L["Paused: in an instance"] = "Пауза: в подземелье"
+L["Paused: not enough Soul Shards"] = "Пауза: мало осколков души"
 L["Paused: on a flight"] = "Пауза: в полёте"
 L["Paused: crew not complete"] = "Пауза: команда неполная"
 L["Open needs 2 others in your group to click the portal: invite them from Crew."] = "Чтобы открыться, нужны ещё 2 игрока в вашей группе для нажатия на портал: пригласите их в разделе «Команда»."
@@ -2162,6 +2163,7 @@ L["Time to advertise: tap Advertise."] = "Пора объявить: нажми�
 -- Drive/LineTest.lua
 L["you are away"] = "вы отошли"
 L["you are in an instance"] = "вы в подземелье"
+L["you don't have enough Soul Shards"] = "у вас мало осколков души"
 L["you are on a flight"] = "вы в полёте"
 L["your crew is not complete"] = "ваша команда неполная"
 L["not clear enough"] = "недостаточно ясно"
@@ -4647,6 +4649,7 @@ L["Two or more riders asked for this place, and your Wuber hears no driver there
 L["You're away. Move or type, and riders see you open again."] = "Вы отошли. Подвигайтесь или напечатайте что-нибудь, и пассажиры снова увидят вас свободным."
 L["You're on a flight. Riders see you open again when you land."] = "Вы в полёте. Когда приземлитесь, пассажиры снова увидят вас свободным."
 L["You're in an instance. Leave it so riders can book you."] = "Вы в подземелье. Выйдите из него, чтобы пассажиры могли вас заказать."
+L["You don't have enough Soul Shards. Riders see you open again when you get more."] = "У вас мало осколков души. Пассажиры снова увидят, что вы открыты, когда их станет больше."
 L["Your crew isn't complete. Invite your clickers to the group."] = "Ваша команда неполная. Пригласите кликеров в группу."
 L["Nobody in your group can invite. Make yourself group leader."] = "Никто в вашей группе не может приглашать. Станьте лидером группы."
 L["Listed for riders"] = "Виден пассажирам"

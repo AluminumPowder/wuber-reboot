@@ -2139,6 +2139,7 @@ L["Somebody"] = "有人"
 -- Drive/Service.lua
 L["Paused: away"] = "已暫停：離開"
 L["Paused: in an instance"] = "已暫停：在副本中"
+L["Paused: not enough Soul Shards"] = "已暫停：靈魂碎片不足"
 L["Paused: on a flight"] = "已暫停：飛行中"
 L["Paused: crew not complete"] = "已暫停：車隊不完整"
 L["Open needs 2 others in your group to click the portal: invite them from Crew."] = "「開放」需要你的小隊中另有 2 人來點擊傳送門：從「車隊」邀請他們。"
@@ -2159,6 +2160,7 @@ L["Time to advertise: tap Advertise."] = "該打廣告了：點擊「廣告」�
 -- Drive/LineTest.lua
 L["you are away"] = "你已離開"
 L["you are in an instance"] = "你在副本中"
+L["you don't have enough Soul Shards"] = "你的靈魂碎片不足"
 L["you are on a flight"] = "你在飛行中"
 L["your crew is not complete"] = "你的車隊不完整"
 L["not clear enough"] = "不夠明確"
@@ -4548,6 +4550,7 @@ L["Two or more riders asked for this place, and your Wuber hears no driver there
 L["You're away. Move or type, and riders see you open again."] = "你已離開。移動或輸入任意內容，乘客就會再次看到你開放。"
 L["You're on a flight. Riders see you open again when you land."] = "你正在飛行。降落後乘客會再次看到你開放。"
 L["You're in an instance. Leave it so riders can book you."] = "你在副本中。離開副本，乘客才能預約你。"
+L["You don't have enough Soul Shards. Riders see you open again when you get more."] = "你的靈魂碎片不足。獲得更多後，乘客會再次看到你在營業。"
 L["Your crew isn't complete. Invite your clickers to the group."] = "你的車隊不完整。請邀請你的點擊者加入小隊。"
 L["Nobody in your group can invite. Make yourself group leader."] = "你的小隊中沒有人能邀請。請把自己設為隊長。"
 L["Listed for riders"] = "已向乘客列出"

@@ -677,6 +677,7 @@ local function isJoined(name) return isListed(name) and BaseMod.answered(name) e
 -- after the game's channels, hidden like ours. Returns false when there is no room for it.
 local function joinName(name)
 	if isListed(name) then return true end
+	if W.InBattleground and W.InBattleground() then return false end -- (the game refuses it there)
 	if Mod.xName(name) then return false end -- (no faction yet: never an X name)
 	-- (2.7.3) not into /1 or /2 while General or Trade may still come (Net.Base.holdGameNumbers: bounded wait)
 	if BaseMod.holdGameNumbers and BaseMod.holdGameNumbers() then return false end

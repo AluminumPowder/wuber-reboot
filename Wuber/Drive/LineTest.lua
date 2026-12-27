@@ -25,6 +25,7 @@ local function pauseWord(p)
 	if p == "away" then return W.L["you are away"] end
 	if p == "instance" then return W.L["you are in an instance"] end
 	if p == "flight" then return W.L["you are on a flight"] end
+	if p == "shards" then return W.L["you don't have enough Soul Shards"] end
 	if p == "crew" then return W.L["your crew is not complete"] end
 	return p
 end
