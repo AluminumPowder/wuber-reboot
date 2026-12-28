@@ -577,9 +577,10 @@ end
 -- Marked, and too early to say what that means.
 local function markWaits(n) return markRead(n) and not markedOff(n) end
 -- A message came back from name ("not in that channel"): true when the list's mark says the same of it, a refusal of an earlier session.
+-- (not in the first MARK_SETTLE s: then a name the player is in may be marked and give a message back too)
 local function markProof(name)
 	local n = joinName(name)
-	if not n or joinAt[n] or not W.CHANNEL_CYCLE_ON then return false end
+	if not n or joinAt[n] or not W.CHANNEL_CYCLE_ON or now() < markFrom then return false end
 	local was = markProven
 	if not was then markProven, markedAt = true, -1e9 end -- (the list is read now)
 	if markRead(n) then cameBack[n] = true return true end

@@ -57,7 +57,7 @@ local function watch(v, s)
 end
 local function signs(v) return v.c.W.Mod("Net.ChannelSlots").status().stats.signs end
 
-test("channel stuck 2928: after a /reload one message comes back from the refused names, not one for each and each again", function()
+test("channel stuck 2928: after a /reload two messages at most come back from the refused names, not one for each and each again", function()
 	for seed = 1, 2 do
 		local v = stuck("driver", 3, seed)
 		T.goOnline(v.c)
@@ -65,8 +65,8 @@ test("channel stuck 2928: after a /reload one message comes back from the refuse
 		eq(works(v), true, "the scene: on a name that works")
 		reload(v)
 		local n = watch(v, 300)
-		eq(v.back, 1, "messages that came back")
-		eq(signs(v).lost, nil, "no refused name is tested again and again as a lost one")
+		ok(v.back <= 2, "messages that came back: " .. v.back)
+		ok((signs(v).lost or 0) <= 1, "no refused name is tested again and again as a lost one") -- (one: a message in the first seconds)
 		ok(n >= 290, "seconds of 300 on a name that works: " .. n)
 		T.clean(v.w)
 	end
@@ -294,5 +294,39 @@ test("channel stuck 2928: names refuse a rider: she goes where most drivers are,
 	three(3, 60)
 	eq(v.c.W.CHANNEL, v.C.Name(3), "back with them")
 	for _, n in ipairs(v.joins) do ok(n:lower() ~= v.C.Name(3):lower(), "without asking the game again") end
+	T.clean(v.w)
+end)
+
+test("channel stuck 2928: marks and messages that come back in the first five seconds after a /reload cost a driver no name", function()
+	local v = stuck("driver", 0)
+	T.goOnline(v.c)
+	v.w:advance(150)
+	local was, held = v.c.W.CHANNEL, {}
+	eq(works(v), true, "the scene: on a name that works")
+	for _, e in ipairs(v.c.player.channels) do held[e.name:lower()] = true end
+	for i = 1, 6 do -- (every name takes nobody new)
+		local name = v.C.Name(i)
+		v.w:disableChannel(name, function() return not held[name:lower()] end)
+	end
+	local left, send = v.w.leaveChannel, v.w.sendAddon
+	function v.w.leaveChannel(self, c, n, ...) held[n:lower()] = nil return left(self, c, n, ...) end
+	reload(v)
+	local t, back = v.w.time, 0
+	function v.w.sendAddon(self, c, p, x, ct, tg)
+		if ct == "CHANNEL" and self.time - t < 5 then back = back + 1 return 7 end
+		return send(self, c, p, x, ct, tg)
+	end
+	local real = v.c.env.GetChannelList
+	v.c.env.GetChannelList = function(...)
+		local list = { real(...) }
+		if v.w.time - t < 5 then for i = 3, #list, 3 do list[i] = true end end
+		return unpack(list)
+	end
+	v.w:advance(60)
+	ok(back > 0, "the scene: a message came back")
+	eq(#v.joins, 0, "names joined")
+	eq(#v.leaves, 0, "names left")
+	eq(v.c.W.CHANNEL, was, "the same name")
+	eq(works(v), true, "and in it")
 	T.clean(v.w)
 end)
