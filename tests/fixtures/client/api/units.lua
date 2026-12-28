@@ -491,4 +491,14 @@ return {
 		build = nil,
 		offline = "tests/v2913/crew_clicks_test.lua: only the players who stand at the portal are counted as its clickers; one who is away is not",
 	},
+	{
+		name = "C_PartyInfo.UninviteUnit",
+		calls = 2,
+		first = "Wuber/Drive/Queue.lua:218",
+		fake = "never called by Wuber, only watched (hooksecurefunc): the driver takes somebody out of the group with the game's own menu",
+		evidence = "docs",
+		source = "tests/surface/apisurface.lua S.ns.C_PartyInfo.UninviteUnit (aut=true hr=true: a real click only)",
+		build = nil,
+		offline = "without it Wuber does not hear who was taken out by hand; the rider's row goes as with anybody who leaves",
+	},
 }
