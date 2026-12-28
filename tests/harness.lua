@@ -4992,13 +4992,19 @@ function World:cast(client, spell)
 	return self:castBy(client.player, spell, client)
 end
 
+-- Whether two players are in sight of each other: here everybody in one zone. A test about spots in one zone sets w.sight = function(a, b).
+function World:beside(a, b)
+	if self.sight then return self.sight(a, b) end
+	return a.zone == b.zone
+end
+
 function World:castBy(p, spell, client)
 	self.rituals = self.rituals or {}
 	local guid = "Cast-" .. (self.casts + 1)
 	local t = p.target
 	local function fire(event, ...) if client and client.alive then client:fire(event, ...) end end
 	if spell ~= self.ritualName or not p.knowsRitual or p.combat or self.rituals[p.name] or not t or t == p or t.group ~= p.group or not p.group
-		or p.shards < 1 or t.zone == p.zone then
+		or p.shards < 1 or self:beside(t, p) then
 		fire("UNIT_SPELLCAST_FAILED", "player", guid, self:spellId())
 		self.failedCasts = (self.failedCasts or 0) + 1
 		return
@@ -6930,7 +6936,7 @@ function World:addClient(name, opts)
 	end
 	-- (driver auto pause) the away flag: a test sets c.player.afk = true
 	env.UnitIsAFK = function(unit) return unit == "player" and p.afk == true end
-	env.UnitIsVisible = function(unit) local u = client:unit(unit) return u ~= nil and u.online and u.zone == p.zone end
+	env.UnitIsVisible = function(unit) local u = client:unit(unit) return u ~= nil and u.online and self:beside(u, p) end
 	env.CheckInteractDistance = function(unit) local u = client:unit(unit) return u ~= nil and u.zone == p.zone end
 	env.UnitInRange = function(unit) local u = client:unit(unit) return u ~= nil and u.zone == p.zone, true end
 	env.UnitIsGroupLeader = function(unit) local u = client:unit(unit) return u ~= nil and u.group ~= nil and u.group.leader == u.name end

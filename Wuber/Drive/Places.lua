@@ -1464,6 +1464,31 @@ function DR.Route(c, text)
 	return "ask"
 end
 
+-- (2.9.31) A station out in a zone is called by the zone's name, and a rider somewhere in that zone is not at it yet. True while unit is
+-- known to be more than W.TOWN_YARDS from every one of these Warlocks (keys); not known: false. With the summon up they may also have
+-- landed where a Warlock stood who has gone on since: then they are far from where they waited (c.farX, c.farY).
+local function spotOf(unit, map)
+	local CM = rawget(_G, "C_Map")
+	if not unit or type(CM) ~= "table" or type(CM.GetPlayerMapPosition) ~= "function" then return nil end
+	local ok, pos = pcall(CM.GetPlayerMapPosition, map, unit)
+	if not ok or pos == nil or W.Plain(pos) == nil then return nil end
+	local okXY, x, y = pcall(function() return pos:GetXY() end)
+	if okXY then return W.Num(x), W.Num(y) end
+end
+local function stillFar(c, locks, unit, map)
+	local x, y = spotOf(unit, map)
+	if not (c and x and y) or not locks[1] then return false end
+	for _, k in ipairs(locks) do
+		local yards = W.YardsApart(map, x, y, spotOf(k == W.myKey and "player" or DR.units[k], map))
+		if not yards or yards <= W.TOWN_YARDS then return false end
+	end
+	if c.state == "summoning" or c.state == "waiting" then
+		return (W.YardsApart(map, x, y, c.farX, c.farY) or 0) <= W.TOWN_YARDS
+	end
+	c.farX, c.farY = x, y
+	return true
+end
+
 -- Arrived: with one station, or at the station I stand at, here (DR.Here: I can see
 -- them). (r32 AUD-50) At another window's station: on its map and, for a town station, at that
 -- town by their map position (only the map when the position is unknown).
@@ -1482,7 +1507,7 @@ function DR.ArrivedAt(c, unit)
 				if m then
 					if m ~= st.map then return false end
 					local zone = placeOfMap(st.map)
-					if zone and W.SamePlace(zone, st.place) then return true end
+					if zone and W.SamePlace(zone, st.place) then return not stillFar(c, st.summoners, unit, m) end
 					local town = townOf(unit, m)
 					if town == nil then return true end
 					return town ~= false and W.SamePlace(town, st.place)
