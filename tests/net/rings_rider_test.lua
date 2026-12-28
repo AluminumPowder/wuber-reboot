@@ -477,6 +477,9 @@ READERS["Net/Beacons.lua"] = READERS["Net/Beacons.lua"] + 1
 -- (2.9.31, how far a driver is for a rider of the same zone. Net/Rides.lua, two lines: whether an open driver at a place is far from me: told
 -- rows are passed over; and the spot of the driver of my own ride. It only says whether I am there already: nothing is sent, counted or picked.)
 READERS["Net/Rides.lua"] = READERS["Net/Rides.lua"] + 2
+-- (2.9.31, whether the driver of my own cancelled ride has a Wuber that knows a declined summon. Net/Rides.lua, one line: a told row is no
+-- answer, the rider stays in the group as before. Nothing is saved, sent, counted or picked from it.)
+READERS["Net/Rides.lua"] = READERS["Net/Rides.lua"] + 1
 
 test("rings rider: the readers of the driver table are the ones decided on: a new reader must be judged against a told row", function()
 	local files, root = R.wuberFiles()

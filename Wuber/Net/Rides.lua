@@ -1853,7 +1853,7 @@ local function knowsNo(r)
 	local DR, d = W.Drive, W.drivers[r.driverKey] or r.askedRow
 	local apps = type(DR) == "table" and DR.apps or {}
 	local function new(k) return apps[k] ~= nil and W.VerAtLeast(apps[k].version, "2.9.31") end
-	if not (d and d.ver and W.VerAtLeast(d.ver, "2.9.31") or new(r.driverKey)) then return false end
+	if not (d and not d.told and d.ver and W.VerAtLeast(d.ver, "2.9.31") or new(r.driverKey)) then return false end
 	for k in pairs(W.GroupKeys(r.driverKey)) do
 		if (rideTeam(r, k) or r.summonedBy and W.Key(r.summonedBy) == k) and not new(k) then return false end
 	end
