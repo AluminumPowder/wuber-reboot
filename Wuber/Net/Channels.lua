@@ -108,7 +108,7 @@ local CHK = {
 	START_LOOK = 3,       -- s after the start of a shift that passed over such a name: the look at it, beside the one she speaks on
 	SILENT_RUN = 3,       -- names in a row the control may find silent (joined, no echo) before it gives up: an outage
 	HEARD_MAX = 2,        -- (2.9.6) names she heard others on that a later control asks again, before any new name...
-	HEARD_KEEP = 2400,    -- ...heard in the last this many s (the longest rest, REST_MAX, and the tests around it)
+	HEARD_KEEP = 2400,    -- ...heard in the last this many s (many rests and the tests around them)
 	CURSOR_MAX = 30,      -- names the control tries over its runs before it starts from NEXT again
 	LOOK_DOWN = 300,      -- s between two looks down (B8 e), from when she took her present name... (2.9.17: 1800 before; a refused look sends nothing)
 	LOOK_JITTER = 0.1,    -- ...moved by up to this part of it (her own draw)
@@ -587,7 +587,7 @@ local look               -- the look down running now: { name, from }
 local wasOpen, wasOff = false, false -- (sync) an open driver, channels off: a change is a new start
 local riderLocks = {}    -- [lower name] = locks told to this client this session (Mod.lockWait, the ladder)
 local owned = {}         -- [lower name] = true: the game named this character that name's owner (OWNER_CHANGED) this session
-local rest = { untilT = -1e9, wait = CHK.REST } -- an outage: no D on a channel until untilT; the next rest twice as long
+local rest = { untilT = -1e9, wait = CHK.REST } -- an outage: no D on a channel until untilT
 Mod.dirty = false        -- a D of hers was dropped (budget, hold, rest): Net.Beacons sends her newest D once room comes
 
 local function leave(name, after)

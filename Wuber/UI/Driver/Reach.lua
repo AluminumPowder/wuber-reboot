@@ -58,6 +58,7 @@ local function ago(sec) return W.Lf("%s ago", span(sec)) end
 local function pausedWhy(f)
 	if f.auto == "away" then return W.L["You're away. Move or type, and riders see you open again."] end
 	if f.auto == "flight" then return W.L["You're on a flight. Riders see you open again when you land."] end
+	if f.auto == "dead" then return W.L["Paused: you are dead"] end
 	if f.auto == "instance" then return W.L["You're in an instance. Leave it so riders can book you."] end
 	if f.auto == "shards" then return not DR.IsWarlock() and W.L["Paused: not enough Soul Shards"] or W.L["You don't have enough Soul Shards. Riders see you open again when you get more."] end
 	if f.auto == "crew" or f.crew then return W.L["Your crew isn't complete. Invite your clickers to the group."] end
@@ -274,7 +275,7 @@ local function readFacts(t)
 		f.pauseHours = math.max(1, math.ceil(((N(st.pausedUntil) or c) - c) / 3600))
 	end
 	f.lookIn = N(st.lookIn)
-	if f.resting then f.restLeft = N(st.restLeft) end -- (the true time left of a 5, 10, 20 or 30 minute rest)
+	if f.resting then f.restLeft = N(st.restLeft) end -- (the true time left of a rest of two to three minutes)
 	local joinFails = type(W.net) == "table" and N(W.net.joinFails) or 0
 	f.pending = live ~= nil and not f.joinedLive and not f.limit and try(B.barred) ~= true and joinFails < 2 and f.age < PROOF.pendingFor
 	-- who else was heard, and where (the rows of the drivers' list know the name they were heard on). also: another name of the

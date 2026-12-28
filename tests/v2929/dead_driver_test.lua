@@ -38,6 +38,7 @@ test("mend crew: a dead driver is paused, invites nobody new and is open again b
 	w:advance(2)
 	eq(DR.AutoPauseReason(), "dead")
 	eq(DR.AutoPauseLine(), "Paused: you are dead")
+	eq(a.W.Driver.ReachState().todo, "Paused: you are dead", "the Reach sheet says why")
 	ok(DR.IsOpen() and not DR.IsPaused(), "still open, and no saved pause")
 	local b = DR.NetBeacon()
 	ok(b == nil or b.state == "paused", "riders do not see an open driver")
