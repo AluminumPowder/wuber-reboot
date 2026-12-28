@@ -1847,16 +1847,40 @@ local function boxTime()
 	if type(fn) == "function" then good, left = pcall(fn) end
 	return good and num(left) or 0
 end
-local function leaveLook(x)
+-- Whether every window that may have cast for this ride is one that knows a declined summon (2.9.31). An older one lists a rider who goes
+-- soon after the box as gone without paying.
+local function knowsNo(r)
+	local DR, d = W.Drive, W.drivers[r.driverKey] or r.askedRow
+	local apps = type(DR) == "table" and DR.apps or {}
+	local function new(k) return apps[k] ~= nil and W.VerAtLeast(apps[k].version, "2.9.31") end
+	if not (d and d.ver and W.VerAtLeast(d.ver, "2.9.31") or new(r.driverKey)) then return false end
+	for k in pairs(W.GroupKeys(r.driverKey)) do
+		if (rideTeam(r, k) or r.summonedBy and W.Key(r.summonedBy) == k) and not new(k) then return false end
+	end
+	return true
+end
+local leaveLook
+local function leaveNext(x)
+	W.After(LEAVE.EVERY, function()
+		local t = now()
+		W.AfterCombat(function()
+			x.till = x.till + now() - t -- (a fight is no part of the time)
+			leaveLook(x)
+		end)
+	end)
+end
+function leaveLook(x)
 	if Mod.leaving ~= x or x.stop or now() > x.till or booking.active or W.RideActive() and W.ride ~= x.r then return end
-	W.After(LEAVE.EVERY, function() W.AfterCombat(function() leaveLook(x) end) end)
+	leaveNext(x)
 	if x.cancelled then
+		x.summoned = x.summoned or x.begun or x.box
 		if W.InInstance() then return end
 		if boxTime() > 0 and not x.answered then x.box = true return end
 		if x.box then x.box, x.begun = nil, nil return end -- (just gone: the driver's window sees the answer first)
 		if x.begun and now() - x.at < LEAVE.RITUAL then return end
 	end
 	if not W.InGroup() or not rideGroup(x.r) then return end
+	if x.summoned and not knowsNo(x.r) then return end
 	if type(x.r.origGroup) == "table" then
 		for k in pairs(W.GroupKeys()) do
 			if x.r.origGroup[k] then x.stop = true return end
@@ -1868,7 +1892,7 @@ local function leaveSoon(x)
 	x.at = now()
 	x.till = x.at + LEAVE.EVERY + (x.cancelled and LEAVE.CANCELLED or LEAVE.PAID)
 	Mod.leaving = x
-	W.After(LEAVE.EVERY, function() W.AfterCombat(function() leaveLook(x) end) end)
+	leaveNext(x)
 	return x
 end
 W.On("GROUP_LEFT", function(category)

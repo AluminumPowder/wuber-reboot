@@ -550,6 +550,7 @@ local function summonLook(key, unit, t)
 	local kept = store and store[key]
 	-- (2.9.13) known from before the first look: the box a /reload interrupted, or the portal it came from
 	local box = e.st == nil and waitFresh(kept, t) and kept.at or nil
+	if box and (st == "waiting" or st == "declined") then e.box = box end -- (2.9.31: also the answer to a box from before the /reload)
 	local from = box or e.st == nil and wayClosed(key) or nil
 	wayAnswer(key, e.st or (box or from and st == "accepted") and "waiting", e.at or from, st, t)
 	if st == nil then
@@ -604,7 +605,7 @@ function DR.SummonLook(t)
 				local e = seen[key]
 				if e.st == "waiting" or e.st == "accepted" then
 					c.saidNo = nil
-				elseif e.st == "declined" and e.box and num(c.castAt) and e.box >= c.castAt then
+				elseif e.st == "declined" and e.box and e.box >= (num(c.castAt) or s == "waiting" and 0 or math.huge) then -- (no castAt after a /reload)
 					c.saidNo = true
 				end
 			end

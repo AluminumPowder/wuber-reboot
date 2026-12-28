@@ -954,7 +954,7 @@ local function onCancel(rideId, buyer, late)
 	end
 	NET.rides[key] = nil
 	if type(c) == "table" then
-		if c.state == "invited" and DR.lateYes then DR.lateYes[key] = now() end
+		if not late and c.state == "invited" and DR.lateYes then DR.lateYes[key] = now() end
 		call("Do", "DROP", c.name) -- first: the book frees a raincheck tied to this ride while it still has its id
 		c.wuberRide, c.wuberBuyer, c.wuberPrice = nil, nil, nil
 	end

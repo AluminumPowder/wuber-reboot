@@ -518,3 +518,154 @@ test("cancel 2931: declined without a cancel, then there by themselves: no fare;
 	eq(d.W.Drive.Due(P.row(d, P.RIDER)), 10000, "and owes the fare")
 	T.clean(w)
 end)
+
+---------------------------------------------------------------------------
+-- With a released Wuber in the driver's or the crew's window: it knows no "declined", and lists who goes soon after the box
+---------------------------------------------------------------------------
+
+local oldDir, noOld = dofile(T.dir .. "/lib/release_dir.lua")(T)("v2.9.30")
+local OLD = oldDir and { Wuber = oldDir }
+if not OLD then print("SKIP cancel 2931 with 2.9.30: " .. tostring(noOld)) end
+-- old: { [name] = true } runs 2.9.30; crew: Bob is a second Warlock of the crew
+local function mixed(old, crew)
+	local w = H.NewWorld({})
+	local locks, helpers = crew and { P.DRIVER, P.SECOND } or { P.DRIVER }, { P.CLICK1, P.CLICK2 }
+	local cs, names = {}, {}
+	for i, list in ipairs({ locks, helpers }) do
+		for _, n in ipairs(list) do
+			names[#names + 1] = n
+			cs[n] = w:addClient(n, { spot = P.SPOT, class = i == 1 and "WARLOCK" or "MAGE", shards = i == 1 and 20 or 0,
+				saved = P.crewSaved(n, locks, helpers), addonDirs = old[n] and OLD or nil, allowMissing = old[n] or nil })
+		end
+	end
+	w:group(names)
+	T.settle(w)
+	ok(cs[P.DRIVER].W.Drive.SetOpen(true) ~= false, "open")
+	w:advance(5)
+	local r = P.rider(w)
+	P.noEats(cs[P.DRIVER], r)
+	P.look(r)
+	P.knows(w, r, P.DRIVER)
+	P.request(w, r, P.DRIVER)
+	P.reach(w, r, "ingroup")
+	w:advance(3)
+	for n, c in pairs(cs) do eq(c.W.VERSION == "2.9.30", old[n] == true, "control: " .. n .. " runs " .. c.W.VERSION) end
+	return w, cs[P.DRIVER], r, cs[P.SECOND]
+end
+local function mixedBox(old, crew, by)
+	local w, d, r, d2 = mixed(old, crew)
+	cast(w, by == 2 and d2 or d, d)
+	P.portal(w, P.CLICK1, P.CLICK2)
+	P.wait(w, 10, "the summon box", function() return box(r) end)
+	w:advance(3)
+	return w, d, r, d2
+end
+local function listed(d)
+	local DR = d.W.Drive
+	return DR.leftUnpaid[KEY] ~= nil or DR.BlockEntry(KEY) ~= nil or DR.owing[KEY] ~= nil
+end
+
+if OLD then
+	local WHO = {
+		{ "an older driver", { [P.DRIVER] = true } },
+		{ "an older captain, the other Warlock casts", { [P.DRIVER] = true }, 2 },
+		{ "an older second Warlock, who casts", { [P.SECOND] = true }, 2 },
+		{ "an older second Warlock, the captain casts", { [P.SECOND] = true }, 1 },
+	}
+	for _, x in ipairs(WHO) do
+		test("cancel 2931: declined with " .. x[1] .. ": the rider stays, and nobody lists them", function()
+			local w, d, r, d2 = mixedBox(x[2], x[3] ~= nil, x[3])
+			cancel(r)
+			w:advance(2)
+			decline(r)
+			for _ = 1, 20 do
+				w:advance(2)
+				for _, c in ipairs({ d, d2 }) do eq(listed(c), false, c.player.name .. ": not listed") end
+			end
+			eq(grouped(r), true, "still in the group, as before")
+			T.clean(w)
+		end)
+	end
+
+	test("cancel 2931: taken with an older driver after the cancel: the fare, and the rider stays to pay", function()
+		local w, d, r = mixedBox({ [P.DRIVER] = true })
+		cancel(r)
+		w:advance(4)
+		r.env.C_SummonInfo.ConfirmSummon()
+		w:advance(8)
+		eq(P.rowState(d, P.RIDER), "arrived")
+		eq(d.W.Drive.Due(P.row(d, P.RIDER)), 10000, "owes the fare")
+		w:advance(20)
+		eq(grouped(r), true, "stays")
+		P.pay(w, d, r, 10000)
+		eq(d.W.Drive.session.copper, 10000, "paid")
+		T.clean(w)
+	end)
+
+	test("cancel 2931: before the cast the rider leaves an older driver's group too", function()
+		local w, d, r = mixed({ [P.DRIVER] = true })
+		cancel(r)
+		w:advance(8)
+		eq(grouped(r), false, "out of the group")
+		eq(listed(d), false, "not listed")
+		T.clean(w)
+	end)
+end
+
+test("cancel 2931: the driver's /reload with the box up: the no still counts, and so does a yes", function()
+	for _, yes in ipairs({ false, true }) do
+		local w, d, r = boxUp()
+		d = w:reload(d)
+		w:advance(5)
+		cancel(r)
+		w:advance(2)
+		if yes then r.env.C_SummonInfo.ConfirmSummon() else decline(r) end
+		w:advance(8)
+		if yes then
+			eq(P.rowState(d, P.RIDER), "arrived")
+			eq(d.W.Drive.Due(P.row(d, P.RIDER)), 10000, "owes the fare")
+			w:leave(P.RIDER)
+			w:advance(15)
+			ok(listed(d), "gone without paying")
+		else
+			eq(grouped(r), false, "out of the group")
+			w:advance(20)
+			nothingOwed(w, "after the no", d)
+		end
+	end
+end)
+
+---------------------------------------------------------------------------
+-- The time for leaving, and a ride that ran out of time
+---------------------------------------------------------------------------
+
+test("cancel 2931: paid in a fight of over a minute: out of the group once it is over", function()
+	local w, d, r = boxUp()
+	r.env.C_SummonInfo.ConfirmSummon()
+	P.reach(w, r, "arrived", 15)
+	w:enterCombat(r)
+	P.pay(w, d, r, 10000)
+	w:advance(100)
+	eq(grouped(r), true, "control: not in a fight")
+	w:leaveCombat(r)
+	w:advance(5)
+	eq(grouped(r), false, "out of the group")
+	T.clean(w)
+end)
+
+test("cancel 2931: an invite taken just after the ride ran out of time is a ride, as before", function()
+	local w, d, r = scene({ auto = false })
+	P.request(w, r, P.DRIVER)
+	P.wait(w, 20, "the invite", function() return r.env.StaticPopup_FindVisible("PARTY_INVITE") end)
+	-- (the rider's own clock for the ride runs out while the box is still up)
+	r.W.RIDE_LIMITS.invited[1] = 10
+	P.wait(w, 40, "out of time", function() return P.state(r) == "failed" end)
+	w:advance(1)
+	ok(r.env.StaticPopup_FindVisible("PARTY_INVITE"), "control: the box is still up")
+	r.env.AcceptGroup()
+	w:advance(5)
+	eq(P.rowState(d, P.RIDER), "joined", "a rider in the group")
+	eq(d.W.Drive.ignored[KEY], nil)
+	ok(d.W.Drive.NextSummon(), "to be summoned")
+	T.clean(w)
+end)
