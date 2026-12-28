@@ -548,10 +548,19 @@ local function joinName(name)
 end
 -- (2.9.20) A name that refused the player stays in the game's list, through a /reload too, and nothing of the last session says so
 -- then: it was taken for joined, and a rider sat there hearing nobody. The list marks it (its third value: false for every name the
--- player is in, 26 of 26 in the logs; true for one refused or left). Read for a name not asked for since the login; riders only.
+-- player is in, 26 of 26 in the logs; true for one refused or left). Read for a name not asked for since the login.
+-- (2.9.28) The mark alone is no refusal:
+--   in the first MARK_SETTLE s after a login or a /reload (the game marks its own channels then too, before it turns them on): the name
+--   is waited for, neither joined nor refused;
+--   within LEAVE_SETTLE s of our own leave of a name the player was in: it is marked until it is gone;
+--   for a driver, whose working name is never let go for it: from the first message that came back from a marked name (markProof) on it
+--   counts, for that name at once, for every other one as for a rider.
+local MARK_SETTLE, LEAVE_SETTLE = 6, 5
 local marked, markedAt = {}, -1e9
-local function markedOff(n)
-	if joinAt[n] or not W.CHANNEL_CYCLE_ON or W.Mod("Net.ChannelSlots").tester() then return false end
+local markFrom, markProven = now() + MARK_SETTLE, false
+local cameBack, leftNow = {}, {} -- [lower name] = true: a message came back from it while marked; = now() of our leave of it
+local function markRead(n)
+	if joinAt[n] or not W.CHANNEL_CYCLE_ON or not markProven and W.Mod("Net.ChannelSlots").tester() then return false end
 	if now() - markedAt >= 1 then
 		marked, markedAt = {}, now()
 		local res = { pcall(GetChannelList) }
@@ -561,6 +570,22 @@ local function markedOff(n)
 		end
 	end
 	return marked[n] == true
+end
+local function markedOff(n)
+	return markRead(n) and (cameBack[n] or now() >= markFrom and now() - (leftNow[n] or -1e9) >= LEAVE_SETTLE) and true or false
+end
+-- Marked, and too early to say what that means.
+local function markWaits(n) return markRead(n) and not markedOff(n) end
+-- A message came back from name ("not in that channel"): true when the list's mark says the same of it, a refusal of an earlier session.
+-- (not in the first MARK_SETTLE s: then a name the player is in may be marked and give a message back too)
+local function markProof(name)
+	local n = joinName(name)
+	if not n or joinAt[n] or not W.CHANNEL_CYCLE_ON or now() < markFrom then return false end
+	local was = markProven
+	if not was then markProven, markedAt = true, -1e9 end -- (the list is read now)
+	if markRead(n) then cameBack[n] = true return true end
+	markProven = was
+	return false
 end
 local function unanswered(n)
 	if not waiting[n] then return false end
@@ -609,9 +634,12 @@ end
 -- Whether a listed name may count as joined; whether the game refused it; when we last asked to join it (nil: not this session).
 function Mod.answered(name)
 	local n = joinName(name)
-	return n ~= nil and not unanswered(n) and not turned[n] and not markedOff(n)
+	return n ~= nil and not unanswered(n) and not turned[n] and not markRead(n)
 end
-function Mod.waitingJoin(name) return unanswered(joinName(name) or "") end
+function Mod.waitingJoin(name)
+	local n = joinName(name) or ""
+	return unanswered(n) or markWaits(n)
+end
 function Mod.turnedAway(name)
 	local n = joinName(name) or ""
 	return not unanswered(n) and (turned[n] == true or markedOff(n))
@@ -1327,6 +1355,7 @@ function Mod.leaveOurs(name)
 		W.net.leaveRefused = (W.net.leaveRefused or 0) + 1
 		return false
 	end
+	if not Mod.turnedAway(low) then leftNow[low] = now() end
 	pcall(LeaveChannelByName, s)
 	return true
 end
@@ -1378,6 +1407,7 @@ W.On("PLAYER_ENTERING_WORLD", function(isInitialLogin, isReloadingUi)
 	local since, gave = W.db and num(W.db.keepFreeSince) or nil, W.db and W.db.keepFreeGave == true
 	if W.db then W.db.keepFreeSince, W.db.keepFreeGave = nil, nil end
 	entered = true
+	markFrom = now() + MARK_SETTLE
 	if isReloadingUi then
 		if since and since > now() then since = nil end
 		reloadOf = { at = now(), since = since, gave = gave }
@@ -1685,7 +1715,10 @@ function Mod.channelSent(accepted, name, test, kind)
 	W.net.chanRefused = (W.net.chanRefused or 0) + 1
 	local slots = W.Mod("Net.ChannelSlots")
 	if slots.returned then slots.returned(name or W.CHANNEL) end
-	if bar.on or tooEarly(name or W.CHANNEL) then return end -- (sent before the join was answered: says nothing about the name)
+	if bar.on then return end
+	-- (2.9.28: a name that refused the player before a /reload: refused, as its notice said then; no test of it again, it stays shut)
+	if markProof(name or W.CHANNEL) then return barChannel("refused", nil, name or W.CHANNEL) end
+	if tooEarly(name or W.CHANNEL) then return end -- (sent before the join was answered: says nothing about the name)
 	lost = lost + 1
 	-- (the walk: one refused send is a dead sign of an open driver's name; the retries guard against a passing refusal)
 	if lost >= ((W.CHANNEL_CYCLE_ON and 1) or NETK.LOST_AFTER) then barChannel("lost", nil, W.CHANNEL_CYCLE_ON and name or nil) end

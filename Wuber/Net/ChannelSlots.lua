@@ -116,7 +116,9 @@ local K = {
 	TICK = 5,           -- s between two looks at the plan
 	JOIN_GAP = 4,       -- s between two joins of ours
 	LEFT_LISTED = 20,   -- s after a leave in which the name still counts as one she is in
-	LOOSE_MAX = 2,      -- listed names she is not in that take no seat, at most (seatsTaken)
+	LOOSE_MAX = 2,      -- listed names she is not in that take no seat, at most (seatsTaken) ...
+	LOOSE_MORE = 2,     -- ... (2.9.28) and so many more while the list, the player's own channels counted, leaves LOOSE_FREE places of the
+	LOOSE_FREE = 3,     --     game's limit free: with four names that refuse her she was in none at all, though the fifth took her
 	JOIN_LOOK = 4,      -- s after a join before it is judged (the game takes up to half a second)
 	AFTER = 120,        -- s a driver (after her close) or a rider (after her window closed) stays in her names
 	VOICES_MIN = 2,     -- voices naming the next place for a rider's bridge
@@ -800,6 +802,35 @@ function Mod.pairKept(pair)
 	return t - at <= K.BRIDGE_MAX
 end
 
+-- (2.9.28) Whether a name of the walk has refused her this session: a place she gives up may not be hers again then.
+local REFUSED_PLACES = 12 -- (more than she can ever have in her list, seatsTaken)
+local function refusedAny()
+	local C = chan()
+	for i = 1, REFUSED_PLACES do
+		local n = C.Name and C.Name(i)
+		if not n then return false end
+		if C.refuses and C.refuses(n) or BaseMod.turnedAway(n) then return true end
+	end
+	return false
+end
+
+-- (2.9.28) Once a name refused her: another name of the walk that let her in (not place a), which she keeps as her second one, so
+-- that she can go back without asking the game. Second result: whether anybody was heard there in the last K.DEAF_SEEN s; then no
+-- look and no visit takes that seat.
+local function keptPlace(a)
+	if Mod.tester() or not refusedAny() then return nil, false end
+	local C, list, best, at = chan(), Mod.listed(), nil, nil
+	for l in pairs(S.inSince) do
+		local i = list[l] and not isOld(l) and Mod.placeOf(l)
+		if i and i ~= a and (not best or i < best) and not S.leaving[l] and not S.pending[l] and BaseMod.answered(l) and not setAside(i)
+			and (not C.usable or C.usable(l)) then best, at = i, S.msgAt[l] end
+	end
+	return best, best ~= nil and at ~= nil and now() - at <= K.DEAF_SEEN
+end
+local function keepsHeard()
+	return (select(2, keptPlace(Mod.placeOf(W.CHANNEL))))
+end
+
 -- A rider's places (B13 v4): the most named (a tie: the freshest voice's place); the next one too as the bridge (K.VOICES_MIN voices and
 -- K.BRIDGE_SHARE of all, K.BRIDGE_MAX s at most, once per pair of places in K.BRIDGE_FORGET s). No voice: her saved name, else the Helper's.
 local function riderPlaces()
@@ -807,6 +838,10 @@ local function riderPlaces()
 	local best = mostNamed(counts, fresh)
 	-- (2.9.20: she is in the first name, which may not let her in again: another one takes her away only with twice its voices)
 	if best and best > 1 and (counts[1] or 0) * 2 > counts[best] and Mod.inFirst() then best = 1 end
+	-- (2.9.28: the same for any name she is in, once a name refused her: with a driver on each, every message of theirs moved her)
+	local here = best and lower(W.CHANNEL)
+	local p = here and Mod.placeOf(here)
+	if p and p ~= best and (counts[p] or 0) * 2 > counts[best] and S.inSince[here] and BaseMod.answered(here) and refusedAny() then best = p end
 	if best then
 		local up = counts[best + 1] or 0
 		if up >= K.VOICES_MIN and up >= total * K.BRIDGE_SHARE then
@@ -849,7 +884,10 @@ end
 -- visit needs that seat.
 local homeDue
 local function otherSeat(a)
-	if a == 1 or S.look or S.visitAt or homeDue(now()) then return nil end
+	local kept, heard = keptPlace(a)
+	if heard then return kept end
+	if S.look or S.visitAt or homeDue(now()) then return nil end
+	if kept or a == 1 then return kept end
 	local inIt, n, l = Mod.inFirst()
 	if not inIt or S.pending[l] or setAside(1) or chan().usable and not chan().usable(n) then return nil end
 	if (S.otherDAt[l] or -1e9) < (S.inSince[l] or 0) and not Mod.named()[1] then return nil end
@@ -974,8 +1012,9 @@ local function seated(l)
 end
 
 -- How many of her two seats are taken: names listed (list, total: Mod.listed) or being joined. At most K.LOOSE_MAX names go
--- uncounted (seated), and none once the list holds as many as Net.Channels' limit: when name after name refuses her and none can
--- be left, the last free places stay the player's.
+-- uncounted (seated), K.LOOSE_MORE more while K.LOOSE_FREE places of the game's limit (Net.Channels' and two) stay free, and none
+-- once the list holds as many as Net.Channels' limit: when name after name refuses her and none can be left, the last free places
+-- stay the player's.
 local function seatsTaken(list, total)
 	local C, mine, loose = chan(), 0, 0
 	for l in pairs(list) do
@@ -984,7 +1023,9 @@ local function seatsTaken(list, total)
 		end
 	end
 	for l in pairs(S.pending) do if not list[l] then mine = mine + 1 end end
-	return mine + math.max(0, loose - (total < (C.limit and C.limit() or 18) and K.LOOSE_MAX or 0))
+	local limit = C.limit and C.limit() or 18
+	local may = total >= limit and 0 or K.LOOSE_MAX + (limit + 2 - total > K.LOOSE_FREE and K.LOOSE_MORE or 0)
+	return mine + math.max(0, loose - may)
 end
 
 -- Net.Base W.CheckChannel: no join of W.CHANNEL when Wuber is not in use, when there is no free slot for it, or (a rider)
@@ -1350,9 +1391,10 @@ function Mod.lookingAt(name)
 end
 
 -- Every walk name listed while Wuber is not in use is left (B1: after the K.AFTER s, and the leftovers of a crash or an
--- older version at the first screen). Returns how many were left.
+-- older version at the first screen). (2.9.28) After a /reload they stay K.AFTER s, as after a close: a name given up in the moment
+-- of a /reload was often not to be had again when the window opened. Nothing is joined or sent for it. Returns how many were left.
 function Mod.leftovers()
-	if not Mod.on() or Mod.inUse() then return 0 end
+	if not Mod.on() or Mod.inUse() or recent(S.reloadAt, now()) then return 0 end
 	local C, n = chan(), 0
 	for l in pairs((Mod.listed())) do
 		if C.isName and C.isName(l) and not S.pending[l] and not S.leaving[l]
@@ -1406,6 +1448,13 @@ function Mod.tick()
 	if C.refusedSecond then for l in pairs(list) do C.refusedSecond(l) end end
 	if not Mod.tester() then asideLapse(); silentName(); savedQuiet() end -- (B13 v4, before the plan reads the voices)
 	local plan = Mod.plan()
+	-- (2.9.28: she keeps the name before as her second one, keptPlace, and is in the new one: that is where she speaks now. Net.Channels
+	-- moves her only when the name before is gone from the list)
+	if plan[2] and plan[2].role == "next" and plan[2].name:lower() == live and Mod.role() == "rider" and indexOf(plan[1].name) and refusedAny() then
+		W.CHANNEL = plan[1].name
+		live = lower(W.CHANNEL)
+		W.CheckChannel(false)
+	end
 	local want = {}
 	for _, p in ipairs(plan) do want[p.name:lower()] = p end
 	-- (the names Net.Channels holds beside the one she speaks on: a doubted name, the control's candidate, the look down's
@@ -1676,7 +1725,7 @@ local function lookRound()
 	local t, here = now(), lower(W.CHANNEL)
 	if S.look or S.visitAt or (S.roundAt and t - S.roundAt < K.ROUND_REST) or Mod.tester() or Mod.role() ~= "rider" then return end
 	if not here or not (W.OnNetwork and W.OnNetwork()) or silenced() or S.leaving[here] or not planned(here) then return end
-	if not S.inSince[here] or t - S.inSince[here] < K.FEW_WAIT or not listsFew() then return end
+	if not S.inSince[here] or t - S.inSince[here] < K.FEW_WAIT or not listsFew() or keepsHeard() then return end
 	if W.RideActive and W.RideActive() or Mod.riderFree() < 2 then return end
 	local C, names = chan(), {}
 	for _, i in ipairs(ROUND) do
@@ -1726,7 +1775,7 @@ function homeDue(t)
 	-- (locked, or silent: the ladder's; one she set aside for another reason than a refusal, or that never answered, waits too)
 	local no, asked = C.refuses ~= nil and C.refuses(n), BaseMod.joinedAt(n) or -1e9
 	if t < S.homeAt or t - asked < K.HOME_AGAIN[1] * 2 / 3 or not no and (C.usable and not C.usable(n) or (S.skip[l] or -1e9) > t) or (S.deaf[l] or -1e9) > t then return nil end
-	if W.RideActive and W.RideActive() or Mod.riderFree() < 2 or silenced() then return nil end
+	if W.RideActive and W.RideActive() or Mod.riderFree() < 2 or silenced() or keepsHeard() then return nil end
 	return n
 end
 local function lookHome()
@@ -2247,7 +2296,7 @@ function Mod.oldVisit()
 		return false, false
 	end
 	-- (not in a fight: no channel can be left in one, neither her own for WuberNet nor WuberNet again)
-	if not may or S.look or homeDue(t) or t < S.visitRest or W.InCombat() or (C.off and C.off()) or (C.usable and C.usable(oldName()) ~= true) then return false, false end
+	if not may or keepsHeard() or S.look or homeDue(t) or t < S.visitRest or W.InCombat() or (C.off and C.off()) or (C.usable and C.usable(oldName()) ~= true) then return false, false end
 	local no, free = tonumber(worldState().oldNo), Mod.riderFree()
 	if free < 1 or no and clock() - no < ((C.CHK and C.CHK.REFUSED_KEEP) or 21600) then return false, false end
 	local since = indexOf(W.CHANNEL) and not BaseMod.turnedAway(here) and S.inSince[here]
@@ -2561,7 +2610,7 @@ function Mod.reset()
 	S.msgAt, S.inSince, S.aside, S.lockSeen, S.asideName = {}, {}, {}, {}, nil
 	S.noneIn, S.left, S.slowJoin = 0, {}, 0
 	S.deaf, S.wasDeaf, S.echoOf, S.deafName, S.noEcho, S.deafAskAt, S.deafSilent = {}, {}, {}, nil, nil, nil, nil
-	S.lastJoin, S.lastLive, S.liveSince, S.loadAt = -1e9, nil, -1e9, -1e9
+	S.lastJoin, S.lastLive, S.liveSince, S.loadAt, S.reloadAt = -1e9, nil, -1e9, -1e9, nil
 	S.sentAt, S.echoAt, S.lastChan, S.places, Mod.silentAt = nil, -1e9, nil, {}, nil
 	S.cold, S.coldSending, S.coldSeen, S.coldRider, S.coldAnswers, S.coldLater = nil, false, {}, {}, {}, {}
 	S.sideAt = {}
@@ -2580,6 +2629,7 @@ end
 
 W.On("PLAYER_ENTERING_WORLD", function(isInitialLogin, isReloadingUi)
 	S.loadAt = now()
+	if isReloadingUi then S.reloadAt = now() end
 	if isInitialLogin or isReloadingUi then
 		-- (B1: a walk name left joined by a crash or an older version is left at the first screen, before anything else)
 		W.After(1, function() W.Safe("channel leftovers", Mod.leftovers) end)
