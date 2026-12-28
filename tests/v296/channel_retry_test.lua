@@ -188,7 +188,7 @@ test("channel retry 296: room for one Wuber channel only: place 2 is asked again
 end)
 
 test("channel retry 296: twelve drivers fail at the same moment and try again: no storm, each inside the tests' limit, and they end on one name", function()
-	local w = world(3)
+	local w = world(tonumber(os.getenv("WUBER_LIST_SEED")) or 3)
 	local ds = {}
 	for i = 1, 12 do ds[i] = client(w, "Driver " .. string.char(64 + i) .. "x", true) end
 	w:advance(40)
@@ -204,8 +204,10 @@ test("channel retry 296: twelve drivers fail at the same moment and try again: n
 			if r and not from[i] then from[i] = w.time elseif from[i] and not r and not rest[i] then rest[i] = w.time - from[i] end
 		end
 	end
-	for _, d in ipairs(ds) do silent(w, d, 2, 40, false) end
-	w:advance(1500)
+	-- (each gets the names back at a moment of her own: were it one second for all, whoever is trying just then would speak in it, and
+	-- that is no sign of tries made together)
+	for _, d in ipairs(ds) do silent(w, d, 2, 40, false) w:advance(7) end
+	w:advance(1416)
 	local K, all, onTwo = chan(ds[1]).CHK, {}, 0
 	for i, d in ipairs(ds) do
 		local list = sends(w, d, t)
