@@ -714,6 +714,7 @@ function resummon(c, key, id, buyer, ride, was, kept)
 	local price = tonumber(was and was.price) or tonumber(c.wuberPrice) or kept
 	local r = { id = id, buyer = buyer, stage = live and 0 or STAGE_RANK.summoning, price = price, at = now(), label = ride.label }
 	NET.rides[key] = r
+	c.calledOff = nil
 	c.wuberRide, c.wuberBuyer, c.wuberLabel = id, buyer, ride.label
 	local ver = str(ride.riderVer) or str(ride.version)
 	c.wuberVer = ver and W.Clean(ver, 12) or nil
@@ -933,7 +934,7 @@ function DR.CancelAlert(key, text)
 	if e and call("IsOpen") and call("Mode") ~= "raid" then call("Alert", e.text, "info") end
 end
 
-local function onCancel(rideId, buyer)
+local function onCancel(rideId, buyer, late)
 	rideId, buyer = str(rideId), str(buyer)
 	if not rideId or not buyer then return end
 	local c, key = call("Find", buyer)
@@ -944,11 +945,16 @@ local function onCancel(rideId, buyer)
 	local rank = tonumber(call("Rank", c and c.state or "")) or 0
 	local summoning = tonumber(call("Rank", "summoning")) or 99
 	if type(c) == "table" and rank >= summoning then
+		if not late and (c.state == "summoning" or c.state == "waiting") then -- (2.9.31: no second summon, Drive.Queue)
+			c.calledOff = true
+			if W.InGroup() then call("SendState", c) end
+		end
 		W.Print(W.Lf("%s cancelled on Wuber, but the summon has begun.", W.ShowName(c.name, "rider", "as")))
 		return
 	end
 	NET.rides[key] = nil
 	if type(c) == "table" then
+		if c.state == "invited" and DR.lateYes then DR.lateYes[key] = now() end
 		call("Do", "DROP", c.name) -- first: the book frees a raincheck tied to this ride while it still has its id
 		c.wuberRide, c.wuberBuyer, c.wuberPrice = nil, nil, nil
 	end

@@ -600,7 +600,23 @@ function W.CancelRide()
 	if not W.RideActive() or (RANK[r.state] or 0) >= RANK.arrived then return false end
 	if r.baller and not r.paid then clearBaller(r) end
 	W.SendTo(r.addr, "C", r.id)
-	return finish(r, "cancelled")
+	local begun = (RANK[r.state] or 0) >= RANK.summoning
+	local ended = finish(r, "cancelled")
+	Mod.cancelled = { id = r.id, key = r.driverKey, addr = r.addr, at = now(), told = 1 }
+	Mod.leaveCancelled(r, begun)
+	return ended
+end
+
+-- (2.9.31) The driver goes on with a ride that was cancelled here (S or P for it): the C never reached them, so it is said again, a few
+-- times at most. One who has it already drops a second one.
+local OFF = { KEEP = 600, GAP = 5, TIMES = 4 }
+local function goesOn(key, id, stage)
+	local x, t = Mod.cancelled, now()
+	if not x or x.id ~= id or x.key ~= key or t - x.at > OFF.KEEP then return end
+	if x.leave then x.leave.begun = stage == "summoning" or stage == "portal" end
+	if stage == "failed" or x.told >= OFF.TIMES or t - (x.toldAt or x.at) < OFF.GAP then return end
+	x.told, x.toldAt = x.told + 1, t
+	W.SendTo(x.addr, "C", id)
 end
 
 -- Ends the rider's ride here after arriving (no trade came, the fare was paid another way
@@ -888,6 +904,11 @@ end
 function Mod.tookBox()
 	local r = W.ride
 	if W.RideActive() and r.summonUp then r.tookBox = true end
+	local x = Mod.leaving -- (2.9.31) cancelled, and taken all the same: they stay, to pay, and the driver hears of the yes
+	if x and x.cancelled and not x.stop then
+		x.stop = true
+		W.SendTo(x.r.addr, "Y", x.r.id)
+	end
 end
 
 -- Checks whether the rider stands at the ride's destination now.
@@ -1078,7 +1099,7 @@ local function heardStage(key, f)
 		r = reviveRide(key, id)
 		if r then r.acceptedAt = r.acceptedAt or now() end
 	end
-	if not r then return end
+	if not r then return goesOn(key, id, stage) end
 	r.heardAt = now()
 	if stage == "failed" then
 		-- the summon did not go through: back to waiting in the group. A summon box the game has put up stands.
@@ -1136,7 +1157,7 @@ local function heardQueue(key, f)
 	local position = W.Int(f[2])
 	if not id or not position or position < 1 then return end
 	local r = rideFrom(key, id) or reviveRide(key, id, "accepted")
-	if not r then return end
+	if not r then return goesOn(key, id) end
 	local place = clamp(position, 1, 40)
 	local same = r.position == place and r.etaAt
 	if r.position and r.position ~= place then -- (2.9.11: another place, so what a row said beside the old one is no word on this one)
@@ -1226,7 +1247,7 @@ function W.CheckRide()
 			if not r.paid then r.unpaid = true end -- as W.EndRide: no paid trip, no milestone, no rating
 			advance(r, "done")
 		else
-			W.SendTo(r.addr, "C", r.id) -- the driver's card goes too
+			W.SendTo(r.addr, "C", r.id, "t") -- the driver's card goes too (2.9.31: "t", out of time, nobody called it off; older ones read the id alone)
 			finish(r, limit[2])
 		end
 		return
@@ -1803,6 +1824,73 @@ function W.ThankDriver(r)
 	return true
 end
 
+-- (2.9.31) Out of the driver's group, looked at every LEAVE.EVERY seconds until the game says we are out (GROUP_LEFT) or LEAVE.PAID /
+-- LEAVE.CANCELLED seconds are over: in a loading screen the game has no names for the group, or lets the call go by. Never in combat, never
+-- with a new ride under way, never with somebody of the group we were in before.
+-- After a cancel only while no summon is about: with the box up the player answers it first (who takes it stays, to pay), and one
+-- that had begun gets LEAVE.RITUAL seconds to bring its box.
+local LEAVE = { EVERY = 3, PAID = 60, CANCELLED = 600, RITUAL = 60 }
+local function leaveNow(r)
+	local fn = type(C_PartyInfo) == "table" and C_PartyInfo.LeaveParty or nil
+	if type(fn) ~= "function" then fn = LeaveParty end
+	if not W.Try("leave", fn) then return false end
+	if not r.autoLeft then
+		r.autoLeft = true
+		if r == W.ride then fireRide(r) end
+	end
+	return true
+end
+local function boxTime()
+	local SI = rawget(_G, "C_SummonInfo")
+	local fn = type(SI) == "table" and SI.GetSummonConfirmTimeLeft or rawget(_G, "GetSummonConfirmTimeLeft")
+	local good, left = false, nil
+	if type(fn) == "function" then good, left = pcall(fn) end
+	return good and num(left) or 0
+end
+local function leaveLook(x)
+	if Mod.leaving ~= x or x.stop or now() > x.till or booking.active or W.RideActive() and W.ride ~= x.r then return end
+	W.After(LEAVE.EVERY, function() W.AfterCombat(function() leaveLook(x) end) end)
+	if x.cancelled then
+		if W.InInstance() then return end
+		if boxTime() > 0 and not x.answered then x.box = true return end
+		if x.box then x.box, x.begun = nil, nil return end -- (just gone: the driver's window sees the answer first)
+		if x.begun and now() - x.at < LEAVE.RITUAL then return end
+	end
+	if not W.InGroup() or not rideGroup(x.r) then return end
+	if type(x.r.origGroup) == "table" then
+		for k in pairs(W.GroupKeys()) do
+			if x.r.origGroup[k] then x.stop = true return end
+		end
+	end
+	if not leaveNow(x.r) then x.stop = true end
+end
+local function leaveSoon(x)
+	x.at = now()
+	x.till = x.at + LEAVE.EVERY + (x.cancelled and LEAVE.CANCELLED or LEAVE.PAID)
+	Mod.leaving = x
+	W.After(LEAVE.EVERY, function() W.AfterCombat(function() leaveLook(x) end) end)
+	return x
+end
+W.On("GROUP_LEFT", function(category)
+	if Mod.leaving and num(category) ~= 2 then Mod.leaving.stop = true end -- (2: a battleground's own group)
+end)
+W.On("GROUP_JOINED", function(category)
+	-- (the invite taken as the ride was cancelled counts; a group joined later is the player's own wish)
+	local x = Mod.leaving
+	if x and num(category) ~= 2 and now() - x.at > LEAVE.EVERY then x.stop = true end
+end)
+W.On("CONFIRM_SUMMON", function() if Mod.leaving then Mod.leaving.box, Mod.leaving.answered = true, nil end end)
+W.OnLogin(function() -- (the box's own Decline)
+	local SI = rawget(_G, "C_SummonInfo")
+	if type(hooksecurefunc) ~= "function" or type(SI) ~= "table" or type(SI.CancelSummon) ~= "function" then return end
+	pcall(hooksecurefunc, SI, "CancelSummon", function() if Mod.leaving then Mod.leaving.answered = true end end)
+end)
+function Mod.leaveCancelled(r, begun)
+	if not (W.db and W.db.autoLeave) or r.crewRide or r.wasGrouped or r.paid or (r.paidSoFar or 0) > 0 or r.tookBox or r.summonAccepted then return end
+	if not W.InGroup() and not r.inviter then return end
+	Mod.cancelled.leave = leaveSoon({ r = r, cancelled = true, begun = begun, box = boxTime() > 0 or nil })
+end
+
 -- Leaves the driver's group 3 s after a paid ride (W.db.autoLeave), never in combat (it
 -- waits), and only when nobody from the group we were in before the ride is with us.
 function W.AutoLeave(r)
@@ -1810,23 +1898,7 @@ function W.AutoLeave(r)
 	-- already in a group (even the driver's own) when booking: that group is the rider's to keep
 	if r.wasGrouped then return false end
 	r.leaveQueued = true
-	W.After(3, function()
-		W.AfterCombat(function()
-			if W.ride ~= r and W.RideActive() then return end -- a new ride already
-			if not W.InGroup() or not rideGroup(r) then return end
-			if type(r.origGroup) == "table" then
-				for k in pairs(W.GroupKeys()) do
-					if r.origGroup[k] then return end
-				end
-			end
-			local fn = type(C_PartyInfo) == "table" and C_PartyInfo.LeaveParty or nil
-			if type(fn) ~= "function" then fn = LeaveParty end
-			if W.Try("leave", fn) then
-				r.autoLeft = true
-				if r == W.ride then fireRide(r) end
-			end
-		end)
-	end)
+	if W.InGroup() then leaveSoon({ r = r }) end
 	return true
 end
 

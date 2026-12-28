@@ -1465,6 +1465,7 @@ local SNAP = { "key", "name", "state", "source", "order", "paid", "price", "trie
 	"forPlace",
 	-- (accept lower price) the price agreed in public chat and its place; old saved data has neither (the normal price)
 	"agreed", "agreedFor",
+	"calledOff", "saidNo", -- (2.9.31) cancelled as the summon was on its way; the summon box declined
 	-- (2.9.1) WUBER HOUR ride lock across /reload
 	"wuberHour", "agreedPrice", "baller", "ballerTip",
 	-- (2.9.6) a crew window says this ride is settled and the driver decides; old saved data has none

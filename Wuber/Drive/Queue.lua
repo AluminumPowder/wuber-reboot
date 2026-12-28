@@ -222,6 +222,17 @@ if type(hooksecurefunc) == "function" and type(Party) == "table" and type(Party.
 		if k then DR.slipped[k] = GetTime() end
 	end)
 end
+-- (2.9.31) [key] = when a rider cancelled with my invite still open at theirs. The box stays on their screen for a minute: a yes to it
+-- in that time is no ride (DR.SyncRoster), unless they ask again or the driver invites them once more.
+DR.lateYes = DR.lateYes or {}
+DR.LATE_YES = 60
+if type(hooksecurefunc) == "function" and type(Party) == "table" and type(Party.InviteUnit) == "function" then
+	hooksecurefunc(Party, "InviteUnit", function(who)
+		who = W.Str(who)
+		local k = who and W.Key(W.CleanName(who))
+		if k then DR.lateYes[k] = nil end
+	end)
+end
 local function leftEarly(k)
 	local e = k and DR.leftEarly and DR.leftEarly[k]
 	if not e then return false end
@@ -454,7 +465,7 @@ end
 local RIDE_KEYS = "caster cashier castAt endAt arrivedAt paidAt joinedAt invitedAt greeted greetBy thanked reminded short shortTold walked priority gone busy "
 	.. "busyTold busyLife listed busyWuber busyWuberAt turned turnedAt turnedKey farSeen hereSince wantsPrice kicks kickedAt boxed tradeTries tradeAt tradeMiss offer offerTold cameWith helperOf awayAt summonAccepted summonFailed rideId prepaid payeeBlind askWhere whereTold "
 	.. "elsewhere elsewhereTold dest forPlace askFor askedFor placeOffAt station priceTold doneAt helps called calledAt auto autoMsg portalAsk relayFrom "
-	.. "scrollHop hopFee scrollCastSeen scrollCastAt scrollKickPending scrollHopped hopFeeDue arrivedWithoutSummon arrivedWarn arrivedWarnSent gifted crewRide guildHouse guildLine guildCounted wuberHour agreedPrice baller ballerTip crewSays | groupBack wuberRide wuberBuyer wuberPrice wuberLabel wuberVer voucher cover fullFare"
+	.. "scrollHop hopFee scrollCastSeen scrollCastAt scrollKickPending scrollHopped hopFeeDue arrivedWithoutSummon arrivedWarn arrivedWarnSent gifted crewRide guildHouse guildLine guildCounted wuberHour agreedPrice baller ballerTip crewSays calledOff saidNo openHere | groupBack wuberRide wuberBuyer wuberPrice wuberLabel wuberVer voucher cover fullFare"
 local function resetRide(c)
 	-- (accept lower price) a deal is for one ride: a finished ride, or one never taken up in time, takes no deal along
 	if c.agreed and (c.state == "paid" or c.state == "done" or GetTime() - (tonumber(c.agreedAt) or 0) > DR.DEAL_KEEP) then dropDeal(c) end
@@ -580,11 +591,18 @@ function DR.Request(name, source, msg)
 	-- (2.7.0) crew and the alert character ask through Wuber (or a crew window), or are added by hand
 	local crew = DR.CrewRideKey(k)
 	if DR.NeverRider(k) and not (crew and (source == "wuber" or source == "manual" or source == "relay")) then return nil end
+	DR.lateYes[k] = nil
 	DR.ignored[k] = nil; if (source == "manual" or source == "wuber" or (source == "whisper" and DR.WuberLine(msg))) and DR.LiftOopsHold then DR.LiftOopsHold(name) end
 	local c = DR.customers[k]
 	if c and c.crewRide and c.state == "arrived" and not c.walked then DR.Remove(c, "rebook") c = nil end -- landed: over
 	if c then
-		if c.state ~= "lead" and c.state ~= "done" then return c end -- already being served
+		if c.state ~= "lead" and c.state ~= "done" then
+			if c.calledOff then -- (2.9.31: they want it after all)
+				c.calledOff = nil
+				if W.InGroup() then DR.SendState(c) end
+			end
+			return c -- already being served
+		end
 	end
 	if source == "manual" then DR.missed[k] = nil end -- (2.9.6) the driver's own invite
 	if (source == "wuber" or source == "whisper") and slip(k) then DR.leftEarly[k], DR.slipped[k] = nil, GetTime() end
@@ -1348,7 +1366,7 @@ local function left(c)
 		if c.state == "arrived" and (c.tries or 0) > 0 and not c.walked and not c.gifted and not selfLeft and DR.DecidesNonPayer(c) then
 			-- with crew windows about, a PAID may still be on its way: decided in a moment; a solo driver waits 2 s for the trade timers
 			DR.owing[c.key] = { c = c, at = now, grace = crewHere() and DR.OWING_GRACE or 2 }
-		elseif (c.state == "summoning" or c.state == "waiting") and (c.tries or 0) > 0 and not c.walked and not selfLeft and DR.DecidesNonPayer(c) and DR.Due(c) > 0 then
+		elseif (c.state == "summoning" or c.state == "waiting") and (c.tries or 0) > 0 and not c.walked and not c.saidNo and not selfLeft and DR.DecidesNonPayer(c) and DR.Due(c) > 0 then
 			if c.summonAccepted then
 				DR.SetState(c, "arrived")
 				DR.owing[c.key] = { c = c, at = now, grace = crewHere() and DR.OWING_GRACE or 2 }
@@ -1612,6 +1630,9 @@ function DR.SyncRoster()
 			elseif DR.moved[m.key] and DR.moved[m.key].invited and now - (DR.moved[m.key].at or now) < DR.MOVED_TTL then
 				-- the invite for a place we left, accepted late: not a rider (owed the sorry whisper)
 				DR.ignored[m.key] = true
+			elseif DR.lateYes[m.key] and now - DR.lateYes[m.key] <= DR.LATE_YES then
+				DR.ignored[m.key] = true
+				if DR.IsLeader() then DR.Send("DROP", m.name) end -- (the crew windows list whoever joins)
 			elseif isOpen and not DR.ignored[m.key] and DR.Role() == "driver" and DR.Online(m.unit) ~= false then
 				fresh[#fresh + 1] = m
 			end
@@ -1951,11 +1972,13 @@ local function applyState(c, key, mine, a, b, c3, d, e, f, price, ride, from)
 	if flags:find("r", 1, true) then c.reminded = true end
 	if gold and flags:find("G", 1, true) then c.gifted = true end -- (#792) a crew window stamped this ride as a gift
 	if crew then crewRide(c) end
+	-- (2.9.31) the rider cancelled as their summon was on its way: the captain's window heard it, and hears when they ask again
+	if gold and flags:find("x", 1, true) then c.calledOff = true elseif key and from == DR.CaptainKey() then c.calledOff = nil end
 	-- 2.3.0: flag n = a 2.3.0 app rider (the window that took the request knows from R field 6)
 	if flags:find("n", 1, true) and not c.wuberVer then c.wuberVer = "2.3.0" end
 	if flags:find("s", 1, true) then
 		if (c.tries or 0) == 0 then c.tries = 1 end
-		c.walked = nil
+		c.walked = c.saidNo and c.state == "arrived" or nil
 	end
 	DR.Changed()
 end
@@ -2232,7 +2255,7 @@ function DR.Apply(kind, from, a, b, c3, d, e, f, g, h, i, j, k)
 		if not mine and DR.CastOther then DR.CastOther(from, c) end
 		-- b: the summoner without Wuber whose cast a crew window saw
 		c.caster, c.castAt, c.endSeen, c.endAt, c.summonAccepted = namedCaster(b) or from, now, nil, nil, nil
-		c.summonFailed = nil
+		c.summonFailed, c.saidNo = nil, nil
 		c.tries = (c.tries or 0) + 1
 		c.priority, c.helps, c.awayAt, c.called, c.calledAt = nil, nil, nil, nil, nil
 		if RANK[c.state] < RANK.arrived then DR.SetState(c, "summoning") end
@@ -2505,6 +2528,32 @@ local function askTurn(now)
 	if (c.paid or 0) > 0 then DR.SendState(c) end
 end
 
+-- (2.9.31) Cancelled while their summon was on its way (c.calledOff), and it brought nobody: off the list, and no second summon. As soon
+-- as the game says they declined it, or it failed and the game shows no box; else once a box would have run out. While one can still
+-- be taken the row stays with its fare.
+DR.OFF_SURE = 3
+local function calledOff(c, now)
+	if not c.calledOff or c.state == "summoning" then return false end
+	if c.saidNo then return true end
+	local age, noBox = now - (c.at or now), DR.NoSummonBox ~= nil and DR.NoSummonBox(c)
+	if c.state == "waiting" then return noBox and now - (c.endAt or c.at or now) > DR.WAIT_TTL - 2 end -- (before a crew window has them to summon again)
+	return c.state == "joined" and (age > DR.WAIT_TTL or age > DR.OFF_SURE and noBox)
+end
+
+-- Cancelled, here, and the game says their summon box is still open: they did not come by that summon. A yes to it still lands (and owes);
+-- when the box goes without one, that was a no.
+local function cameWithBox(c)
+	if not c.calledOff or c.summonAccepted or not DR.SummonPending then return false end
+	if DR.SummonPending(c) then
+		c.openHere = true
+	elseif c.openHere and DR.NoSummonBox(c) then
+		c.saidNo = true
+	else
+		return false
+	end
+	return true
+end
+
 function DR.QueueTick(now)
 	local opts = o()
 	askTurn(now)
@@ -2568,7 +2617,12 @@ function DR.QueueTick(now)
 			else
 				c.offlineAt = nil
 			end
+			if not dropped and calledOff(c, now) then
+				DR.Do("DROP", c.name)
+				dropped = true
+			end
 			local hereNow = not dropped and unit and (DR.ArrivedAt and DR.ArrivedAt(c, unit) or (not DR.ArrivedAt and DR.Here(unit)))
+			if hereNow and cameWithBox(c) then hereNow, dropped = nil, true end
 			if not dropped and unit and not hereNow then c.farSeen, c.hereSince = true, nil end
 			if not dropped and hereNow and DR.ArrivedAnotherWay(c, now) then
 				-- (d4 g) came by foot or another summon: held for DR.WALK_HOLD, then the row goes as a hand removal does
@@ -2577,7 +2631,7 @@ function DR.QueueTick(now)
 				if now - c.hereSince >= DR.WALK_HOLD then DR.Do("DROP", c.name) end
 			elseif not dropped and hereNow then
 				c.hereSince = nil
-				if (c.tries or 0) == 0 then c.walked = true end
+				if (c.tries or 0) == 0 or c.saidNo then c.walked = true end -- (2.9.31: who declined the summon came another way)
 				c.arrivedAt = now
 				DR.SetState(c, "arrived")
 				if c.prepaid and c.state == "arrived" then

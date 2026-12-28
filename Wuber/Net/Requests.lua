@@ -434,14 +434,14 @@ function W.SendQueue(id, position, eta, buyer)
 	return sent
 end
 
--- C: rideId (only from that ride's buyer)
+-- C: rideId, (2.9.31) "t" when it only ran out of time (only from that ride's buyer)
 local function heardCancel(key, f)
 	local id = rideId(f[1])
 	local r = id and findIncoming(id, key)
 	if not r then return end
 	removeIncoming(r)
 	W.Fire("REQUESTS", W.incoming)
-	if impl() then providerCall("onCancel", id, r.buyer) end
+	if impl() then providerCall("onCancel", id, r.buyer, f[2] == "t" or nil) end
 end
 
 -- T: rideId, stars (only from that ride's buyer, once)
