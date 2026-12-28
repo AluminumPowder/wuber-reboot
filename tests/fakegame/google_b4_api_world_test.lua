@@ -12,7 +12,7 @@ local VALID_EVIDENCE = {
 
 test("b4 api world: ledger schema, honest evidence, and fake-game conformance", function()
 	local rows = assert(dofile(LEDGER_PATH))
-	ok(type(rows) == "table" and #rows == 113, "ledger has 113 rows")
+	ok(type(rows) == "table" and #rows == 114, "ledger has 114 rows")
 
 	local seen = {}
 	for i, row in ipairs(rows) do
@@ -170,6 +170,8 @@ test("b4 api world: ledger schema, honest evidence, and fake-game conformance", 
 	c.player.restrictions = nil
 
 	eq(type(e.C_SummonInfo.ConfirmSummon), "function", "C_SummonInfo.ConfirmSummon exists")
+	eq(type(e.C_SummonInfo.CancelSummon), "function", "C_SummonInfo.CancelSummon exists")
+	eq(e.C_SummonInfo.CancelSummon(), nil, "C_SummonInfo.CancelSummon returns nil")
 	eq(type(e.C_SummonInfo.GetSummonConfirmSummoner), "function", "C_SummonInfo.GetSummonConfirmSummoner exists")
 	eq(e.C_SummonInfo.GetSummonConfirmSummoner(), nil, "C_SummonInfo.GetSummonConfirmSummoner returns nil when no summon")
 

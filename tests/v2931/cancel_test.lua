@@ -459,6 +459,34 @@ test("cancel 2931: asked again after a declined summon: a whole new ride", funct
 	T.clean(w)
 end)
 
+test("cancel 2931: asked again: the crew's other windows learn the new ride id and may summon them", function()
+	-- before the cast, 1 s after the cancel (they are still in the group); and with the summon box up
+	for _, up in ipairs({ false, true }) do
+		local w, d, r, d2 = (up and boxUp or joined)({ crew = true })
+		local function id(c) local x = P.row(c, P.RIDER) return x and c.W.Drive.RideIdOf(x) end
+		local first = id(d)
+		ok(first, "control: a ride id")
+		eq(id(d2), first, "control: the other window has it")
+		cancel(r)
+		w:advance(1)
+		if up then
+			eq(P.row(d2, P.RIDER).calledOff, true, "control: the other window knows of the cancel")
+			decline(r)
+		end
+		P.request(w, r, P.DRIVER)
+		w:advance(8)
+		ok(id(d) and id(d) ~= first, "a new ride")
+		eq(id(d2), id(d), "and the other window has its id")
+		eq(id(d), r.W.ride.id, "the rider's own")
+		for _, c in ipairs({ d, d2 }) do
+			eq(P.row(c, P.RIDER).calledOff, nil, c.player.name .. ": not called off")
+			eq(P.rowState(c, P.RIDER), "joined", c.player.name .. ": to be summoned")
+		end
+		eq(grouped(r), true, "still in the group")
+		T.clean(w)
+	end
+end)
+
 ---------------------------------------------------------------------------
 -- Declined without a cancel
 ---------------------------------------------------------------------------

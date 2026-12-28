@@ -1125,4 +1125,14 @@ return {
 		build = nil,
 		offline = "type(IsIndoors) == 'function' (in the client's own list of functions); without it Wuber goes by the subzone alone",
 	},
+	{
+		name = "C_SummonInfo.CancelSummon",
+		calls = 2,
+		first = "Wuber/Net/Rides.lua:1885",
+		fake = "never called by Wuber, only watched (hooksecurefunc): C_SummonInfo.CancelSummon() takes the pending summon and its box away, the group is told \"declined\", returning nil",
+		evidence = "docs",
+		source = "Blizzard_APIDocumentationGenerated/SummonInfoDocumentation.lua:11 (no arguments, no return); Blizzard_StaticPopup_Game/GameDialogDefs.lua:2466 (the CONFIRM_SUMMON box's Cancel calls it) (client 1.60.1.71037)",
+		build = nil,
+		offline = "tests/v2931/cancel_test.lua: a summon declined after a cancel, and the rider leaves the group; without it Wuber goes by the time left on the summon",
+	},
 }
