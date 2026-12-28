@@ -206,6 +206,22 @@ DR.LEFT_EARLY_KEEP = 1800
 -- (2.7.0) [key] = when a ride of theirs was last finished (landed, paid or done), memory only: no hold after that
 -- (rows older than DR.LEFT_EARLY_KEEP go when the next one is written, DR.SetState)
 DR.finished = DR.finished or {}
+-- (2.9.30) Who left the group or declined the invite once and asks again, in the app or by whisper, is a rider again: it may have been a slip.
+-- A second time within DR.LEFT_EARLY_KEEP waits as before, and so does a line in a public chat. [key] = when that was, memory only.
+DR.slipped = DR.slipped or {}
+local function slip(k)
+	local e, at = DR.leftEarly[k], DR.slipped[k]
+	return e ~= nil and (e.why == "left" or e.why == "declined") and not (at and GetTime() - at <= DR.LEFT_EARLY_KEEP)
+end
+-- (whom the driver threw out by hand did not slip: the game's own function, however it was reached)
+local Party = rawget(_G, "C_PartyInfo")
+if type(hooksecurefunc) == "function" and type(Party) == "table" and type(Party.UninviteUnit) == "function" then
+	hooksecurefunc(Party, "UninviteUnit", function(who)
+		who = W.Str(who)
+		local k = who and W.Key(W.CleanName(who))
+		if k then DR.slipped[k] = GetTime() end
+	end)
+end
 local function leftEarly(k)
 	local e = k and DR.leftEarly and DR.leftEarly[k]
 	if not e then return false end
@@ -571,6 +587,7 @@ function DR.Request(name, source, msg)
 		if c.state ~= "lead" and c.state ~= "done" then return c end -- already being served
 	end
 	if source == "manual" then DR.missed[k] = nil end -- (2.9.6) the driver's own invite
+	if (source == "wuber" or source == "whisper") and slip(k) then DR.leftEarly[k], DR.slipped[k] = nil, GetTime() end
 	-- "Don't serve again until" (Drive.Book), left early within 30m or two invites unanswered: listed as a lead so the driver decides by hand
 	if source ~= "manual" and ((DR.ServeHold and DR.ServeHold(k)) or (not crew and (leftEarly(k) or DR.InviteHeld(k)))) then
 		if c then
@@ -2021,7 +2038,7 @@ function DR.Apply(kind, from, a, b, c3, d, e, f, g, h, i, j, k)
 			local spam = DR.TemplateSpam or W.SentenceSpam
 			local okS, why = pcall(spam, t)
 			if okS and not why then
-				if t == (DR.TEMPLATES or {})[a] then DR.db.templates[a] = nil else DR.db.templates[a] = t end
+				DR.TakeTemplate(a, t, from, c3) -- (2.9.30) the player's own words stay (Drive.Chat)
 			end
 		end
 		return

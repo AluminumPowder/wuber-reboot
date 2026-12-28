@@ -555,6 +555,39 @@ local SPAM_WHY = W.LWords(function() return {
 	link = W.L["it has a web address in it"],
 } end)
 
+-- (2.9.30) Whose words a message holds. templateAt[kind]: when this player last wrote it in this window (server seconds; also when they
+-- went back to Wuber's words). templateHeard[kind]: the words came from a crew window. TakeTemplate (a crew window's TPL): the
+-- player's own words stay, whatever a crew mate's window says when somebody reloads; only a window marked as their own replaces
+-- them, and only with words written later. A text saved before 2.9.30 has neither mark: it counts as the player's own until the same
+-- words are heard from the crew. Returns true when the words are taken.
+function DR.TemplateTime(kind)
+	local at = DR.db and type(DR.db.templateAt) == "table" and tonumber(DR.db.templateAt[kind]) or 0
+	return at == at and at or 0
+end
+local function wrote(kind)
+	local d = DR.db
+	if type(d) ~= "table" then return 0 end
+	if type(d.templateAt) ~= "table" then d.templateAt = {} end
+	if type(d.templateHeard) == "table" then d.templateHeard[kind] = nil end
+	local ok, at = pcall(GetServerTime)
+	at = ok and tonumber(at) or 0
+	d.templateAt[kind] = at
+	return at
+end
+function DR.TakeTemplate(kind, text, from, at)
+	local d = DR.db
+	if type(d.templateHeard) ~= "table" then d.templateHeard = {} end
+	if type(d.templateAt) ~= "table" then d.templateAt = {} end
+	local mine, my, heard = d.templates[kind], DR.TemplateTime(kind), d.templateHeard[kind] == true
+	at = type(at) == "string" and at:match("^%d+$") and #at <= 11 and tonumber(at) or 0 -- (ten digits: more than W.Int takes)
+	if mine == text and my == 0 then d.templateHeard[kind] = true return true end
+	local own = not heard and (mine ~= nil or my > 0)
+	if own and not (call("BookOwn", from) == true and at > my) then return false end
+	if text == DR.TEMPLATES[kind] then d.templates[kind] = nil else d.templates[kind] = text end
+	d.templateHeard[kind], d.templateAt[kind] = true, at > 0 and at or nil
+	return true
+end
+
 -- Changes one message; nil or "" puts the default back. Shared with the crew (TPL).
 -- Returns true, or false and why in plain words.
 function DR.SetTemplate(kind, text)
@@ -563,7 +596,7 @@ function DR.SetTemplate(kind, text)
 	text = plain(text)
 	if text == nil or (type(text) == "string" and text:gsub("%s", "") == "") then
 		list[kind] = nil
-		call("Send", "TPL", kind, DR.TEMPLATES[kind])
+		call("Send", "TPL", kind, DR.TEMPLATES[kind], wrote(kind))
 		changed()
 		return true
 	end
@@ -596,7 +629,7 @@ function DR.SetTemplate(kind, text)
 		clean = DR.TEMPLATES[kind]
 	end
 	if isDefault then list[kind] = nil else list[kind] = clean end
-	call("Send", "TPL", kind, clean)
+	call("Send", "TPL", kind, clean, wrote(kind))
 	changed()
 	return true
 end
