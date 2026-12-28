@@ -98,6 +98,7 @@ function DR.IsPaused() return DR.char().paused == true end
 ---------------------------------------------------------------------------
 
 local AUTO_LINES = W.LWords(function() return { away = W.L["Paused: away"], instance = W.L["Paused: in an instance"], flight = W.L["Paused: on a flight"],
+	dead = W.L["Paused: you are dead"],
 	crew = W.L["Paused: crew not complete"], shards = W.L["Paused: not enough Soul Shards"] } end)
 
 ---------------------------------------------------------------------------
@@ -337,7 +338,20 @@ function DR.CrewShort()
 end
 local autoSeen = nil
 
--- "crew" (the crew is not complete: always, whatever the setting), "shards" (DR.ShardsShort: always too), "flight", "instance", "away" or nil (not paused,
+-- (2.9.29) The crew goes on without a dead driver: three more of it are alive here, and one of them is next in the order of the casts
+-- (every window passes the turn of a dead Warlock on, DR.CanCast).
+local function crewAlive()
+	local alive, n = {}, 0
+	for _, m in ipairs(DR.Crew()) do
+		local unit = not m.me and m.here and DR.units[m.key]
+		if unit and DR.Online(unit) and not DR.Dead(unit) then alive[m.key], n = true, n + 1 end
+	end
+	if n < DR.CREW_NEED then return false end
+	for _, k in ipairs(DR.CastOrder()) do if alive[k] then return true end end
+	return false
+end
+
+-- "crew" (the crew is not complete: always, whatever the setting), "shards" (DR.ShardsShort: always too), "flight", "dead", "instance", "away" or nil (not paused,
 -- or "Pause driving when I am away, in an instance or on a flight" is off). (2.8.2) A battleground is "instance" whatever
 -- the setting: Wuber never invites or whispers anyone for the driver there ("Alerts in battlegrounds" tooltip).
 function DR.AutoPauseReason()
@@ -350,6 +364,7 @@ function DR.AutoPauseReason()
 		local ok, v = pcall(UnitOnTaxi, "player")
 		if ok and W.Plain(v) == true then return "flight" end
 	end
+	if DR.Dead("player") and not crewAlive() then return "dead" end -- (2.9.29) nobody can be summoned before the driver is back in their body
 	if W.InInstance and W.InInstance() then return "instance" end
 	if type(UnitIsAFK) == "function" then
 		local ok, v = pcall(UnitIsAFK, "player")
@@ -1655,6 +1670,7 @@ function DR.AdvertDue()
 	if every <= 0 or not DR.Selling() or DR.IsPaused() or not DR.IsLeader() or DR.Role() ~= "driver" then return false end
 	if DR.CrewStops() then return false end -- (2.4.8) the crew is not complete: not listed anywhere
 	if DR.ShardsShort() then return false end -- (2.9.26) nobody could be summoned
+	if DR.AutoPauseReason() == "dead" then return false end -- (2.9.29) nor now
 	if W.AdvertWait and W.AdvertWait() > 0 then return false end
 	local now = GetTime()
 	for _, t in ipairs(DR.AdTargets()) do

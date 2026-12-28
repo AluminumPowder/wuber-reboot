@@ -10,7 +10,7 @@ local T = ...
 local test, eq, ok, H = T.test, T.eq, T.ok, T.H
 local Swarm = dofile(T.dir .. "/lib/swarm.lua")(H)
 local ME, O1, O2, RIDER = T.ANITA, T.BEA, T.CAL, T.TESTCHAR
-local LONGER = 0.1 -- a rest is longer by up to this part of its length (each driver her own draw)
+local LONGER = 0.5 -- a rest is longer by up to this part of its length (each driver her own draw)
 local BACK = 90 -- s after her messages come back on a name with others in which she speaks there, at a try (the tests take 10 s a name)
 
 local function chan(c) return c.W.Mod("Net.Channels") end
@@ -108,8 +108,7 @@ test("channel retry 296: her messages come back after 400 s everywhere but on pl
 		silent(w, d, 1, 40)
 		-- (the trouble shows at her next message; the 400 s count from her first sign)
 		ok(until_(w, 600, function() return chan(d).status().doubts >= 1 end), "the silence is noticed")
-		w:advance(400)
-		eq(chan(d).resting(), true, "seed " .. seed .. ": in her first rest")
+		ok(until_(w, 400, function() return chan(d).resting() end), "seed " .. seed .. ": in her first rest")
 		silent(w, d, 2, 40, false)
 		ok(until_(w, 300, function() return not chan(d).resting() end), "the rest ends")
 		local strayed
@@ -126,13 +125,13 @@ test("channel retry 296: her messages come back after 400 s everywhere but on pl
 	end
 end)
 
-test("channel retry 296: every name bad for her: each try asks place 2, where others are heard, then three new names; inside the tests' limit, nothing dead, the rests as before", function()
+test("channel retry 296: every name bad for her: each try asks place 2, where others are heard, then three new names; inside the tests' limit, nothing dead, the rests of two to three minutes", function()
 	local w, d = cast(2, 2)
 	local t = w.time
 	silent(w, d, 1, 40)
 	local r = rests(w, d, 3000, 3)
 	eq(#r, 3, "three rests")
-	for i, long in ipairs({ 300, 600, 1200 }) do
+	for i, long in ipairs({ 120, 120, 120 }) do
 		local is = r[i].to - r[i].from
 		ok(is >= long - 1 and is <= long * (1 + LONGER) + 1, "rest " .. i .. " lasts " .. long .. " s (" .. (r[i].to - r[i].from) .. ")")
 	end
@@ -283,7 +282,7 @@ test("channel retry 296: the sheet shows the time left of every rest, the longer
 	silent(w, d, 1, 40)
 	T.goOnline(d)
 	local function shown() return tonumber((d.W.Driver.ReachState().todo or ""):match("(%d+)")) end
-	for i, long in ipairs({ 300, 600 }) do
+	for i, long in ipairs({ 120, 120 }) do
 		ok(until_(w, 900, function() return chan(d).resting() end), "rest " .. i)
 		eq(d.W.Driver.ReachState().key, "rest", "rest " .. i .. " is shown")
 		local first = shown()

@@ -1161,6 +1161,12 @@ function W.CheckRide()
 	-- when nothing was heard from that driver for NETK.QUEUE_SILENCE
 	local since = r.changed or r.at or t
 	if r.state == "accepted" and r.position then limit, since = { NETK.QUEUE_SILENCE, "failed" }, CX.driverHeard(r) end
+	-- (2.9.29) in the group: a clicker who is late is no driver who has gone. It counts from when the driver was last heard, or last seen
+	-- online in the group (one who has closed sends no row)
+	if r.state == "ingroup" then
+		if W.InGroupWith(r.driverKey) and Mod.driverOnline(r) then r.withAt = t end
+		since = math.max(CX.driverHeard(r), r.withAt or 0)
+	end
 	if limit and not held and t - since >= limit[1] - 0.01 then
 		if limit[2] == "done" then
 			r.doneByTimeout = true
@@ -1678,6 +1684,7 @@ function Mod.lookRow(r, t)
 		r.saidWell = true
 	end
 end
+Mod.driverOnline = driverOnline
 
 local function inRaidNow()
 	return type(IsInRaid) == "function" and W.Plain(IsInRaid()) == true
