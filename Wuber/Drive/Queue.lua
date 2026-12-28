@@ -2038,7 +2038,7 @@ function DR.Apply(kind, from, a, b, c3, d, e, f, g, h, i, j, k)
 			local spam = DR.TemplateSpam or W.SentenceSpam
 			local okS, why = pcall(spam, t)
 			if okS and not why then
-				if t == (DR.TEMPLATES or {})[a] then DR.db.templates[a] = nil else DR.db.templates[a] = t end
+				DR.TakeTemplate(a, t, from, c3) -- (2.9.30) the player's own words stay (Drive.Chat)
 			end
 		end
 		return

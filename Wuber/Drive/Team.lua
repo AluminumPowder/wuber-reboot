@@ -582,7 +582,7 @@ function DR.SyncNow()
 	local order = DR.TEMPLATE_ORDER or { "advert", "greet", "price", "offer", "pay", "thanks", "tip", "short", "busy", "refuse" }
 	for _, kind in ipairs(order) do
 		local text = d and d.templates[kind]
-		if type(text) == "string" and text ~= "" then sendBulk("TPL", kind, text) end
+		if type(text) == "string" and text ~= "" then sendBulk("TPL", kind, text, DR.TemplateTime(kind)) end
 	end
 	DR.SyncStates()
 	if DR.RaincheckSync then DR.RaincheckSync() end
