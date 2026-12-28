@@ -5132,6 +5132,7 @@ L["%s is on your blocked list. Yes takes them off it."] = "%s님은 차단 목�
 L["No answer? Press %s."] = "응답이 없나요? “%s” 버튼을 누르세요."
 L["This account can't send addon messages. You can still see drivers and book: your request goes as a whisper."] = "이 계정은 애드온 메시지를 보낼 수 없습니다. 그래도 기사를 보고 예약할 수 있으며, 요청은 귓속말로 전달됩니다."
 
+L["The game won't let you into Wuber's channels. Log out to the character screen and back in."] = "게임이 Wuber 채널 입장을 막고 있습니다. 캐릭터 선택 화면으로 나갔다가 다시 접속하세요."
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["A newer Wuber is out. Click to open Help at \"Where to get Wuber\", which shows the address and how to turn this note off (/wuber updates off)."] = "새 Wuber가 나왔습니다. 클릭하면 도움말의 \"Wuber를 받을 수 있는 곳\"이 열리며, 주소와 이 알림을 끄는 방법(/wuber updates off)을 볼 수 있습니다."
 -- L["Wuber Helper is installed, but has no driver list for this character yet."] = "Wuber Helper가 설치되어 있지만 이 캐릭터의 기사 목록이 아직 없습니다."

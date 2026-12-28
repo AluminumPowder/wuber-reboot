@@ -330,3 +330,57 @@ test("channel stuck 2928: marks and messages that come back in the first five se
 	eq(works(v), true, "and in it")
 	T.clean(v.w)
 end)
+
+-- Every name the player may try refuses them. Only a full log out empties the game's list, so the window and one line in chat say so.
+local REFUSED = "The game won't let you into Wuber's channels. Log out to the character screen and back in."
+local function said(c)
+	local n = 0
+	for _, l in ipairs(c.chatLines) do if tostring(l):find(REFUSED, 1, true) then n = n + 1 end end
+	return n
+end
+local function shown(c)
+	for _, s in ipairs(c:visibleTexts()) do if s:find(REFUSED, 1, true) then return true end end
+	return false
+end
+for _, who in ipairs({ "driver", "rider" }) do
+	test("channel stuck 2928: a " .. who .. " refused by every name is told to log out, in the window and once in chat", function()
+		local v = stuck(who, 12)
+		if who == "driver" then T.goOnline(v.c) else v.c.W.UI.Toggle(true) end
+		v.w:advance(240)
+		eq(works(v), false, "the scene: in no name")
+		eq(said(v.c), 1, "one line in chat")
+		if who == "driver" then
+			local s = v.c.W.Driver.ReachState(v.w.time, v.c.W.Driver.ReachFacts())
+			eq(s.todo, REFUSED, "Can riders see you?")
+		else ok(shown(v.c), "the line in the window") end
+		v.w:advance(300)
+		eq(said(v.c), 1, "still one")
+		T.clean(v.w)
+	end)
+	test("channel stuck 2928: a " .. who .. " with a name that works is told nothing", function()
+		local v = stuck(who, 5)
+		if who == "driver" then T.goOnline(v.c) else v.c.W.UI.Toggle(true) end
+		v.w:advance(240)
+		eq(works(v), true, "the scene: on a name that works")
+		eq(said(v.c), 0, "nothing in chat")
+		eq(shown(v.c), false, "nothing in the window")
+		T.clean(v.w)
+	end)
+end
+
+test("channel stuck 2928: the advice helps: logged out and in again, a driver gets into a name that has room now", function()
+	local v = stuck("driver", 12)
+	T.goOnline(v.c)
+	v.w:advance(240)
+	eq(works(v), false, "the scene: in no name")
+	v.w:disableChannel(v.C.Name(2), function() return false end)
+	v.w:advance(300)
+	eq(works(v), false, "room again, but the list still holds the names that refused them")
+	local saved = v.w:logout(v.c)
+	v.c = v.w:addClient(T.ANITA, { spot = "Ratchet", class = "WARLOCK", saved = saved })
+	v.w:advance(40)
+	if not v.c.W.Drive.IsOpen() then T.goOnline(v.c) end
+	v.w:advance(120)
+	eq(works(v), true, "on a name that works")
+	T.clean(v.w)
+end)

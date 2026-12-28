@@ -5132,6 +5132,7 @@ L["%s is on your blocked list. Yes takes them off it."] = "%s est sur votre list
 L["No answer? Press %s."] = "Pas de réponse ? Appuyez sur %s."
 L["This account can't send addon messages. You can still see drivers and book: your request goes as a whisper."] = "Ce compte ne peut pas envoyer de messages d'addon. Vous pouvez quand même voir les chauffeurs et réserver : votre demande part en chuchotement."
 
+L["The game won't let you into Wuber's channels. Log out to the character screen and back in."] = "Le jeu ne vous laisse pas entrer sur les canaux de Wuber. Déconnectez-vous jusqu'à l'écran des personnages, puis revenez."
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["A newer Wuber is out. Click to open Help at \"Where to get Wuber\", which shows the address and how to turn this note off (/wuber updates off)."] = "Une version plus récente de Wuber est disponible. Cliquez pour ouvrir l'aide à « Où obtenir Wuber », qui montre l'adresse et comment désactiver cette note (/wuber updates off)."
 -- L["Wuber Helper is installed, but has no driver list for this character yet."] = "Wuber Helper est installé, mais n'a pas encore de liste de chauffeurs pour ce personnage."

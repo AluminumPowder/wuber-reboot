@@ -5238,6 +5238,7 @@ L["%s is on your blocked list. Yes takes them off it."] = "%s в вашем чё
 L["No answer? Press %s."] = "Нет ответа? Нажмите «%s»."
 L["This account can't send addon messages. You can still see drivers and book: your request goes as a whisper."] = "Этот аккаунт не может отправлять сообщения аддона. Вы всё равно видите водителей и можете заказать: запрос уйдёт шепотом."
 
+L["The game won't let you into Wuber's channels. Log out to the character screen and back in."] = "Игра не пускает вас в каналы Wuber. Выйдите к выбору персонажа и войдите снова."
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["A newer Wuber is out. Click to open Help at \"Where to get Wuber\", which shows the address and how to turn this note off (/wuber updates off)."] = "Вышла новая версия Wuber. Нажмите, чтобы открыть справку на «Где взять Wuber»: там адрес и способ выключить это уведомление (/wuber updates off)."
 -- L["Wuber Helper is installed, but has no driver list for this character yet."] = "Wuber Helper установлен, но у него пока нет списка водителей для этого персонажа."

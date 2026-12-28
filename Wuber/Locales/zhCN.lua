@@ -5132,6 +5132,7 @@ L["%s is on your blocked list. Yes takes them off it."] = "%s在你的屏蔽名�
 L["No answer? Press %s."] = "没有回应？请点击“%s”。"
 L["This account can't send addon messages. You can still see drivers and book: your request goes as a whisper."] = "此账号无法发送插件消息。你仍然可以看到司机并预订：你的请求会以密语发送。"
 
+L["The game won't let you into Wuber's channels. Log out to the character screen and back in."] = "游戏不让你进入Wuber的频道。请退出到角色选择界面，再重新进入。"
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["A newer Wuber is out. Click to open Help at \"Where to get Wuber\", which shows the address and how to turn this note off (/wuber updates off)."] = "有新版Wuber了。点击打开帮助中的“获取Wuber”，那里会显示下载地址，以及如何关闭此提示（/wuber updates off）。"
 -- L["Wuber Helper is installed, but has no driver list for this character yet."] = "Wuber Helper 已安装，但还没有此角色的司机列表。"

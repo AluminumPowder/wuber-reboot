@@ -139,6 +139,8 @@ local function decide(f)
 		elseif not f.joinedLive then
 			if f.limit then
 				add("limit", "bad", L["You're not on the riders' channel"], W.Lf("Your chat has too many channels. Leave one, and Wuber joins %s by itself.", live))
+			elseif f.shutOut then -- (2.9.28: /join would not help: the game refused every name)
+				add("refused", "bad", L["You're not on the riders' channel"], L["The game won't let you into Wuber's channels. Log out to the character screen and back in."])
 			elseif f.combat then
 				add("fight", "check", L["You're not on the riders' channel yet"], W.Lf("Wuber joins %s when this fight ends.", live))
 			elseif f.pending then
@@ -263,6 +265,7 @@ local function readFacts(t)
 	f.echoLive = live ~= nil and try(C.aliveFor, live) == true
 	if f.echoLive then f.echoOn = live elseif try(C.aliveFor, "WuberNet") == true then f.echoOn = "WuberNet" end
 	f.limit = try(C.atLimit) == true
+	f.shutOut = try(W.Mod("Net.ChannelSlots").shutOut) == true
 	f.combat = try(W.InCombat) == true
 	f.doubt = (N(st.inDoubt) or 0) > 0
 	f.resting, f.paused24 = st.resting == true, st.paused == true

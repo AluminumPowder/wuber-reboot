@@ -1028,6 +1028,20 @@ local function seatsTaken(list, total)
 	return mine + math.max(0, loose - may)
 end
 
+-- (2.9.28) Whether name after name refused her and none is left to try: she is in none, and those that refused her stand in the list until
+-- she logs out, so no further one is joined (seatsTaken). Net.Slots tells her then.
+function Mod.shutOut()
+	if not Mod.on() or W.OnNetwork() or next(S.pending) then return false end
+	local C, list, total = chan(), Mod.listed()
+	local refused = false
+	for l in pairs(list) do
+		if C.isName and C.isName(l) then
+			if BaseMod.turnedAway(l) then refused = true elseif seated(l) then return false end
+		end
+	end
+	return refused and seatsTaken(list, total) >= 2
+end
+
 -- Net.Base W.CheckChannel: no join of W.CHANNEL when Wuber is not in use, when there is no free slot for it, or (a rider)
 -- while her failed join of it waits.
 function Mod.blockJoin()
