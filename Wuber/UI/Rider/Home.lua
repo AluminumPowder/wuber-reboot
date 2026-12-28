@@ -123,8 +123,7 @@ local function bellTip(self)
 	return W.Lf("Get a note the moment a driver to %s comes online.", W.PlaceLabel(place))
 end
 
--- (2.3.2, B6) whether the rider already stands in this place (no bounty or "usual" offer for it)
--- d (2.9.31): the driver it is about, when there is one (W.AlreadyAt)
+-- (2.3.2, B6) whether the rider already stands in this place (no bounty or "usual" offer for it); d: the driver it is about, if any
 local function atHere(place, d)
 	if type(W.AlreadyAt) ~= "function" then return false end
 	return call(W.AlreadyAt, place, d) ~= nil
