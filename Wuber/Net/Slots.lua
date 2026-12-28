@@ -6,11 +6,13 @@
 --   left or sent. The tip waits for the login to settle (the game's channels and Wuber's own come in late), never
 --   shows in a fight, shows at most once per character (the saved flag `slotTipShown`) and not at all with tips off.
 --   (2.8) W.ChannelNote: the one calm line the window shows while Wuber cannot get on its own channel (the chat list is
---   full, or it is kept off longer than the normal wait). Worked out when a screen asks: no timer, nothing joined or left.
+--   full, or it is kept off longer than the normal wait). Worked out when a screen asks: nothing joined or left.
+--   (2.9.28) "refused": every name it may try refused the player (Net.ChannelSlots shutOut). Only a full log out clears them, so
+--   the line says that, and it is said once in chat too: a driver may have only the big button on the screen.
 -- API: W.FreeChannelSlots, W.ChannelNote
--- Internals: SLOTS (the constants)
+-- Internals: SLOTS (the constants), Mod.refused (Net.Base: the game refused a join of ours)
 -- Uses: Core.Base, Core.Runtime
--- Later: Net.Base (isOurChannel), Net.Channels (mayJoin), Net.ChannelSlots (on, inUse, tester): read only, when a screen asks
+-- Later: Net.Base (isOurChannel), Net.Channels (mayJoin), Net.ChannelSlots (on, inUse, tester, shutOut): read only, when a screen asks
 -- Events: listens CHAT_MSG_SYSTEM (the game's own channel limit line, by the client's own string), PLAYER_ENTERING_WORLD
 --   (a login or /reload starts the quiet time again); W.OnLogin, W.AfterCombat
 -- Standalone: no
@@ -125,7 +127,7 @@ local function onChannel(CS)
 	return false
 end
 
--- "full" (no room in the chat list for Wuber's channel), "kept" (off it for longer than the normal wait) or nil. Quiet for
+-- "full" (no room in the chat list for Wuber's channel), "refused" (every name it may try refused the player), "kept" (off it for longer than the normal wait) or nil. Quiet for
 -- SETTLE s after a login or /reload, and it never comes up in a fight.
 local function trouble()
 	local t, CS = GetTime(), netMod("Net.ChannelSlots")
@@ -134,7 +136,8 @@ local function trouble()
 	-- (no channel list, no faction yet, or Wuber not in use: no channel is wanted, so none is missing)
 	local wanted = type(GetChannelList) == "function" and (W.Faction() or "") ~= ""
 		and not (walk and CS.on and CS.on() and not CS.inUse())
-	if not wanted or onChannel(CS) then
+	local shut = wanted and CS.shutOut and CS.shutOut() -- (before onChannel: a rider's list holds the names that refused her too)
+	if not wanted or not shut and onChannel(CS) then
 		offSince, fullSince = nil, nil
 		return nil
 	end
@@ -148,8 +151,32 @@ local function trouble()
 	end
 	if t - quietFrom < SLOTS.SETTLE then return nil end
 	if full then return t - fullSince >= SLOTS.FULL_FOR and "full" or nil end
+	if shut then return t - offSince >= SLOTS.FULL_FOR and "refused" or nil end
 	return t - offSince >= SLOTS.SETTLE and "kept" or nil
 end
+
+local function refusedLine()
+	return W.L["The game won't let you into Wuber's channels. Log out to the character screen and back in."]
+end
+
+-- "refused" once in chat for a login: looked at a little after a refusal, and again while it may still become one.
+local told, looking = false, false
+local function look()
+	looking = false
+	local CS = netMod("Net.ChannelSlots")
+	if told or not (CS.shutOut and CS.shutOut()) then return end
+	if W.InCombat() then W.AfterCombat(Mod.refused) return end
+	if trouble() == "refused" then
+		told = true
+		W.Print(refusedLine())
+	else Mod.refused() end
+end
+function Mod.refused()
+	if told or looking then return end
+	looking = true
+	W.After(SLOTS.FULL_FOR + 1, look)
+end
+W.OnLogin(function() W.After(SLOTS.SETTLE, Mod.refused) end) -- (names that refused her before a /reload stand there still)
 
 -- The line, in the player's language, or nil (nearly always). Every screen that shows it asks here.
 function W.ChannelNote()
@@ -157,6 +184,7 @@ function W.ChannelNote()
 	if why and not noteShown and W.InCombat() then return nil end
 	noteShown = why ~= nil
 	if why == "full" then return W.L["Too many chat channels for Wuber. Leave one: type /leave and its number."], why end
+	if why == "refused" then return refusedLine(), why end
 	if why == "kept" then return W.L["Wuber isn't on its channel. It keeps trying; whispers still work."], why end
 	return nil
 end
