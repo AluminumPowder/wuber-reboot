@@ -1,6 +1,7 @@
 -- Issue #767 (Wuber/Drive/Queue.lua): a customer who recently left the group (or declined an invite)
 -- before receiving their summon (DR.leftEarly, 30-minute window) is held as a lead requiring manual
 -- invitation on subsequent automatic requests, without clearing DR.leftEarly when creating a lead.
+-- (2.9.30) Their own whisper is forgiven the first time in that window: it may have been a slip. The second time holds as before.
 -- Loaded by tests/run.lua with its helper table T.
 local T = ...
 local test, eq, ok = T.test, T.eq, T.ok
@@ -78,16 +79,24 @@ test("recent leaver: automatic portal and summon requests within 30 minutes are 
 	ok(DR.leftEarly[k] ~= nil, "DR.leftEarly survives lead expiry")
 	eq(#DR.LeftEarlyList(), 1, "Left before the summon row reappears after lead expiry")
 
-	-- 23 minutes after leaving (still within 30m): Trade summon request and direct whispers are still held as leads
+	-- 23 minutes after leaving (still within 30m): a Trade summon request is still held as a lead
 	w:advance(20 * 60)
 	sayInTrade(w, faction, "Dan Moss", "WTB summon to Undercity")
 	eq(invitesTo(w, "Dan Moss"), 1, "not auto-reinvited from Trade summon request at 23m")
 	eq(DR.customers[k] and DR.customers[k].state, "lead", "Trade summon request held as lead")
 	ok(DR.leftEarly[k] ~= nil, "DR.leftEarly still intact")
 
+	-- (2.9.30) their own whisper is a rider again, once: leaving a second time holds the whispers too
 	w:botWhisper("Dan Moss", d, "WTB summon to Undercity for 50s")
 	w:advance(4)
-	eq(invitesTo(w, "Dan Moss"), 1, "not auto-reinvited from Wuber whisper request within 30m")
+	eq(invitesTo(w, "Dan Moss"), 2, "their own whisper: invited again")
+	eq(DR.customers[k] and DR.customers[k].state, "joined", "a rider again")
+	w:leave("Dan Moss")
+	w:advance(2)
+	ok(DR.leftEarly[k] ~= nil, "recorded again")
+	w:botWhisper("Dan Moss", d, "WTB summon to Undercity for 50s")
+	w:advance(4)
+	eq(invitesTo(w, "Dan Moss"), 2, "not auto-reinvited from a whisper request after leaving twice within 30m")
 	eq(DR.customers[k] and DR.customers[k].state, "lead", "whisper request still held as lead")
 	ok(DR.leftEarly[k] ~= nil, "DR.leftEarly still intact after whisper")
 
@@ -102,7 +111,13 @@ test("recent leaver: automatic portal and summon requests within 30 minutes are 
 	w:player("Cal Decliner").acceptsInvites = true
 	w:botWhisper("Cal Decliner", d, "summon pls")
 	w:advance(4)
-	eq(invitesTo(w, "Cal Decliner"), 1, "decliner is not auto-reinvited within 30m")
+	eq(invitesTo(w, "Cal Decliner"), 2, "decliner who whispers again is invited again, once")
+	eq(DR.customers[ck] and DR.customers[ck].state, "joined", "decliner joined this time")
+	w:leave("Cal Decliner")
+	w:advance(2)
+	w:botWhisper("Cal Decliner", d, "summon pls")
+	w:advance(4)
+	eq(invitesTo(w, "Cal Decliner"), 2, "decliner is not auto-reinvited a second time within 30m")
 	eq(DR.customers[ck] and DR.customers[ck].state, "lead", "decliner held as lead")
 	ok(DR.leftEarly[ck] ~= nil, "decliner leftEarly preserved")
 
@@ -114,7 +129,16 @@ test("recent leaver: automatic portal and summon requests within 30 minutes are 
 	ok(DR.leftEarly[pk] ~= nil, "price-question lead did not clear DR.leftEarly")
 	w:botWhisper("Pat Price", d, "summon pls")
 	w:advance(4)
-	eq(invitesTo(w, "Pat Price"), 1, "follow-up summon whisper still not auto-invited")
+	eq(invitesTo(w, "Pat Price"), 2, "follow-up summon whisper: invited again, once")
+	w:leave("Pat Price")
+	w:advance(2)
+	w:botWhisper("Pat Price", d, "how much?")
+	w:advance(2)
+	eq(DR.customers[pk] and DR.customers[pk].state, "lead", "price question creates a lead again")
+	ok(DR.leftEarly[pk] ~= nil, "price-question lead did not clear DR.leftEarly the second time either")
+	w:botWhisper("Pat Price", d, "summon pls")
+	w:advance(4)
+	eq(invitesTo(w, "Pat Price"), 2, "follow-up summon whisper not auto-invited after leaving twice")
 	eq(DR.customers[pk] and DR.customers[pk].state, "lead", "still held as a lead")
 
 	-- Direct DR.NextWaiting guard: a non-manual queued customer with active leftEarly is skipped, manual is picked

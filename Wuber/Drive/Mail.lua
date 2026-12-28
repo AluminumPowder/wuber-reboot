@@ -291,6 +291,9 @@ W.Listen("DRIVE_PAID", function(name, copper, _, _, _, how)
 	if how == "m" or left < 1 then
 		list[key] = nil
 		offers[key] = nil
+		-- (2.9.30) all of it in gold, also long after they left: blocked for not paying is no longer true. A block by the driver's own hand stays
+		local e = how ~= "m" and call("BlockEntry", key)
+		if type(e) == "table" and not e.hand and tostring(e.reason):find(DR.NONPAY_REASON, 1, true) then call("Unblacklist", key) end
 	else
 		rec.due = left
 		if offers[key] then offers[key].price = left end

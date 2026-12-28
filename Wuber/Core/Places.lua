@@ -8,7 +8,7 @@
 --   W.ValidDest, W.WorldPos, W.PlaceWorld, W.CROSSINGS, W.SUMMON_SECS, W.TravelSaved, W.TimeValue,
 --   W.PLACES_WIRE_MAX, W.PlaceSide, W.PlaceUsable, W.PlaceWire, W.PlaceWireText, W.PlaceMatch, W.PlaceFromWire, W.PlaceFromBeacon, W.TownNear,
 --   W.FlightMasterPlace, W.OwnWay, W.DoorAt, W.HereIs
--- Internals: call, exact, ZONE_WORDS, SIDE_OF, F, N, ZONE_OF, DOORS, TOWN_YARDS, nodeWorld, nearTown, nearOlderTown, doorHere, readHere
+-- Internals: call, exact, ZONE_WORDS, SIDE_OF, F, N, ZONE_OF, OLD_ZONE, DOORS, TOWN_YARDS, nodeWorld, nearTown, nearOlderTown, doorHere, readHere
 -- Uses: Core.Words (W.Words, the blocked-word lists)
 -- Later: (none)
 -- Events: listens (none); fires (none)
@@ -153,9 +153,9 @@ W.PLACES = {
 	P("zone", "The Hinterlands", 1425, 0.5, 0.5, nil, { "hinterlands" }),
 	P("zone", "Tirisfal Glades", 1420, 0.5, 0.5, nil, { "tirisfal" }),
 	P("zone", "Silverpine Forest", 1421, 0.5, 0.5, nil, { "silverpine" }),
-	-- Mount Hyjal (the game's own name; flight points "Summit of Eternity" and "Tainted Foothills" are in it). Its
-	-- uiMapID in this client is not known from any source here, so none is guessed: no pin, found by name.
-	P("zone", "Mount Hyjal", nil, 0.5, 0.5, nil, { "hyjal", "mt hyjal", "hyjal summit" }),
+	-- Mount Hyjal (the game's own name; flight points "Summit of Eternity" and "Tainted Foothills" are in it).
+	-- (2.9.30: with its map, 2482 in this client's UiMap table, so it is found in every language, not by its English name alone)
+	P("zone", "Mount Hyjal", 2482, 0.5, 0.5, nil, { "hyjal", "mt hyjal", "hyjal summit" }),
 }
 
 -- (2.7.0) How many places a 2.6.5 copy knows: the first 79 above, in this order (frozen: tests/net/rest_265_test.lua; their
@@ -269,6 +269,11 @@ for _, z in ipairs({ { "Alterac Mountains", 1416, "alterac" }, { "Loch Modan", 1
 	{ "Zephras Isle", 2521, "zephras" } }) do
 	N("zone", z[1], z[2], 0.5, 0.5, nil, { z[3] })
 	ZONE_OF[z[2]] = z[1]
+end
+-- (2.9.30) the zones of the first list too: a client in another language read them as "Unknown" away from their towns
+local OLD_ZONE = {}
+for _, p in ipairs(W.PLACES) do
+	if p.kind == "zone" and p.mapID and not ZONE_OF[p.mapID] then OLD_ZONE[p.mapID] = p.name end
 end
 
 -- The entrances by the map a player there is on: DOORS[uiMapID] = { { place, x, y, yards across the map }, ... } (a zone map
@@ -923,7 +928,8 @@ function W.PlaceFromBeacon(dest, mapID, x, y, side)
 	local door = W.DoorAt(mapID, x, y)
 	if door and door.under ~= mapID and (not p or p.name == door.wire or p.name == door.zone or p.name == door.also) then return door.name end
 	if p and p.kind ~= "zone" then return dest end
-	if not p and mapID and ZONE_OF[mapID] then dest, p = ZONE_OF[mapID], exact(ZONE_OF[mapID]) end
+	local zone = not p and mapID and (ZONE_OF[mapID] or (dest == nil or dest == "" or dest == "Unknown") and OLD_ZONE[mapID]) -- (a driver's own words stay)
+	if zone then dest, p = zone, exact(zone) end
 	local cont, wx, wy = W.WorldPos(mapID, x, y)
 	if not cont then return dest end
 	if side == nil and type(W.Faction) == "function" then
@@ -1050,9 +1056,10 @@ function readHere()
 	local zone = str(call(GetRealZoneText)) or str(call(GetZoneText))
 	if zone then
 		p = exact(zone)
-		if not p and mapID and ZONE_OF[mapID] then -- (2.9.9) the zone in this client's language, on its own map
+		local own = mapID and (ZONE_OF[mapID] or OLD_ZONE[mapID])
+		if not p and own then -- (2.9.9) the zone in this client's language, on its own map
 			local info = W.Plain(call(C_Map.GetMapInfo, mapID))
-			if type(info) == "table" and str(info.name) == zone then p = exact(ZONE_OF[mapID]) end
+			if type(info) == "table" and str(info.name) == zone then p = exact(own) end
 		end
 		if p then return p.name, p end
 		local clean = W.CleanDest(zone)
