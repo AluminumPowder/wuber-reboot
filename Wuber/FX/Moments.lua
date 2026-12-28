@@ -175,7 +175,7 @@ function FX.OnPaid(id, buyer)
 	FX.Fullscreen("paid")
 end
 
-local FARE_LADDER = { "fare1", "fare2", "fare3", "fare4", "fare5", "fare6", "fare7", "fare8" }
+local FARE_LADDER = { "fare1", "fare2", "fare3", "fare4", "fare5", "fare6" } -- (the next two are the ready check and the raid warning: false alarms in a trade)
 local FARE_RUN_GAP = 600 -- 10 minutes between fares ends the run
 
 local function driverSoundOn()
