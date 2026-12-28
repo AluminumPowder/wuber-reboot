@@ -25,7 +25,7 @@
 --   name that takes the join and gives no echo is left (at most CHK.SILENT_RUN in a row; skipped as silent only when a
 --   later name echoes). She speaks on the first name her own message comes back on. The doubted name is tested in place
 --   after 20, 40 and 80 s; one echo there ends the doubt. The verdict after the third failed test: no name echoed: an
---   outage (nothing dead or skipped, her channel D rests CHK.REST s doubling to CHK.REST_MAX; after it the control asks
+--   outage (nothing dead or skipped, her channel D rests CHK.REST s and up to half as long again; after it the control asks
 --   the names she heard others on again, then NEXT where she sits (retryNames; 2.9.6), and only then goes on from the name
 --   after the last one it tried). The control passed: the last look (never within CHK.LOAD_QUIET s of a
 --   loading screen): she leaves the name and joins it again, and one test D goes on the name she speaks on; the look is
@@ -108,7 +108,7 @@ local CHK = {
 	START_LOOK = 3,       -- s after the start of a shift that passed over such a name: the look at it, beside the one she speaks on
 	SILENT_RUN = 3,       -- names in a row the control may find silent (joined, no echo) before it gives up: an outage
 	HEARD_MAX = 2,        -- (2.9.6) names she heard others on that a later control asks again, before any new name...
-	HEARD_KEEP = 2400,    -- ...heard in the last this many s (the longest rest, REST_MAX, and the tests around it)
+	HEARD_KEEP = 2400,    -- ...heard in the last this many s (many rests and the tests around them)
 	CURSOR_MAX = 30,      -- names the control tries over its runs before it starts from NEXT again
 	LOOK_DOWN = 300,      -- s between two looks down (B8 e), from when she took her present name... (2.9.17: 1800 before; a refused look sends nothing)
 	LOOK_JITTER = 0.1,    -- ...moved by up to this part of it (her own draw)
@@ -126,9 +126,9 @@ local CHK = {
 	PASSWORD = { event = "CHANNEL_PASSWORD_REQUEST", dialog = "CHAT_CHANNEL_PASSWORD" },
 	RETRIES = { 20, 40, 80 }, -- s from the sign to the first test in place, then between the tests (B8)
 	LOAD_QUIET = 30,      -- s after a loading screen in which no dead sign counts
-	REST = 300,           -- s an outage rests her channel D...
-	REST_MAX = 1800,      -- ...doubling up to this...
-	REST_JITTER = 0.1,    -- ...each longer by up to this part of it (her own draw): drivers who failed together do not all try again together (2.9.6)
+	REST = 120,           -- s an outage rests her channel D...
+	REST_MAX = 120,       -- ...and never longer (2.9.29: 300 doubling to 1800 before)
+	REST_JITTER = 0.5,    -- ...each longer by up to this part of it (her own draw): drivers who failed together do not all try again together (2.9.6)
 	-- s a skipped name (a lock, a refused join, a silent name) is left alone, by the ladder: the first skip of a name in a
 	-- session, the second, the third and later (memory only, gone with a /reload)
 	SKIP = { 1800, 7200, 28800 },
@@ -587,7 +587,7 @@ local look               -- the look down running now: { name, from }
 local wasOpen, wasOff = false, false -- (sync) an open driver, channels off: a change is a new start
 local riderLocks = {}    -- [lower name] = locks told to this client this session (Mod.lockWait, the ladder)
 local owned = {}         -- [lower name] = true: the game named this character that name's owner (OWNER_CHANGED) this session
-local rest = { untilT = -1e9, wait = CHK.REST } -- an outage: no D on a channel until untilT; the next rest twice as long
+local rest = { untilT = -1e9, wait = CHK.REST } -- an outage: no D on a channel until untilT
 Mod.dirty = false        -- a D of hers was dropped (budget, hold, rest): Net.Beacons sends her newest D once room comes
 
 local function leave(name, after)
@@ -1113,7 +1113,7 @@ local function runControl(d, done)
 end
 
 -- An outage (B8 d): the doubted name and the control both failed. Nothing is dead or skipped, no strike; her channel D
--- rests CHK.REST s (doubling up to CHK.REST_MAX), she is back on her LIVE, and after the rest LIVE is tested once more
+-- rests CHK.REST s (and up to half as long again), she is back on her LIVE, and after the rest LIVE is tested once more
 -- and the control runs again: retryNames first, then from the name after the last one it tried (the cursor).
 local function outage(d)
 	local n = lower(d.name)

@@ -111,6 +111,14 @@ end
 -- Raid summons are free: no trade is read while a raid runs (DR.Mode "raid").
 local function raidMode() return call("Mode") == "raid" end
 
+-- "NPC" is the trade partner, and not somebody else's window ("NPC" is whoever the player deals with).
+local function withPlayer()
+	local isP = rawget(_G, "UnitIsPlayer")
+	if type(isP) ~= "function" then return true end
+	local ok, isp = pcall(isP, "NPC")
+	return ok and isp == true
+end
+
 -- Shared by TRADE_SHOW and late pick-up on the first trade event after a /reload mid-trade.
 local function openTradeRecord(late)
 	if not late then clearSavedTrade() end
@@ -119,14 +127,7 @@ local function openTradeRecord(late)
 		return false
 	end
 	local name = W.UnitName("NPC") -- the trade partner's unit token
-	if late then
-		if not name then return false end
-		local isP = rawget(_G, "UnitIsPlayer")
-		if type(isP) == "function" then
-			local ok, isp = pcall(isP, "NPC")
-			if not ok or isp ~= true then return false end
-		end
-	end
+	if late and not (name and withPlayer()) then return false end
 	local key = resolve(name)
 	if asked and not late and (not key or key == asked.key) then asked.came = true end
 	local prev = late and savedTrade
@@ -152,8 +153,18 @@ local function openTradeRecord(late)
 	return true
 end
 
+-- (2.9.29) The window opened before the game named the partner: asked again while it is open. A name that is there is never changed.
+local function nameLate(t)
+	local name = W.UnitName("NPC")
+	local key = resolve(name)
+	if not key or not withPlayer() then return end
+	if raidMode() then DR.trade = nil return end
+	t.name, t.key = name, key
+end
+
 local function update()
 	if not DR.trade then openTradeRecord(true) end
+	if DR.trade and not DR.trade.key then nameLate(DR.trade) end
 	local t = DR.trade
 	if not t then return end
 	t.money = theirMoney() or 0
