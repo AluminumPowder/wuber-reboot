@@ -7,6 +7,6 @@ Paste everything below the line into the CurseForge changelog box for version 2.
 # Wuber 2.9.33
 
 ### Changes
-- One number was hidden. Now it isn't.
+- One number was hidden. Now it isn't. (No, it wasn't 420.)
 
 More guides and details are on [wuber.io](https://wuber.io/) · [Get Wuber on CurseForge](https://www.curseforge.com/wow/addons/wuber)
