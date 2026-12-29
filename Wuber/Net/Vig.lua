@@ -5,7 +5,7 @@
 -- API: W.VigHeard, W.VigProven, W.VigOther, W.VigHides, W.VigShow,
 --   NETK.{VIG_SINCE,VIG_ASKS,VIG_ASKS_ALL,VIG_ASK_GAP,VIG_ANSWER,VIG_GRACE,VIG_CHECK_GAP,VIG_TEXTS,VIG_CHECKS,VIG_CHANNEL,
 --   VIG_PUBLIC,VIG_WAITERS,VIG_SERVED,VIG_REPLY,VIG_PER_MIN,VIG_MARKS,VIG_KEPT,VIG_KEPT_FOR,VIG_BUSY_WAIT,FIT_GAP,FIT_SAME,FIT_KEEP}
--- Internals: fit (every D that takes a row: Net.Beacons heardBeacon), unfit, NOT_OFFERED (tests), heard (a VG), echo (my own VG
+-- Internals: fit (every D that takes a row: Net.Beacons heardBeacon), unfit, heard (a VG), echo (my own VG
 --   came back on the channel: Net.Inbox), asked (a whispered Q), tick (from Net.Inbox, every second), stamp, marks, reset (tests)
 -- Uses: Net.Base, Net.Transport, Net.Beacons, Net.Discovery
 -- Later: Core.Proof (W.ProofCheck, PUBLIC, Sha256), Drive.Cast (DR.RitualBusy), Net.Raincheck (ForDriver), Net.Channels (room)
@@ -241,52 +241,14 @@ local function misfits(f)
 	return f[34] == "1" and NO_PROOF[ver] == true and number(f[26])
 end
 
--- The fixed list: characters left out in the same way, from their first own D on. An entry is
---   ["<the first 32 hex digits of the SHA-256 of 'offer~<side>~<world>~<key>'>"] = "<where they play>"
--- side is the D's own (field 10, "A" or "H"); key is W.Key(name); world is written as in Net.Counts, the ruleset ("EU-PvE") or
--- a server's number, one entry for each: the number of the server the D names, else my own ruleset, else my own server's number.
--- Where they play is what is known of it, as field 32 writes it: "B6939", realm type and server, or the type alone, "B".
--- A name is there once on a server, but servers of one realm type share the channels, and the game names no server with a
--- sender. So whatever the D says of where it is from has to fit: a server (field 32) the very same one, a realm type (field 29)
--- the same, and a realm's name (field 15) fits none. Then it is another player of that name, and listed. Where a server is known
--- the D has to name it: many copies name none (all from before 2.9.0, later ones while their realm type isn't known). Where
--- only the type is known, a D that says nothing counts as theirs: another player of the same name and side who says nothing is
--- left out with them.
-Mod.NOT_OFFERED = {}
-local hashes, nHashes = {}, 0 -- [form] = its hash (worked out once a session)
-
-local function onList(key, f)
-	local list = Mod.NOT_OFFERED
-	if next(list) == nil then return false end
-	local server, kind = f[32] or "", f[29] or ""
-	if (f[15] or "") ~= "" then return false end
-	local world = server:match("^%u(%d+)$")
-	if server == "" then world = W.RulesetSure() or W.ServerId() end
-	if not world then return false end
-	local form = "offer~" .. (f[10] or "") .. "~" .. world .. "~" .. key
-	if not hashes[form] then
-		if nHashes >= NETK.VIG_MARKS then hashes, nHashes = {}, 0 end
-		hashes[form] = part().Sha256(form):sub(1, 16):gsub(".", function(c) return ("%02x"):format(c:byte()) end)
-		nHashes = nHashes + 1
-	end
-	local where = list[hashes[form]]
-	if type(where) ~= "string" or not where:find("^%u%d*$") then return false end
-	if #where > 1 and server ~= where then return false end -- (it names no server: perhaps another player of the name)
-	return (server == "" or server == where) and (kind == "" or kind == where:sub(1, 1))
-end
-
 function Mod.fit(key, addr, f, viaComm)
 	local o = unfit[key]
 	unfit[key] = nil -- (whatever happens below: listed)
-	local fine, fixed = pcall(onList, key, f)
-	fixed = fine and fixed
-	if not fixed and not misfits(f) then return end
+	if not misfits(f) then return end
 	if viaComm or not addr:find("^[A-Za-z]+ [A-Za-z]+$") then unfit[key] = o return end -- (perhaps somebody else of that name: no word either way)
 	local n, t = number(f[26]) and W.Int(f[26]) or 0, now()
 	local text = n == 0 and table.concat(f, "~") or nil
-	if fixed then
-		o, BeaconsMod.anyMarked = { n = n, text = text, first = t, out = true }, true
-	elseif not o then
+	if not o then
 		o = { n = n, text = text, first = t }
 	else
 		local another = n > o.n
@@ -685,5 +647,5 @@ function Mod.reset()
 	marks, order, first, count, todo, spent, sane, wanted, world = {}, {}, 1, 0, {}, {}, nil, nil, nil
 	owe, gave, sentAt, chanAt, chanDue = {}, {}, {}, nil, nil
 	pubAt, pubOut, pubBad, pubFails, pubWait, served, busySince, keptLooked = nil, nil, nil, 0, nil, {}, nil, nil
-	unfit, hashes, nHashes = {}, {}, 0
+	unfit = {}
 end
