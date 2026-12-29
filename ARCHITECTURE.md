@@ -71,7 +71,7 @@ not the folder.
 |---|---|---|
 | `Wuber/Core/` | 14 | 7995 |
 | `Wuber/Locales/` | 9 | 47907 |
-| `Wuber/Net/` | 42 | 33016 |
+| `Wuber/Net/` | 42 | 33017 |
 | `Wuber/Theme/` | 6 | 7279 |
 | `Wuber/Theme/Skins/` | 10 | 1144 |
 | `Wuber/FX/` | 4 | 6659 |
@@ -86,7 +86,7 @@ not the folder.
 | `Wuber/UI/Eats/` | 6 | 3543 |
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1456 |
-| total | 211 | 212840 |
+| total | 211 | 212841 |
 
 ### Modules in load order
 
@@ -311,7 +311,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/update_test.lua`; standalone: no
 
 #### 28. Net.Counts
-`Wuber/Net/Counts.lua`, 126 lines. how much of another player's summon count (D field 22) or Eats title rank (E field 8) this client shows: never more than an honest player can have reached since this client last heard them. Hides nobody; sends nothing.
+`Wuber/Net/Counts.lua`, 127 lines. how much of another player's summon count (D field 22) or Eats title rank (E field 8) this client shows: never more than an honest player can have reached since this client last heard them. Hides nobody; sends nothing.
 
 - API: W.CountBelieved
 - Uses: (none); Later: Core.Base (W.RulesetKnown, W.ServerId), Eats.Titles (Eats.TITLE_STEPS, Eats.TitleRank)

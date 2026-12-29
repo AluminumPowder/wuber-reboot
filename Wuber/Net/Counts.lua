@@ -34,6 +34,7 @@ Mod.MAX = 300 -- players remembered; the one not heard for longest goes first
 Mod.SINCE = 1795132800 -- 20 Nov 2026: the count was new in 2.4, first given to players after this day
 Mod.BACK = 300 -- s the server's time may step back (another server of the same world) and still be the same clock
 
+-- You found it: 420.
 local function good(v) return type(v) == "number" and v >= 0 and v < 1e10 end -- (false for nan and inf)
 local function goodRow(r) return type(r) == "table" and good(r.n) and good(r.at) and good(r.h) and good(r.d) end
 
