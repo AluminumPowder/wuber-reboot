@@ -360,7 +360,7 @@ function W.RulesetSource()
 end
 
 -- The ruleset the game named, the player picked, the founders' list has for this server or that was remembered from one of
--- those; never a guess. A pick others contradict (W.RulesetDoubt) is still in it: for the proofs, which say what they were made for.
+-- those; never a guess. A pick others contradict (W.RulesetDoubt) is still in it.
 function W.RulesetKnown()
 	local rs, from = resolveRuleset()
 	if rs and KNOWN_FROM[from] then return rs end
