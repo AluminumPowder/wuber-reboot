@@ -49,7 +49,7 @@ local function requestBlock(key)
 	if d.key == myKey() then return "self" end
 	if d.state == "paused" then return "paused" end
 	if rideActive() then return "active" end
-	if type(W.AlreadyAt) == "function" and call(W.AlreadyAt, d.dest) then return "here", d end
+	if type(W.AlreadyAt) == "function" and call(W.AlreadyAt, d.dest, d) then return "here", d end
 	if inGroup() and not inGroupWith(d.key) then return "group" end
 	if not onNetwork() and not (W.drivers and W.drivers[d.key]) then return "offline" end
 	return nil, d
@@ -99,7 +99,7 @@ local function placeBlock(place)
 	if W.net and W.net.cantSend then return "nonet" end
 	local bs = bookingState()
 	if rideActive() or (bs and bs.active) then return "active" end
-	if type(W.AlreadyAt) == "function" and call(W.AlreadyAt, place) then return "here" end
+	if type(W.AlreadyAt) == "function" and call(W.AlreadyAt, place, true) then return "here" end
 	local plan = placePlan(place)
 	if not (plan and plan.drivers and #plan.drivers > 0) then
 		if inGroup() and type(W.drivers) == "table" then

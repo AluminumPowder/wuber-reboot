@@ -123,10 +123,10 @@ local function bellTip(self)
 	return W.Lf("Get a note the moment a driver to %s comes online.", W.PlaceLabel(place))
 end
 
--- (2.3.2, B6) whether the rider already stands in this place (no bounty or "usual" offer for it)
-local function atHere(place)
+-- (2.3.2, B6) whether the rider already stands in this place (no bounty or "usual" offer for it); d: the driver it is about, if any
+local function atHere(place, d)
 	if type(W.AlreadyAt) ~= "function" then return false end
-	return call(W.AlreadyAt, place) ~= nil
+	return call(W.AlreadyAt, place, d) ~= nil
 end
 
 -- "Your usual": the most frequent destination and driver, when that driver is online.
@@ -147,7 +147,7 @@ local function usualRide()
 	-- driver no longer serves is not offered (never "Undercity" on the card while they summon to Orgrimmar)
 	if dest and d.dest and dest ~= d.dest and not (type(W.SamePlace) == "function" and call(W.SamePlace, dest, d.dest) == true) then return nil end
 	-- no "Ride again" to the city the rider is standing in (WhyUsual says "you are already there")
-	if atHere(d.dest or dest) then return nil end
+	if atHere(d.dest or dest, d) then return nil end
 	return d, d.dest or dest
 end
 

@@ -544,10 +544,13 @@ local function summonLook(key, unit, t)
 		seen[key] = e
 	end
 	e.look = t
+	-- (2.9.31) when the box now up, or just answered, came: since the last look, unless that look saw it already
+	if e.st ~= nil and st ~= e.st and (st == "waiting" or st == "declined" and e.st ~= "waiting") then e.box = t end
 	local store = waitStore(false)
 	local kept = store and store[key]
 	-- (2.9.13) known from before the first look: the box a /reload interrupted, or the portal it came from
 	local box = e.st == nil and waitFresh(kept, t) and kept.at or nil
+	if box and (st == "waiting" or st == "declined") then e.box = box end -- (2.9.31: also the answer to a box from before the /reload)
 	local from = box or e.st == nil and wayClosed(key) or nil
 	wayAnswer(key, e.st or (box or from and st == "accepted") and "waiting", e.at or from, st, t)
 	if st == nil then
@@ -598,6 +601,13 @@ function DR.SummonLook(t)
 			if u[key] and (s == "joined" or s == "summoning" or s == "waiting") then
 				live[key] = true
 				summonLook(key, u[key], t)
+				-- (2.9.31) their answer to the summon last cast for this row: a no stands until the next cast or the next box
+				local e = seen[key]
+				if e.st == "waiting" or e.st == "accepted" then
+					c.saidNo = nil
+				elseif e.st == "declined" and e.box and e.box >= (num(c.castAt) or s == "waiting" and 0 or math.huge) then -- (no castAt after a /reload)
+					c.saidNo = true
+				end
 			end
 		end
 	end
@@ -648,6 +658,14 @@ function DR.SummonPending(c)
 	if e.first then return false end
 	local t = now()
 	return t - (e.look or -1e9) <= SUMMON.STALE and t - e.at <= SUMMON.HOLD_MAX
+end
+
+-- (2.9.31) The game answers for this rider, and shows no summon box of theirs that is up or was taken since the last cast.
+function DR.NoSummonBox(c)
+	local key = riderKey(c)
+	local e = key and seen[key]
+	if not e or e.st == nil or now() - (e.look or -1e9) > SUMMON.STALE then return false end
+	return e.st ~= "waiting" and not (e.st == "accepted" and e.at >= (num(c.castAt) or 0))
 end
 
 -- (2.9.13) Is a summon of this rider under way as far as this window can see? The sign: "cast" or "portal" and the key of the
@@ -968,6 +986,7 @@ end
 -- (run 1 item 8) The second value says which check failed, for DR.NextSummon's debug note.
 local function summonable(c, unit, station)
 	if c.state ~= "joined" then return false, "state " .. tostring(c.state) end
+	if c.calledOff then return false, "cancelled" end
 	if not unit then return false, "not found in the group" end
 	if call("Online", unit) == false then return false, "offline" end
 	if call("Here", unit) then return false, "already here" end

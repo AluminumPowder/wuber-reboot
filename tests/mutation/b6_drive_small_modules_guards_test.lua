@@ -110,7 +110,7 @@ test("mutation b6 drive: ArrivedAt checks remote zone and town stations by map a
 	eq(DR.ArrivedAt(cust, unit), true, "arrived on remote town map when position is unknown")
 	c1.env.C_Map.GetPlayerMapPosition = origPos
 
-	-- Remote zone station: The Barrens on map 1413 -> true anywhere on 1413
+	-- Remote zone station: The Barrens on map 1413. (2.9.31) Far from its Warlock -> false; where they stand not known -> true; beside the Warlock -> true
 	T.clean(w)
 	local w2, c1b, c2b, _, DR2 = setupTwoStations("Orgrimmar", { mapID = 1413, x = 0.2, y = 0.2, zone = "The Barrens", sub = "" })
 	w2:addBot("Dan Miller", { spot = "Crossroads", class = "WARRIOR", faction = "Horde" })
@@ -118,7 +118,14 @@ test("mutation b6 drive: ArrivedAt checks remote zone and town stations by map a
 	w2:advance(1)
 	local unit2 = DR2.units["dan miller"]
 	local cust2 = { name = "Dan Miller", station = "The Barrens" }
-	eq(DR2.ArrivedAt(cust2, unit2), true, "arrived at remote zone station anywhere on its map")
+	eq(DR2.ArrivedAt(cust2, unit2), false, "in the zone, but far from the Warlock there")
+	local origPos2 = c1b.env.C_Map.GetPlayerMapPosition
+	c1b.env.C_Map.GetPlayerMapPosition = function() return nil end
+	eq(DR2.ArrivedAt(cust2, unit2), true, "arrived at remote zone station when position is unknown")
+	c1b.env.C_Map.GetPlayerMapPosition = origPos2
+	w2:move("Dan Miller", { mapID = 1413, x = 0.2, y = 0.2, zone = "The Barrens", sub = "" })
+	w2:advance(1)
+	eq(DR2.ArrivedAt(cust2, unit2), true, "arrived beside the Warlock of the remote zone station")
 
 	-- Rider on a different map -> false
 	w2:move("Dan Miller", "Stormwind")

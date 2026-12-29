@@ -103,6 +103,7 @@ test("r33 c2 AUD-105: a rider already in the group books again: the crew's other
 	w:advance(3)
 	local cb = s.bea.W.Drive.customers[key(TESTCHAR)]
 	eq(cb and s.bea.W.Drive.RideIdOf(cb), c.wuberRide, "control: a rider who joins after booking: Bea's window knows the ride id")
+	s.r.W.db.autoLeave = false -- (they stay in the group after the cancel, as with a Wuber before 2.9.31; tests/v2931/cancel_test.lua has the others)
 	-- Wuber cancels, stays in the group; Ana then raises her fare; Wuber (still showing the old fare) books again
 	ok(s.r.W.CancelRide(), "Wuber cancels")
 	w:advance(3)

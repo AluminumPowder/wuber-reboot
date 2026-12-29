@@ -7,7 +7,7 @@
 --   W.PlaceFromWords, W.PlaceForMe, W.InZone, W.GoesTo, W.EditDistance, W.TyposAllowed,
 --   W.ValidDest, W.WorldPos, W.PlaceWorld, W.CROSSINGS, W.SUMMON_SECS, W.TravelSaved, W.TimeValue,
 --   W.PLACES_WIRE_MAX, W.PlaceSide, W.PlaceUsable, W.PlaceWire, W.PlaceWireText, W.PlaceMatch, W.PlaceFromWire, W.PlaceFromBeacon, W.TownNear,
---   W.FlightMasterPlace, W.OwnWay, W.DoorAt, W.HereIs
+--   W.FlightMasterPlace, W.OwnWay, W.DoorAt, W.HereIs, W.YardsApart, W.YardsTo, W.FarFrom
 -- Internals: call, exact, ZONE_WORDS, SIDE_OF, F, N, ZONE_OF, OLD_ZONE, DOORS, TOWN_YARDS, nodeWorld, nearTown, nearOlderTown, doorHere, readHere
 -- Uses: Core.Words (W.Words, the blocked-word lists)
 -- Later: (none)
@@ -1094,6 +1094,32 @@ function W.HereIs(dest)
 		if W.DoorAt(mapID, x, y, 40) == p then return true end
 	end
 	return at ~= nil and at.r ~= nil and W.SamePlace((readHere()), dest)
+end
+
+-- (2.9.31) The yards between two spots of one map (0..1 each), or nil when the game can't say. 0, 0 is the game's own "not known".
+function W.YardsApart(mapID, x, y, x2, y2)
+	x, y, x2, y2 = num(x), num(y), num(x2), num(y2)
+	if not (x and y and x2 and y2) or (x == 0 and y == 0) or (x2 == 0 and y2 == 0) then return nil end
+	local c, wx, wy = W.WorldPos(mapID, x, y)
+	local c2, wx2, wy2 = W.WorldPos(mapID, x2, y2)
+	if not c or c ~= c2 then return nil end
+	return math.sqrt((wx - wx2) ^ 2 + (wy - wy2) ^ 2)
+end
+
+-- The yards from the player to a spot on the map the player is on now; nil when not known (another map, an instance, no spot).
+function W.YardsTo(mapID, x, y)
+	mapID = num(mapID)
+	if not (mapID and num(x) and num(y)) then return nil end
+	local mine, mx, my = W.MyPosition()
+	if mine ~= mapID then return nil end
+	return W.YardsApart(mapID, mx, my, x, y)
+end
+
+-- Whether that spot is known to be too far away to count as here: more than W.TOWN_YARDS (about what a town measures from its flight
+-- master, half a minute on foot, and well past the 100 yards or so at which the game shows a driver that somebody is there).
+function W.FarFrom(mapID, x, y)
+	local yards = W.YardsTo(mapID, x, y)
+	return yards ~= nil and yards > W.TOWN_YARDS
 end
 
 -- The zone the player is in ("The Barrens"), for the trip history. Never nil.

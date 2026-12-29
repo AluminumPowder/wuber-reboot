@@ -342,6 +342,7 @@ end
 
 -- The player said yes to the box (Wuber's button or the game's own: both call ConfirmSummon).
 local function accepted()
+	if RidesMod.tookBox then RidesMod.tookBox() end -- (2.9.31) the ride's own summon
 	if not box or box.accepted then return end
 	box.accepted = now()
 	W.After(2, landed)

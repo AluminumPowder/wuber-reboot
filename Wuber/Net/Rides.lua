@@ -70,7 +70,7 @@ local SAVED = { "id", "driver", "addr", "driverKey", "service", "dest", "price",
 	"eta", "rated", "stars", "paid", "from", "reason", "summonAccepted", "inviter",
 	"destWire", "destOk", "saved", "savedHow", "fromZone", "position", "tier", "rides",
 	"origGroup", "mates", "mateGap", "wasGrouped", "waitingOut", "autoAccepted", "payClicked", "noAddon",
-	"startedAt", "arrivedAt", "arrivedZone", "unpaid", "removed", "endedBy", "flightCost", "flightExact", "paidSoFar",
+	"startedAt", "arrivedAt", "arrivedZone", "driverMap", "driverX", "driverY", "wasFar", "unpaid", "removed", "endedBy", "flightCost", "flightExact", "paidSoFar",
 	"payee", "payto", "summoner", "summonedBy", "crew", "gifted", "finishing", "summonFailed", "crewRide",
 	"voucher", "voucherCover", "voucherTaken", "voucherRefused", "fare", "raincheck", "paidAt", "endedAt", "showPass", "arrivalSent", "thankSent", "moneyBefore", "tradeComplete", "tradeCompleteAt", "baller", "glow", "guildRide", "ballerPaid", "ballerTipUntil", "wuberHour" } -- (2.3.0: raincheck; round 9: showPass; 2.4: arrivalSent; 2.6.2: thankSent; 2.8.1: baller; 2.8.2: the BALLER tip window; 2.9.0: glow; 2.9.1: wuberHour)
 
@@ -486,13 +486,32 @@ end
 
 -- The place's name when the rider already stands in dest (the same place by name, or the
 -- city of dest on the rider's own map), else nil: no ride is booked there.
-function W.AlreadyAt(dest)
+-- (2.9.31) d: the driver it is about (a row of W.drivers), or true for any open driver there. A driver out in a zone says only the zone,
+-- and that is miles wide: a rider of the same zone who is far from that driver (W.FarFrom) is not there yet. Not known how far: as
+-- before. Without d the name alone counts (what Wuber suggests by itself: nobody is offered the zone they stand in).
+local function farDriver(d)
+	return type(d) == "table" and W.FarFrom(d.mapID, d.x, d.y)
+end
+local function farOpen(dest)
+	for _, d in pairs(W.drivers) do
+		if d.state == "open" and not d.told and d.dest and d.key ~= myKey() and W.SamePlace(d.dest, dest) and not (W.IsHidden and W.IsHidden(d.key)) and farDriver(d) then return true end
+	end
+	return false
+end
+local function wholeZone(dest)
+	local p = W.ExactPlace(dest)
+	return not p or p.kind == "zone"
+end
+function W.AlreadyAt(dest, d)
 	dest = str(dest)
 	if not dest or dest == "" then return nil end
 	local p = W.FindPlace and W.FindPlace(dest) or nil
 	local name = (p and str(p.name)) or dest
 	local here = W.DestHere()
-	if here and W.HereIs(dest) then return name end
+	if here and W.HereIs(dest) then
+		if d and wholeZone(dest) and (d == true and farOpen(dest) or d ~= true and farDriver(d)) then return nil end
+		return name
+	end
 	if p and p.kind == "city" and W.MyPosition then
 		local okp, mapID = pcall(W.MyPosition)
 		if okp and num(mapID) and num(mapID) == p.mapID then return name end
@@ -527,7 +546,7 @@ function W.RequestRide(driverKey)
 		return nil, "active"
 	end
 	if d.state == "paused" then return nil, "paused" end
-	local here = W.AlreadyAt(d.dest)
+	local here = W.AlreadyAt(d.dest, d)
 	if here then return nil, "here", here end
 	if W.InGroup() and not W.InGroupWith(d.key) then return nil, "group" end
 	local okT, saved, how, measured = pcall(W.TravelSaved, d.dest)
@@ -581,7 +600,23 @@ function W.CancelRide()
 	if not W.RideActive() or (RANK[r.state] or 0) >= RANK.arrived then return false end
 	if r.baller and not r.paid then clearBaller(r) end
 	W.SendTo(r.addr, "C", r.id)
-	return finish(r, "cancelled")
+	local begun = (RANK[r.state] or 0) >= RANK.summoning
+	local ended = finish(r, "cancelled")
+	Mod.cancelled = { id = r.id, key = r.driverKey, addr = r.addr, at = now(), told = 1 }
+	Mod.leaveCancelled(r, begun)
+	return ended
+end
+
+-- (2.9.31) The driver goes on with a ride that was cancelled here (S or P for it): the C never reached them, so it is said again, a few
+-- times at most. One who has it already drops a second one.
+local OFF = { KEEP = 600, GAP = 5, TIMES = 4 }
+local function goesOn(key, id, stage)
+	local x, t = Mod.cancelled, now()
+	if not x or x.id ~= id or x.key ~= key or t - x.at > OFF.KEEP then return end
+	if x.leave then x.leave.begun = stage == "summoning" or stage == "portal" end
+	if stage == "failed" or x.told >= OFF.TIMES or t - (x.toldAt or x.at) < OFF.GAP then return end
+	x.told, x.toldAt = x.told + 1, t
+	W.SendTo(x.addr, "C", id)
 end
 
 -- Ends the rider's ride here after arriving (no trade came, the fare was paid another way
@@ -834,6 +869,48 @@ local function arrive(r)
 	return moved
 end
 
+-- (2.9.31) The rider is where the ride goes, by the place's name (W.HereIs). Has the summon brought them there?
+-- When the driver is out in a zone, or the ride began in that same zone (or in a dungeon of it), the name says little: a zone is miles
+-- wide, and coming out of Dire Maul one is soon near enough to Camp Mojache for its name. There the yards to the driver count: who is
+-- far from the driver and has taken no summon has not landed. One taken in that zone gets a few seconds for the landing: another
+-- of the crew may have cast it, further off. The driver's own word (S "arrived") still counts at once. Any other ride, a city, and a
+-- driver whose spot is not known: as before.
+local LAND_WAIT = 10
+local function zoneOf(name)
+	local p = W.ExactPlace(name or "")
+	return W.NormPlace(p and p.kind ~= "zone" and p.zone or p and p.name or name)
+end
+local function landedThere(r)
+	local took, whole, zone = r.summonAccepted or r.tookBox, wholeZone(r.dest), zoneOf(r.dest)
+	local p = W.ExactPlace(r.dest)
+	local began = zoneOf(r.from) == zone or zoneOf(r.fromZone) == zone
+	if (whole or began) and not (p and p.kind == "city") then
+		local d = W.drivers[r.driverKey] or W.hiddenDrivers and W.hiddenDrivers[r.driverKey]
+		if d and d.mapID and d.x and d.y then r.driverMap, r.driverX, r.driverY = d.mapID, d.x, d.y end -- (kept for a /reload)
+		local yards = W.YardsTo(r.driverMap, r.driverX, r.driverY)
+		if yards and yards > W.TOWN_YARDS then
+			r.wasFar = true
+			if not began then return took end
+			if not (r.tookBox or r.summonAccepted and r.state == "portal") then return false end -- (a yes to an earlier summon that came to nothing is none)
+			r.tookSeen = r.tookSeen or now()
+			return now() - r.tookSeen >= LAND_WAIT
+		end
+		if yards and r.wasFar and whole then return true end
+	end
+	-- standing there all along is not arriving: only after accepting a summon, or if we came from elsewhere
+	return took or not W.SamePlace(r.from, r.dest)
+end
+-- The player said yes to a summon box, Wuber's button or the game's own (Net.Heard's hook on ConfirmSummon).
+function Mod.tookBox()
+	local r = W.ride
+	if W.RideActive() and r.summonUp then r.tookBox = true end
+	local x = Mod.leaving -- (2.9.31) cancelled, and taken all the same: they stay, to pay, and the driver hears of the yes
+	if x and x.cancelled and not x.stop then
+		x.stop = true
+		W.SendTo(x.r.addr, "Y", x.r.id)
+	end
+end
+
 -- Checks whether the rider stands at the ride's destination now.
 function W.CheckArrival()
 	local r = W.ride
@@ -841,10 +918,7 @@ function W.CheckArrival()
 	local rank = RANK[r.state] or 0
 	if rank < RANK.ingroup or rank >= RANK.arrived then return end
 	if not W.HereIs(r.dest) then return end
-	-- standing there all along is not arriving: only after accepting a summon, or if we
-	-- came from elsewhere
-	if not r.summonAccepted and W.SamePlace(r.from, r.dest) then return end
-	arrive(r)
+	if landedThere(r) then arrive(r) end
 end
 
 -- (review 2.2 #14) Booked: the other drivers we whispered a Q in the last 5.5 min used to hear B, so they stopped pushing
@@ -1025,7 +1099,7 @@ local function heardStage(key, f)
 		r = reviveRide(key, id)
 		if r then r.acceptedAt = r.acceptedAt or now() end
 	end
-	if not r then return end
+	if not r then return goesOn(key, id, stage) end
 	r.heardAt = now()
 	if stage == "failed" then
 		-- the summon did not go through: back to waiting in the group. A summon box the game has put up stands.
@@ -1083,7 +1157,7 @@ local function heardQueue(key, f)
 	local position = W.Int(f[2])
 	if not id or not position or position < 1 then return end
 	local r = rideFrom(key, id) or reviveRide(key, id, "accepted")
-	if not r then return end
+	if not r then return goesOn(key, id) end
 	local place = clamp(position, 1, 40)
 	local same = r.position == place and r.etaAt
 	if r.position and r.position ~= place then -- (2.9.11: another place, so what a row said beside the old one is no word on this one)
@@ -1173,7 +1247,7 @@ function W.CheckRide()
 			if not r.paid then r.unpaid = true end -- as W.EndRide: no paid trip, no milestone, no rating
 			advance(r, "done")
 		else
-			W.SendTo(r.addr, "C", r.id) -- the driver's card goes too
+			W.SendTo(r.addr, "C", r.id, "t") -- the driver's card goes too (2.9.31: "t", out of time, nobody called it off; older ones read the id alone)
 			finish(r, limit[2])
 		end
 		return
@@ -1478,7 +1552,7 @@ W.On("CANCEL_SUMMON", function()
 	summonSeq = summonSeq + 1
 	local r = W.ride
 	if not W.RideActive() or r.state ~= "portal" then return end
-	r.summonUp, r.summonNoName = false, nil
+	r.summonUp, r.summonNoName, r.tookBox, r.tookSeen = false, nil, nil, nil
 	r.stage, r.stageSeen = "invited", STAGE_ORDER.invited
 	r.offerWatch = (r.offerWatch or 0) + 1
 	if r.ritual and r.ritual.phase == "s" then r.ritual = nil end
@@ -1674,7 +1748,7 @@ function Mod.lookRow(r, t)
 	if heard.at - (r.tookAt or r.acceptedAt or t) < SEEN.LATE then return end
 	if d.dest ~= r.dest or d.realm ~= row.realm or d.ver ~= row.ver or d.service ~= row.service then return end
 	if math.abs((d.rank or 0) - (row.rank or 0)) > SEEN.COUNT then return end
-	if W.HereIs(r.dest) or W.InviteBox(r) == "other" or not num(d.queue) then return end
+	if W.AlreadyAt(r.dest, d) or W.InviteBox(r) == "other" or not num(d.queue) then return end
 	if heard.state == "open" and line and d.queue < r.position then
 		local less = r.saidLess
 		if not less or d.queue < less.queue then r.saidLess = { queue = d.queue, place = r.position } end
@@ -1750,6 +1824,97 @@ function W.ThankDriver(r)
 	return true
 end
 
+-- (2.9.31) Out of the driver's group, looked at every LEAVE.EVERY seconds until the game says we are out (GROUP_LEFT) or LEAVE.PAID /
+-- LEAVE.CANCELLED seconds are over: in a loading screen the game has no names for the group, or lets the call go by. Never in combat, never
+-- with a new ride under way, never with somebody of the group we were in before.
+-- After a cancel only while no summon is about: with the box up the player answers it first (who takes it stays, to pay), and one
+-- that had begun gets LEAVE.RITUAL seconds to bring its box.
+local LEAVE = { EVERY = 3, PAID = 60, CANCELLED = 600, RITUAL = 60 }
+local function leaveNow(r)
+	local fn = type(C_PartyInfo) == "table" and C_PartyInfo.LeaveParty or nil
+	if type(fn) ~= "function" then fn = LeaveParty end
+	if not W.Try("leave", fn) then return false end
+	if not r.autoLeft then
+		r.autoLeft = true
+		if r == W.ride then fireRide(r) end
+	end
+	return true
+end
+local function boxTime()
+	local SI = rawget(_G, "C_SummonInfo")
+	local fn = type(SI) == "table" and SI.GetSummonConfirmTimeLeft or rawget(_G, "GetSummonConfirmTimeLeft")
+	local good, left = false, nil
+	if type(fn) == "function" then good, left = pcall(fn) end
+	return good and num(left) or 0
+end
+-- Whether every window that may have cast for this ride is one that knows a declined summon (2.9.31). An older one lists a rider who goes
+-- soon after the box as gone without paying.
+local function knowsNo(r)
+	local DR, d = W.Drive, W.drivers[r.driverKey] or r.askedRow
+	local apps = type(DR) == "table" and DR.apps or {}
+	local function new(k) return apps[k] ~= nil and W.VerAtLeast(apps[k].version, "2.9.31") end
+	if not (d and not d.told and d.ver and W.VerAtLeast(d.ver, "2.9.31") or new(r.driverKey)) then return false end
+	for k in pairs(W.GroupKeys(r.driverKey)) do
+		if (rideTeam(r, k) or r.summonedBy and W.Key(r.summonedBy) == k) and not new(k) then return false end
+	end
+	return true
+end
+local leaveLook
+local function leaveNext(x)
+	W.After(LEAVE.EVERY, function()
+		local t = now()
+		W.AfterCombat(function()
+			x.till = x.till + now() - t -- (a fight is no part of the time)
+			leaveLook(x)
+		end)
+	end)
+end
+function leaveLook(x)
+	if Mod.leaving ~= x or x.stop or now() > x.till or booking.active or W.RideActive() and W.ride ~= x.r then return end
+	leaveNext(x)
+	if x.cancelled then
+		x.summoned = x.summoned or x.begun or x.box
+		if W.InInstance() then return end
+		if boxTime() > 0 and not x.answered then x.box = true return end
+		if x.box then x.box, x.begun = nil, nil return end -- (just gone: the driver's window sees the answer first)
+		if x.begun and now() - x.at < LEAVE.RITUAL then return end
+	end
+	if not W.InGroup() or not rideGroup(x.r) then return end
+	if x.summoned and not knowsNo(x.r) then return end
+	if type(x.r.origGroup) == "table" then
+		for k in pairs(W.GroupKeys()) do
+			if x.r.origGroup[k] then x.stop = true return end
+		end
+	end
+	if not leaveNow(x.r) then x.stop = true end
+end
+local function leaveSoon(x)
+	x.at = now()
+	x.till = x.at + LEAVE.EVERY + (x.cancelled and LEAVE.CANCELLED or LEAVE.PAID)
+	Mod.leaving = x
+	leaveNext(x)
+	return x
+end
+W.On("GROUP_LEFT", function(category)
+	if Mod.leaving and num(category) ~= 2 then Mod.leaving.stop = true end -- (2: a battleground's own group)
+end)
+W.On("GROUP_JOINED", function(category)
+	-- (the invite taken as the ride was cancelled counts; a group joined later is the player's own wish)
+	local x = Mod.leaving
+	if x and num(category) ~= 2 and now() - x.at > LEAVE.EVERY then x.stop = true end
+end)
+W.On("CONFIRM_SUMMON", function() if Mod.leaving then Mod.leaving.box, Mod.leaving.answered = true, nil end end)
+W.OnLogin(function() -- (the box's own Decline)
+	local SI = rawget(_G, "C_SummonInfo")
+	if type(hooksecurefunc) ~= "function" or type(SI) ~= "table" or type(SI.CancelSummon) ~= "function" then return end
+	pcall(hooksecurefunc, SI, "CancelSummon", function() if Mod.leaving then Mod.leaving.answered = true end end)
+end)
+function Mod.leaveCancelled(r, begun)
+	if not (W.db and W.db.autoLeave) or r.crewRide or r.wasGrouped or r.paid or (r.paidSoFar or 0) > 0 or r.tookBox or r.summonAccepted then return end
+	if not W.InGroup() and not r.inviter then return end
+	Mod.cancelled.leave = leaveSoon({ r = r, cancelled = true, begun = begun, box = boxTime() > 0 or nil })
+end
+
 -- Leaves the driver's group 3 s after a paid ride (W.db.autoLeave), never in combat (it
 -- waits), and only when nobody from the group we were in before the ride is with us.
 function W.AutoLeave(r)
@@ -1757,23 +1922,7 @@ function W.AutoLeave(r)
 	-- already in a group (even the driver's own) when booking: that group is the rider's to keep
 	if r.wasGrouped then return false end
 	r.leaveQueued = true
-	W.After(3, function()
-		W.AfterCombat(function()
-			if W.ride ~= r and W.RideActive() then return end -- a new ride already
-			if not W.InGroup() or not rideGroup(r) then return end
-			if type(r.origGroup) == "table" then
-				for k in pairs(W.GroupKeys()) do
-					if r.origGroup[k] then return end
-				end
-			end
-			local fn = type(C_PartyInfo) == "table" and C_PartyInfo.LeaveParty or nil
-			if type(fn) ~= "function" then fn = LeaveParty end
-			if W.Try("leave", fn) then
-				r.autoLeft = true
-				if r == W.ride then fireRide(r) end
-			end
-		end)
-	end)
+	if W.InGroup() then leaveSoon({ r = r }) end
 	return true
 end
 
@@ -2243,7 +2392,11 @@ do
 	-- minute ago; a later driver may have moved or raised the price since)
 	-- (the one reader of the driver table here: Net.DriverList's open list, which already leaves out a told row)
 	local function openFor(place, cap, busyToo)
-		return W.DriverList and W.DriverList.OpenFor and W.DriverList.OpenFor(place, cap, busyToo) or {}
+		local all = W.DriverList and W.DriverList.OpenFor and W.DriverList.OpenFor(place, cap, busyToo) or {}
+		if not all[1] or not W.AlreadyAt(place) then return all end
+		local far = {} -- (2.9.31) a rider in that zone already: the drivers who are not beside them
+		for _, d in ipairs(all) do if not W.AlreadyAt(d.dest, d) then far[#far + 1] = d end end
+		return far[1] and far or all
 	end
 
 	local function pickOf(d)
@@ -2333,7 +2486,7 @@ do
 	function W.Booking.Start(place, maxCopper)
 		if W.net and W.net.cantSend then return nil, "nonet" end
 		if W.RideActive() or booking.active then return nil, "active" end
-		local here = W.AlreadyAt(place)
+		local here = W.AlreadyAt(place, true)
 		if here then return nil, "here", here end
 		local plan = W.Booking.Plan(place, maxCopper)
 		booking.place = place
