@@ -319,6 +319,7 @@ drawn	Bring %d clickers
 drawn	Bring clickers
 drawn	Busy & few drivers
 drawn	Busy hour in %d min
+drawn	Button sounds
 drawn	Button: your click sends them.
 drawn	Buyer is at an Inn.
 drawn	Buyer is not at an Inn.
@@ -1192,6 +1193,7 @@ drawn	The game refused the trade
 drawn	The island
 drawn	The lights over other drivers' heads.
 drawn	The network is unavailable
+drawn	The pop when you click something in Wuber.
 drawn	The portal is up
 drawn	The short line a driver adds under their place.
 drawn	The summon is at %s: check your world map to see it.

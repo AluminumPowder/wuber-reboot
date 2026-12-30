@@ -4787,6 +4787,10 @@ L["Asks players with Wuber who can click your portal. Nobody is invited until yo
 L["Tells Warlocks with Wuber that you can click. You join nobody until you accept an invite."] = "告訴使用 Wuber 的術士你可以點擊。在你接受邀請之前，不會加入任何人的小隊。"
 L["Stop driving"] = "停止駕駛"
 
+L["Button sounds"] = "按鈕音效"
+L["The pop when you click something in Wuber."] = "在 Wuber 中點擊時的提示音。"
+L["Off: buttons are silent. Every other sound still plays."] = "關閉：按鈕不再發聲，其他音效照常播放。"
+
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["Your driver will wait until you're out."] = "你的司機會等你出來。"
 -- L["worth %s of your time"] = "值 %s 的時間"

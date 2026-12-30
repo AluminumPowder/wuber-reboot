@@ -28,7 +28,7 @@ test("setrows data: a new player's settings stand as they always did", function(
 		suggestions = true, showDriverNotes = true, listButtons = false, thankSellers = true, acceptSeller = false,
 		eatsOff = true, eatsMark = true, stowOff = true, stowEasy = false, ballerShades = true, ballerOthers = true, glowMine = true,
 		glowOthers = true, groupShare = true, autoAccept = true, autoLeave = true, mapPins = true, minimap = true, sound = true,
-		soundMaster = false, leadSound = true, reduceMotion = false, plates = true, xmasHat = true,
+		clickSound = true, soundMaster = false, leadSound = true, reduceMotion = false, plates = true, xmasHat = true,
 	}
 	for id, on in pairs(want) do eq(Rows.Value(id), on, id) end
 	eq(Rows.Value("driverSounds"), "all") eq(Rows.Value("fx"), "full")
@@ -42,7 +42,7 @@ local SAVED = {
 	{ "thankSellers", true, false }, { "acceptSeller", true, false }, { "ballerShades", true, false }, { "ballerOthers", true, false }, { "glowMine", true, false },
 	{ "glowOthers", true, false }, { "groupShare", true, false }, { "autoAccept", true, false }, { "autoLeave", true, false },
 	{ "mapPins", true, false }, { "minimap", false, true, "minimapHidden" }, { "sound", true, false }, { "soundMaster", true, false },
-	{ "leadSound", true, false }, { "reduceMotion", true, false }, { "xmasHat", true, false }, { "eatsMark", true, false },
+	{ "clickSound", true, false }, { "leadSound", true, false }, { "reduceMotion", true, false }, { "xmasHat", true, false }, { "eatsMark", true, false },
 	{ "flightOffers", true, false }, { "flightOffers", true, false, "birdTip" }, { "plates", true, false }, { "plates", true, false, "emblems" },
 }
 test("setrows data: a click saves the setting, says so once, and the page reads it back", function()
