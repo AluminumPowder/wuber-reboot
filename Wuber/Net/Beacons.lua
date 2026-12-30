@@ -626,7 +626,10 @@ local function hourLook()
 	end
 	if not any then return end
 	for key, d in pairs(W.drivers) do -- (3.0.1: the hour's fare is under the lowest one again)
-		if cheap(key, d) then W.hiddenDrivers[key], W.drivers[key] = d, nil end
+		if cheap(key, d) then
+			W.hiddenDrivers[key] = d
+			W.drivers[key] = nil
+		end
 	end
 	W.DriversChanged()
 end
