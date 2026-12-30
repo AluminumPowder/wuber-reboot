@@ -220,7 +220,7 @@ test("paused 303: a crew that is grouped: Close, Pause or no Soul Shards in one 
 				elseif STOP[how] then STOP[how](cl[who]) end
 				w:advance(3)
 				local before = #w.invites
-				cl[lead]:fire("CHAT_MSG_WHISPER", "WTB summon to Undercity", T.BOB, "", "", "", "", 0, 0, "", 0, 0, "Player-1-0000ABCD")
+				cl[lead]:fire("CHAT_MSG_WHISPER", "WTB summon to Undercity", T.BOB, "", "", "", "", 0, 0, "", 0, 0, "Player-1-0301")
 				w:advance(20)
 				eq(#w.invites > before, how == "none", how .. " by " .. who .. ", " .. lead .. " leads: invited")
 				T.clean(w)
