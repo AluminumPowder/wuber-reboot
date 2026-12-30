@@ -71,7 +71,7 @@ not the folder.
 |---|---|---|
 | `Wuber/Core/` | 16 | 9339 |
 | `Wuber/Locales/` | 9 | 48893 |
-| `Wuber/Net/` | 42 | 35167 |
+| `Wuber/Net/` | 42 | 35171 |
 | `Wuber/Theme/` | 7 | 13236 |
 | `Wuber/Theme/Skins/` | 10 | 1145 |
 | `Wuber/FX/` | 4 | 7437 |
@@ -80,14 +80,14 @@ not the folder.
 | `Wuber/UI/Rider/` | 17 | 16391 |
 | `Wuber/UI/Settings/` | 5 | 6912 |
 | `Wuber/UI/Map/` | 4 | 3122 |
-| `Wuber/Drive/` | 30 | 32817 |
+| `Wuber/Drive/` | 30 | 32950 |
 | `Wuber/UI/Driver/` | 19 | 22012 |
 | `Wuber/Eats/` | 11 | 4957 |
 | `Wuber/UI/Eats/` | 6 | 3408 |
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1827 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 233787 |
+| total | 218 | 233924 |
 
 ### Features
 
@@ -356,7 +356,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/transport_test.lua` (not written yet); standalone: no
 
 #### 33. Net.Beacons
-`Wuber/Net/Beacons.lua`, 2784 lines. D/X/Q both ways: drivers heard by riders (heardBeacon, W.DriversSorted, W.Prominence, W.Ping) and the driver side (provider/engine, W.SendBeacon, the whisper push to riders, Q answers, W.SetDriving).
+`Wuber/Net/Beacons.lua`, 2788 lines. D/X/Q both ways: drivers heard by riders (heardBeacon, W.DriversSorted, W.Prominence, W.Ping) and the driver side (provider/engine, W.SendBeacon, the whisper push to riders, Q answers, W.SetDriving).
 
 - API: W.hiddenDrivers, W.ExpireDrivers, W.HiddenByMe, W.IsHidden, W.HeardDriver, W.DriversChanged, W.DriversSorted, W.OwnWordFirst, W.LowerFare, W.OwnWordRows, W.RowStanding (2.9.6: a driver's own word counts before others'), W.VigStanding, W.PickBefore (2.9.8: who goes before the price is compared), NETK.{PLACE_FAR,PLACE_ZONE,PLACE_WINDOW,PLACE_RETURNS,PLACE_SETTLE,PLACE_MOVES,PLACE_NAMES} (2.9.9: a driver stays at one place), W.EvenNumber, W.TieRank (2.9.6: who comes first at one price), W.OrderPrice (2.9.6: a lowered price settles before it counts for the order), W.Prominence, CX.ping, W.Ping, W.provider, W.engine, W.DriverImpl, W.SetEngine, W.SetLocalDriver, W.Provider, W.DriverBeacon, W.BeaconFor, W.PriceOk, W.RealmHere, W.CleanRealm, CX.isolated, CX.beacon, CX.found, W.SendBeacon, W.RiderBooked, W.SetDriving, W.ChannelTestD (Net.Channels' test of a name: her unchanged D there), W.RealmClaimTag, W.HeardRealmClaim, W.RealmClaims, W.ResetRealmClaims (2.9.0: realm type learned from other players, D field 32, Q field 9), W.GlowTier, W.GlowOf (2.9.0 GLOW UP: a driver's tier as heard), W.Unchecked, NETK.{REACH_AGAIN,REACH_SETTLE,REACH_SILENT,REACH_SAVED}, Mod.bounced, Mod.reached, Mod.restoreReach (2.9.14: whom my whispers get to), Mod.list, Mod.waiting, Mod.waitsFor, Mod.takenBack, W.AskingDrivers, NETK.{REACH_GATE,REACH_HOLD,REACH_MOSTLY,REACH_TOLD,REACH_OPEN,REACH_QUEUE} (2.9.15: the one way onto the list), Mod.toldFirst, NETK.REACH_FIRST (2.9.21), Mod.checking (3.0.0), Mod.tooLow (3.0.1), Mod.answeredClosed, Mod.sayClosed (3.0.3: "closed" as the answer to a request, heard and said), NETK.PAUSE_GAP, W.InMyGuild, W.GuildRideWith (2.8.2: "Guild rides on the house", D field 31), NETK.{PRICE_SETTLE,PRICE_SLIP,PRICE_KEEP,RIDER_KEEP,PUSH_MAX,REPLY_QUIET,REPLY_CAP,STAGGER_MAX,BOOKED_FOR,DRIVER_TTL_WHISPER,PRICE_GRACE_WHISPER}
 - Uses: Net.Base, Net.Community, Net.Transport; Later: Net.Counts (W.CountBelieved: D field 22), Net.Vig (fit: a D that takes a row), Net.DriverList (W.DriverList.Quiet), FX.Emblem (W.EmblemHeard: beacon D field 20, W.EmblemFlag: our D field 20 and Q field 2), Net.Channels (dirty, room, dirtySent: a dropped D goes once when one would pass)
@@ -1172,7 +1172,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/map/map_test.lua` (not written yet); standalone: no
 
 #### 135. Drive.Core
-`Wuber/Drive/Core.lua`, 1710 lines. Driver engine core (was Drive_Core.lua).
+`Wuber/Drive/Core.lua`, 1711 lines. Driver engine core (was Drive_Core.lua).
 
 - API: W.Drive, DR.SHARD_ITEM, DR.RITUAL_ID, DR.RITUAL_NAME, DR.MACRO_MAX, DR.TEXT_MAX, DR.customers, DR.units, DR.peers, DR.apps, DR.session, DR.ignored, DR.helpers, DR.comm, DR.KEYWORDS, DR.OPT_DEFAULTS, DR.OPT_LATE, DR.Opt, DR.CHAR_KEYS, DR.CleanOpt, DR.InitDB, DR.opts, DR.char, DR.CharOnce, DR.Changed, DR.Alert, DR.PUBLIC_POPUP, DR.PUBLIC_WARNING, DR.SetAutoPublic, DR.PlacePublicWarning, DR.RestorePublicWarning, DR.QuestionFront, DR.QuestionBack (a question in the game's pop-up, in front of Wuber's window), DR.Lock, DR.Class, DR.IsWarlock, DR.InCrew, DR.Role, DR.Active, DR.SetRunner, DR.IsRunner, DR.CaptainKey, DR.Captain, DR.IsCaptain, DR.CrewEntry, DR.IsCrewKey, DR.IsCrew, DR.TrustKey, DR.SteerKey (whose word changes settings and the block list: my own windows and my captain), DR.SteerRefused, DR.GoldKey (whose word counts about what a ride costs), DR.NoWarlock (the game shows another class), DR.IsBellKey, DR.Crew, DR.SetCrewMember, DR.DropCrewMember, DR.AddPlainHelper, DR.AddPlainSummoner, DR.CREW_MAX, DR.SummonerHasApp, DR.InRaid, DR.InGroup, DR.GroupSize, DR.IsLeader, DR.IsLeaderKey, DR.Roster, DR.Visible, DR.SameMap, DR.Here, DR.Online, DR.Dead, DR.UnitClassKey, DR.Shards, DR.Ritual, DR.CantSummon, DR.RITUAL_LEVEL, DR.RitualCooldown, DR.Dest, DR.MaxGroup, DR.FinishedInGroup, DR.FreeSeats, DR.MergeRetired, DR.ImportRR, DR.Snapshot, DR.stayUntil, DR.IsStaying, DR.ClearStay, DR.ExpiredStayCrew, DR.ApplyStay, DR.RestoreQueue, DR.on
 - Uses: (none); Later: UI.Kit (StrataRank), Drive.Service (DR.SetOpt, DR.WhoShown, DR.RecentPaidSave/Load with the queue snapshot), Drive.Book (DR.BookOwn)
@@ -1276,9 +1276,9 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/drive/raid_test.lua`; standalone: no
 
 #### 148. Drive.Log
-`Wuber/Drive/Log.lua`, 1982 lines. Earnings log and stats (was Drive_Log.lua).
+`Wuber/Drive/Log.lua`, 2110 lines. Earnings log and stats (was Drive_Log.lua).
 
-- API: W.Drive, DR.Log, DR.LogRide, DR.LogTeamRide, DR.LogRaid, DR.RaidCount, DR.LogAsk, DR.LogNet, DR.LogRivals, DR.Rivals, DR.LogTick, DR.ResetStats, DR.RestoreStats, DR.ResetEarnings, DR.Stats, DR.DayStart, DR.LogSince, DR.LogTotals, DR.Hours, DR.BestHours, DR.TryHours, DR.BusySoon, DR.DrivenSoFar, DR.ServerDay, DR.Streak, DR.TonightRides, DR.IsBestNight, DR.EarningsRecords, DR.WDAYS, DR.Heatmap, DR.RideCount, DR.RecentRides, DR.RidersHelped, DR.ShiftCheck, DR.ShiftSummary, DR.LogReport, DR.LogPrune, DR.SummonAvg (FEAT-01: the usual summon time of the last 20 whole rides; 2.6.0: the median, so one slow ride does not move it), DR.CountAuto, DR.CountWrong, DR.AutoRecord, DR.AutoRecordText, DR.CountRide (a full fare from a rider who left the group a moment ago: Drive.Queue's applyPaid), DR.LogGuildLanded (3.0.0: the 0g line of a guild ride known as one only after landing: Drive.Book), DR.LogRating, DR.RatingSummary, DR.MedalStats, DR.LogThankYou, DR.HearThank, DR.RecentThanks, DR.MoreGold (3.0.0: the lines that hold more gold for a ride another line began), DR.RidesEdits (2.8.2: how many rides lines were rewritten in place, for Core.Wrapped's memory)
+- API: W.Drive, DR.Log, DR.LogRide, DR.LogTeamRide, DR.LogRaid, DR.RaidCount, DR.LogAsk, DR.LogNet, DR.LogRivals, DR.Rivals, DR.LogTick, DR.ResetStats, DR.RestoreStats, DR.ResetEarnings, DR.Stats, DR.DayStart, DR.LogSince, DR.LogTotals, DR.Hours, DR.BestHours, DR.TryHours, DR.BusySoon, DR.DrivenSoFar, DR.ServerDay, DR.Streak, DR.TonightRides, DR.IsBestNight, DR.EarningsRecords, DR.WDAYS, DR.Heatmap, DR.RideCount, DR.RecentRides, DR.RidersHelped, DR.ShiftCheck, DR.ShiftSummary, DR.LogReport, DR.LogPrune, DR.SummonAvg (FEAT-01: the usual summon time of the last 20 whole rides; 2.6.0: the median, so one slow ride does not move it), DR.CountAuto, DR.CountWrong, DR.AutoRecord, DR.AutoRecordText, DR.CountRide (a full fare from a rider who left the group a moment ago: Drive.Queue's applyPaid), DR.LogGuildLanded (3.0.0: the 0g line of a guild ride known as one only after landing: Drive.Book), DR.LogRating, DR.RatingSummary, DR.MedalStats, DR.LogThankYou, DR.HearThank, DR.RecentThanks, DR.MoreGold (3.0.0: the lines that hold more gold for a ride another line began), DR.RiderLines, DR.RiderKeys, DR.RidesCut, DR.LogRewritten (3.0.2), DR.RidesEdits (2.8.2: how many rides lines were rewritten in place, for Core.Wrapped's memory)
 - Uses: (none); Later: Drive.Book (DR.RideTimes)
 - Events: listens Listen DRIVE_RAID_DONE, Listen DRIVE_PAID, Listen DRIVE_BACK, Listen DRIVE_STATE, Listen DRIVE_PAID, Listen DRIVE_STATE, Listen DRIVE_LOG, Listen DRIVE_STATE, Listen SETTINGS, login; fires DRIVE_LOG, DRIVE_EARNINGS_RESET, DRIVE_NEWS ("firstFare")
 - Test: `tests/round4.lua,` (not written yet); standalone: no
@@ -1372,7 +1372,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/drive/glow_count_test.lua,` (not written yet); standalone: no
 
 #### 160. Drive.Book
-`Wuber/Drive/Book.lua`, 1309 lines. the driver's customer book (round 9, Y1 and Y3): one note per rider, the Gifted stamp and the "Get Wuber" stamp, the facts the earnings log already has (rides, last ride, last place), and the book's sync between this driver's OWN crew windows (addon whispers to trusted crew members only).
+`Wuber/Drive/Book.lua`, 1313 lines. the driver's customer book (round 9, Y1 and Y3): one note per rider, the Gifted stamp and the "Get Wuber" stamp, the facts the earnings log already has (rides, last ride, last place), and the book's sync between this driver's OWN crew windows (addon whispers to trusted crew members only).
 
 - API: DR.BOOK, DR.BookEntry, DR.SetNote, DR.SetGifted, DR.CanGift, DR.GiftRide, DR.GiftUndo, DR.GiftSettle, DR.GiftPaid, DR.GiftDue (3.0.0), DR.GuildHouseRide, DR.GuildHouseLabel (2.8.2), DR.GuildHouseCheck, DR.GuildHouseSweep, DR.GuildHouseOn, DR.GuildHouseFree, DR.GuildHouseUnknown, DR.GuildHouseBooked, DR.GuildHouseLook, DR.GuildHouseWaits, DR.GuildHouseHint (3.0.0), DR.CustomerFacts, DR.Customers, DR.GetAppState, DR.ServeHold, DR.SetServeHold, DR.OopsHold, DR.OopsMigrate, DR.LiftOopsHold, DR.OwesFare, DR.HasWuber, DR.AskGetApp, DR.GetAppOwed, DR.GetAppSent, DR.BookShareOn, DR.BookOwn, DR.SetBookOwn, DR.BookPeers, DR.BookHeard, DR.BookTick, DR.BookBacklog, DR.Regulars, DR.SetRegulars, DR.SetRegularsPart, DR.RegularPrice, DR.RideTimes (3.0.0: when a player paid, for Drive.Log's count of rides)
 - Uses: (none); Later: Drive.Trade (DR.GiftTrade, DR.TradeWith, DR.TradePaying: the trade that is open with the rider), Drive.Mail (DR.MailNote, DR.MailList: DR.Customers lists a rider whose mail was seen; DR.MailRecord: OwesFare), (Drive.Core, Drive.Team, Drive.Chat and Drive.Log load earlier: reached through DR at run time: DR.Crew, DR.TrustKey, DR.peers, DR.Whisper, DR.CommBacklog, DR.ChatMode, DR.Log, DR.Opt, DR.IsCrewKey, DR.WuberLine, DR.TPREFIX)

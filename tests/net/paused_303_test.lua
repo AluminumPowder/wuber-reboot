@@ -228,3 +228,21 @@ test("paused 303: a crew that is grouped: Close, Pause or no Soul Shards in one 
 		end
 	end
 end)
+
+test("paused 303: a driver who pauses and goes on all evening tells it less and less often, and the last word is right", function()
+	local w, d, r, key = pair()
+	local function flap(secs)
+		local since, on = #w.addonLog, true
+		for _ = 1, secs / 31 do
+			on = not on
+			d.W.Drive.SetPaused(not on)
+			w:advance(31)
+		end
+		if not on then d.W.Drive.SetPaused(false) end
+		return whispered(w, "D", since)
+	end
+	local n = flap(620)
+	ok(n <= 9, "twenty changes in ten minutes, one rider: " .. n .. " whispers (one for each before)")
+	ok(until_(w, 121, function() return state(r, key) == "open" end), "the last word comes within two minutes")
+	T.clean(w)
+end)

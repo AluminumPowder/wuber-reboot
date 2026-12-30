@@ -2485,6 +2485,7 @@ end
 -- At once, then once in NETK.PAUSE_GAP s; a rider with a ride of ours hears nothing of it. Whom a round told of the pause is told of its
 -- end too (push.held), also when their question is older than NETK.RIDER_KEEP by then: else a short pause would last for minutes there.
 NETK.PAUSE_GAP = 30
+NETK.PAUSE_GAP_MAX = 120
 -- paused: as it was a second ago; due: it changed since the last round; at: when that was; held: [key] = { addr, at }
 local push = { online = false, held = {} }
 local function pushOver(t)
@@ -2499,7 +2500,10 @@ end
 local function pushPause(b, t)
 	local paused = b.state == "paused"
 	if paused ~= push.paused then push.paused, push.due = paused, true end
-	if not push.due or push.at and t - push.at < NETK.PAUSE_GAP then return end
+	if not push.due or push.at and t - push.at < (push.gap or NETK.PAUSE_GAP) then return end
+	-- (who pauses and goes on again and again, short of Soul Shards say, tells it less and less often: every round is a whisper to each)
+	local again = push.at and t - push.at < 2 * (push.gap or NETK.PAUSE_GAP)
+	push.gap = again and math.min(2 * (push.gap or NETK.PAUSE_GAP), NETK.PAUSE_GAP_MAX) or NETK.PAUSE_GAP
 	push.due, push.at = nil, t
 	if not paused then pushOver(t) end
 	for key, r in pairs(fb.riders) do
@@ -2538,7 +2542,7 @@ local function tickPush(b)
 	if push.online then
 		pushPause(b, t)
 	else
-		push.online, push.paused, push.due, push.at = true, b.state == "paused", nil, nil
+		push.online, push.paused, push.due, push.at, push.gap = true, b.state == "paused", nil, nil, nil
 		if not push.paused then pushOver(t) end
 		local sig = signature(b)
 		for key, r in pairs(fb.riders) do
