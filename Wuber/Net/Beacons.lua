@@ -16,7 +16,7 @@
 --   W.GlowTier, W.GlowOf (2.9.0 GLOW UP: a driver's tier as heard),
 --   W.Unchecked, NETK.{REACH_AGAIN,REACH_SETTLE,REACH_SILENT,REACH_SAVED}, Mod.bounced, Mod.reached, Mod.restoreReach (2.9.14: whom my whispers get to),
 --   Mod.list, Mod.waiting, Mod.waitsFor, Mod.takenBack, W.AskingDrivers, NETK.{REACH_GATE,REACH_HOLD,REACH_MOSTLY,REACH_TOLD,REACH_OPEN,REACH_QUEUE} (2.9.15: the one way onto the list), Mod.toldFirst, NETK.REACH_FIRST (2.9.21), Mod.checking (3.0.0), Mod.tooLow (3.0.1),
---   Mod.answeredClosed, Mod.sayClosed (3.0.3: "closed" as the answer to a request, heard and said), NETK.PAUSE_GAP,
+--   Mod.answeredClosed, Mod.sayClosed (3.0.3: "closed" as the answer to a request, heard and said), Mod.turnSigns (3.0.3), NETK.PAUSE_GAP,
 --   W.InMyGuild, W.GuildRideWith (2.8.2: "Guild rides on the house", D field 31), NETK.{PRICE_SETTLE,PRICE_SLIP,PRICE_KEEP,RIDER_KEEP,PUSH_MAX,REPLY_QUIET,REPLY_CAP,STAGGER_MAX,BOOKED_FOR,DRIVER_TTL_WHISPER,PRICE_GRACE_WHISPER}
 -- Internals: glowRow, otherType, askerBooked, beaconFor, chanFlag, dangerLevel, heardBeacon, heardPing, heardWhisperPing, impl, tickBeacon,
 --   tickPass (the passphrase flag to whisper riders riding with us), whisperBeacon; hook slots noteOnline (set by Net.Favourites), noteDirectory (Net.Discovery),
@@ -2122,6 +2122,7 @@ end
 function W.SendBeacon()
 	local b = beaconFor(nil)
 	if not b then
+		W.Safe("signs", Mod.turnSigns)
 		if beacon.online then
 			beacon.online, beacon.sig, said, saidOn = false, nil, nil, {}
 			W.SendChannel("X")
@@ -2136,6 +2137,7 @@ function W.SendBeacon()
 		end
 		return false
 	end
+	if not beacon.online then W.Safe("signs", Mod.turnSigns, b) end
 	if not (W.OnNetwork() or W.CommunityIndex()) then return false end
 	local wait = NETK.BEACON_GAP - (now() - beacon.at)
 	if beacon.online and wait > 0 then
@@ -2514,9 +2516,34 @@ local function pushPause(b, t)
 		end
 	end
 end
+-- (3.0.3) I close (b: none) or open: my whispers that still wait for somebody and say otherwise leave as what is true now (Net.Transport
+-- turnSigns), or who heard my X on the channel a moment ago has me as open again. Closed and open again within a second, the tick below
+-- saw neither: whom my X was said to (push.turned) is told that I am open.
+function Mod.turnSigns(b)
+	TransportMod.turnSigns(b and "X" or "D", function(key, addr)
+		local mine, t = beaconFor(key), now()
+		if (mine ~= nil) ~= (b ~= nil) then return nil end
+		if b then
+			told[key] = { sig = signature(mine), at = t, rest = restSig(mine), paused = mine.state == "paused" }
+			beaconedPrices[mine.price], whisperPrices[mine.price] = t, t
+			return W.Encode("D", beaconArgs(mine, key))
+		end
+		told[key] = { sig = "X", at = t }
+		push.turned = push.turned or {}
+		push.turned[key] = addr
+		return W.Encode("X")
+	end)
+end
 local function tickPush(b)
 	local t = now()
 	pruneRiders(t)
+	local turned = push.turned
+	push.turned = nil
+	for key, addr in pairs(b and turned or {}) do
+		if told[key] and told[key].sig == "X" and not owed[key] and not askerBooked(key) then
+			owed[key] = { key = key, addr = addr, at = t, repeats = 0, notice = true }
+		end
+	end
 	if not b then
 		if push.online then
 			push.online, closedAt = false, t

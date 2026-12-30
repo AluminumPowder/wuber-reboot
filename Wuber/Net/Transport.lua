@@ -9,7 +9,7 @@
 --   (Net.Beacons: the waiting whispers that are not a K), Mod.flyRoom(), Mod.kRoom() (Net.Discovery: whether the outbox has room for a whispered K), and
 --   Mod.summonLeft() (3.0.0: the seconds of the open summon), Mod.canTake(), Mod.summonTaken(r) and Mod.taking (3.0.0, for Net.Rides: a
 --   summon taken in the game's own box),
---   Mod.queuedFor(kind, key) (Net.Flights: is there room for a flight price, is one still waiting for this player),
+--   Mod.turnSigns (3.0.3, Net.Beacons), Mod.queuedFor(kind, key) (Net.Flights: is there room for a flight price, is one still waiting for this player),
 --   Mod.namesLeft(key, text) (set by Net.Discovery: called when a whispered K has left for that player), Mod.proofWanted(key, text)
 --   (set by Net.Vig: the text of a question to that player, which may ask for their proof as well), Mod.proofNow (set by
 --   Net.Vig while it sends a proof that is an answer by itself), Mod.proofAsk (3.0.0, the same while it asks for a proof alone: that
@@ -687,6 +687,7 @@ local function priority(chan, kind, urgent, route)
 	if route then return 3 end -- the guild and group route waits with the channel
 	-- (2.9.19: a VIG proof on the channel takes its turn among the answers; behind them it never left a busy driver's outbox)
 	if chan == "CHANNEL" then
+		if kind == "X" then return 1 end -- (3.0.3: seat)
 		local slots = W.Mod("Net.ChannelSlots") -- (no such function: updated, and only /reload typed so far)
 		return (kind == "D" or kind == "X" or kind == "VG" or kind == "Q" and slots.tester and not slots.tester()) and 2 or 3
 	end
@@ -729,6 +730,27 @@ local function answersWaiting()
 	return n
 end
 
+-- An item's place in the line: ahead of every message of a lower priority still waiting (a K by whisper counts as half a step
+-- lower), and for channel beacons and a rider's question on the channel ahead of waiting whispers at priority 2.
+-- (3.0.3) An X on the channel goes ahead of everything (behind another X, for my other name): one message tells everybody that I closed.
+-- Behind the refusals to those who waited, a second each, the others went on asking me for a ride.
+local function seat(item, urgent)
+	local at, chan, kind = #queue + 1, item.chan, item.kind
+	local isX = chan == "CHANNEL" and kind == "X"
+	local first = chan == "CHANNEL" and item.prio == 2 and (kind == "D" or kind == "Q")
+	for i, other in ipairs(queue) do
+		local op = other.prio or 3
+		if isX and not (other.chan == "CHANNEL" and other.kind == "X")
+			or (other.ord or op) > item.ord
+			or (first and op == item.prio and other.chan == "WHISPER")
+			or (urgent and op == item.prio and other.kind ~= "D") then
+			at = i
+			break
+		end
+	end
+	return at
+end
+
 local function enqueue(chan, target, kind, text, coalesce, done, urgent, route, onName)
 	local stale -- a waiting beacon that an urgent newer one replaces: it goes only once the new one is really queued
 	if coalesce then
@@ -739,7 +761,15 @@ local function enqueue(chan, target, kind, text, coalesce, done, urgent, route, 
 				elseif item.proof and not Mod.proofAsk then
 					table.remove(queue, i) -- (3.0.0: an ordinary question takes the place it has without that one)
 				else
+					local turned = chan == "CHANNEL" and (item.kind == "X") ~= (kind == "X")
 					item.text, item.kind, item.target, item.tries = text, kind, target, 0
+					if turned then -- (3.0.3: the X to the front; a D in the place of an X that has not left goes where a D goes)
+						item.prio = priority(chan, kind)
+						item.ord = Mod.callNow and item.prio == 2 and 1.5 or item.prio
+						table.remove(queue, i)
+						table.insert(queue, seat(item, urgent), item)
+						if kind == "X" then W.FlushQueue() end
+					end
 					return true
 				end
 				break
@@ -765,7 +795,6 @@ local function enqueue(chan, target, kind, text, coalesce, done, urgent, route, 
 	if kind == "Q" and Mod.proofAsk then item.proof, item.ord = true, prio + 0.5 end -- (3.0.0 Net.Vig: for a proof alone, behind every other question)
 	local ord = item.ord
 	local late = ord > prio -- (names for a peer, a question for a proof alone: the first thing to wait and to give way)
-	local first = isBeacon or chan == "CHANNEL" and kind == "Q" and prio == 2 -- (ahead of the whispers that wait)
 	if prio == 4 then
 		local low = 0
 		for _, item in ipairs(queue) do if item.prio == 4 then low = low + 1 end end
@@ -806,25 +835,14 @@ local function enqueue(chan, target, kind, text, coalesce, done, urgent, route, 
 			dropped(kind, "gave-way-too-many-waiting", target)
 			return false
 		end
-		if wp > 1 or prio > 1 or #queue >= NETK.MAX_QUEUE + 20 then evict(worst) end
+		if wp > 1 or prio > 1 or #queue >= NETK.MAX_QUEUE + 20 and not isBeacon then evict(worst) end -- (3.0.3: no refusal is lost for an X)
 	end
 	if stale then
 		for i, other in ipairs(queue) do
 			if other == stale then table.remove(queue, i) break end
 		end
 	end
-	local at = #queue + 1
-	-- ahead of every message of a lower priority still waiting (a K by whisper counts as half a step lower), and for channel
-	-- beacons and a rider's question on the channel ahead of waiting whispers at priority 2
-	for i, other in ipairs(queue) do
-		local op = other.prio or 3
-		if (other.ord or op) > ord
-			or (first and op == prio and other.chan == "WHISPER")
-			or (urgent and op == prio and other.kind ~= "D") then
-			at = i
-			break
-		end
-	end
+	local at = seat(item, urgent)
 	-- (3.0.0) a driver's yes goes ahead of the places in the queue (P) that wait for other riders just before it: who hears no yes in time asks
 	-- another driver, and with a few riders at once every P cost the next yes a second. Nothing overtakes another message to the same player.
 	-- The same for a step of somebody's ride (S, G): "we summon you now" went out a second late, or not at all, behind somebody's place.
@@ -1290,6 +1308,17 @@ function Mod.kRoom()
 		if item.prio == 2 and item.chan == "WHISPER" then low = low + 1 end
 	end
 	return low < NETK.MAX_LOW
+end
+-- (3.0.3) Net.Beacons, when I close or open: each sign of mine (from: "D", or "X") that still waits for one player keeps its place and
+-- leaves as what is true now: the text says(key, name) gives (nil: as it is).
+function Mod.turnSigns(from, says)
+	local function turn(it)
+		local key = it.kind == from and it.chan ~= "CHANNEL" and W.Key(it.target)
+		local text = key and says(key, it.target)
+		if text then it.kind, it.text = text:sub(1, 1), text end
+	end
+	for _, item in ipairs(queue) do turn(item) end
+	for _, h in pairs(ask.held) do for _, it in ipairs(h.items) do turn(it) end end
 end
 -- (2.9.15) Net.Vig: whether a proof with an answer's place (proofNow) waits here, whoever it is for.
 function Mod.proofWaits()
