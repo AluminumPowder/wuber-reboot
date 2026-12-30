@@ -124,6 +124,7 @@ local KEYWORDS = W.LWords(function() return {
 	[W.L["Christmas hat"]] = W.L["christmas xmas santa hat holiday festive head overhead plates"], -- (2.9.0) the search words of a settings row
 	[W.L["Turn on friendly nameplates"]] = W.L["nameplates plates names"],
 	[W.L["Minimap button"]] = W.L["minimap icon button"],
+	[W.L["Danger warnings"]] = W.L["Danger at the landing spot"], -- (3.0.2)
 	[W.L["Effects"]] = W.L["animations portals sparkles motion calm graphics fx"],
 	[W.L["Reduce motion"]] = W.L["animations slide sliding still calm fade accessibility"], -- design 2
 	[W.L["Sounds"]] = W.L["sound volume audio noise chime ping alert mute quiet"] .. " " .. W.L["notification notifications"],
@@ -261,7 +262,7 @@ local ON = {}
 for id in ("favOnline flightMapCard suggestions showDriverNotes thankSellers eatsMark ballerShades "
 	.. "ballerOthers glowMine glowOthers groupShare autoAccept autoLeave mapPins myEmblem sound clickSound leadSound xmasHat"):gmatch("%S+") do ON[id] = true end
 -- off until the player turns it on:
-local OFF = { onlyWhenOpened = true, listButtons = true, heardSellers = true, acceptSeller = true, stowEasy = true, soundMaster = true, reduceMotion = true }
+local OFF = { onlyWhenOpened = true, listButtons = true, heardSellers = true, acceptSeller = true, stowEasy = true, soundMaster = true, reduceMotion = true, dangerMarks = true }
 local VALUE = {
 	flightOffers = function() return db().birdTip ~= false and db().flightOffers ~= false end,
 	eatsOff = function() return db().eatsOff ~= true end, -- (these three are saved the other way round: the switch says On)
@@ -365,6 +366,8 @@ function PAGES.riding()
 			-- (2.8.1) the Sort and Open now chips over Ride home's driver list (UI.Rider.ListBar.BarOn)
 			switch("listButtons", W.L["Sort and Open now buttons"], W.L["Show them above the drivers on Ride home."],
 				W.L["On: Sort and Open now show above the drivers on Ride home. Off: the list keeps its usual order and shows every driver."]), -- the row's tip
+			switch("dangerMarks", W.L["Danger warnings"], W.L["A warning when enemy players were seen near the summon spot."],
+				W.L["Off: no danger mark on drivers and none on your own Drive page. Wuber never stops a booking for it."]), -- the row's tip
 			{ id = "hidden", kind = "button", title = W.L["Blocked drivers"], label = W.L["Unblock all"], act = "showHidden", hidden = hidden == 0,
 				sub = hidden > 0 and W.Plural(hidden, "%d driver is blocked.", "%d drivers are blocked.") or W.L["Right-click a driver in the list to block them."],
 				tip = W.L["\"Block driver\" is on a driver's page and on the page after a ride, or right-click a driver in the list. This shows every blocked driver again."] },

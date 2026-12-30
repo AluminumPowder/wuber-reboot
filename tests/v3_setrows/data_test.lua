@@ -25,7 +25,7 @@ test("setrows data: a new player's settings stand as they always did", function(
 	local w, _, Rows = player()
 	local want = {
 		onlyWhenOpened = false, flightOffers = true, favOnline = true, flightMapCard = true,
-		suggestions = true, showDriverNotes = true, listButtons = false, thankSellers = true, acceptSeller = false,
+		suggestions = true, showDriverNotes = true, listButtons = false, dangerMarks = false, thankSellers = true, acceptSeller = false,
 		eatsOff = true, eatsMark = true, stowOff = true, stowEasy = false, ballerShades = true, ballerOthers = true, glowMine = true,
 		glowOthers = true, groupShare = true, autoAccept = true, autoLeave = true, mapPins = true, minimap = true, sound = true,
 		clickSound = true, soundMaster = false, leadSound = true, reduceMotion = false, plates = true, xmasHat = true,
@@ -38,7 +38,7 @@ end)
 -- what each switch writes, and nothing else: { id, what is saved when on, when off, the key when it is another }
 local SAVED = {
 	{ "onlyWhenOpened", true, false }, { "favOnline", true, false }, { "flightMapCard", true, false },
-	{ "suggestions", true, false }, { "showDriverNotes", nil, false }, { "listButtons", true, nil }, { "heardSellers", true, false },
+	{ "suggestions", true, false }, { "showDriverNotes", nil, false }, { "listButtons", true, nil }, { "dangerMarks", true, false }, { "heardSellers", true, false },
 	{ "thankSellers", true, false }, { "acceptSeller", true, false }, { "ballerShades", true, false }, { "ballerOthers", true, false }, { "glowMine", true, false },
 	{ "glowOthers", true, false }, { "groupShare", true, false }, { "autoAccept", true, false }, { "autoLeave", true, false },
 	{ "mapPins", true, false }, { "minimap", false, true, "minimapHidden" }, { "sound", true, false }, { "soundMaster", true, false },
