@@ -88,3 +88,29 @@ for _, loc in ipairs({ "enUS", "deDE", "frFR", "esES", "esMX", "ptBR", "ruRU", "
 		ok(#over <= 3, "nearly all of them on the button itself; over it: " .. table.concat(over, ", "))
 	end)
 end
+
+-- the air between the button's two lines (the letters' own boxes), and what is left over and under them
+local function air(upper, lower, b)
+	local u, l, r = H.rect(upper), H.rect(lower), H.rect(b)
+	local uh, lh = upper:GetStringHeight(), lower:GetStringHeight()
+	local um, lm = u.b + u.h / 2, l.b + l.h / 2
+	return (um - uh / 2) - (lm + lh / 2), (r.b + r.h) - (um + uh / 2), (lm - lh / 2) - r.b
+end
+for _, loc in ipairs({ "enUS", "deDE", "frFR", "esES", "esMX", "ptBR", "ruRU", "koKR", "zhCN", "zhTW" }) do
+	test("v304 where: the two lines on the button have the air they have on Where to?: " .. loc, function()
+		H.textMetrics = METRICS
+		local o = { rider = { locale = loc, languageOn = true } }
+		local S = open("where", o)
+		local go = S.UI.state.screens.home.where.go
+		local want = air(go.title, go.sub, go)
+		for _, id in ipairs({ "driver", "place" }) do
+			S = open(id, o)
+			local b = S.UI.state.screens.confirm.request
+			ok(b.place:IsShown(), "control: both lines are on the button")
+			local got, over, under = air(b.label, b.place, b)
+			ok(got >= want - 0.6 and got <= want + 1.1, id .. ": " .. got .. " between them, on Where to? " .. want)
+			ok(over >= 2.5 and under >= 2.5 and math.abs(over - under) <= 2, id .. ": in the middle: " .. over .. " over, " .. under .. " under")
+		end
+		H.textMetrics = nil
+	end)
+end

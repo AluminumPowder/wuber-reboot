@@ -1173,13 +1173,13 @@ local function buildConfirm(body)
 		go.place:SetText(place or "")
 		local inside = place ~= nil and T.FitWidth(go.place, place) <= INNER - 24 and not d.ask.label:find("\n", 1, true)
 			and T.FitWidth(go.label, d.ask.label) <= INNER - T.MAIN.h
-		-- (each as tall as its letters are in this language, the two in the middle of the button)
+		-- (each as tall as its letters are in this language, the two in the middle of the button, with the air they have on "Where to?")
 		local above, below = tall(go.label), tall(go.place)
-		inside = inside and above + below <= go:GetHeight() - 4
+		inside = inside and above + 3 + below <= go:GetHeight() - 4
 		go.place:SetShown(inside)
 		s.goes:Say(not inside and place or nil)
-		go.place:SetPoint("CENTER", go, "CENTER", 0, -math.floor(above / 2))
-		local up = inside and math.ceil(below / 2) or 0
+		go.place:SetPoint("CENTER", go, "CENTER", 0, -math.floor(above / 2) - 2)
+		local up = inside and math.ceil(below / 2) + 1 or 0
 		if lift ~= up then
 			lift = up
 			go.label:SetPoint("LEFT", go, "LEFT", T.MAIN.h / 2, up)
