@@ -3739,7 +3739,7 @@ L["RP"] = "RP"
 L["RP-PvP"] = "RP-PvP"
 L["Hardcore"] = "Hardcore"
 L["%s · Set by you."] = "%s · Elegido por ti."
-L["The game no longer names your realm. Choose the server type your character plays on, so Wuber shows drivers and Pioneer Drivers from your own world."] = "El juego ya no indica tu reino. Elige el tipo de servidor en el que juega tu personaje para que Wuber muestre conductores y Conductores pioneros de tu propio mundo."
+L["The game no longer names your realm. Choose the server type your character plays on, so Wuber shows drivers from your own world."] = "El juego ya no indica tu reino. Elige el tipo de servidor en el que juega tu personaje para que Wuber muestre conductores de tu propio mundo."
 
 -- [2.6.4 04b] translated in 08t
 L["You can claim a Pioneer Driver place."] = "Puedes reclamar un lugar de Conductor pionero."

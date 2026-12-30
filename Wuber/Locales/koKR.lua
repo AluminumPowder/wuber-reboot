@@ -3737,7 +3737,7 @@ L["RP"] = "RP"
 L["RP-PvP"] = "RP-PvP"
 L["Hardcore"] = "하드코어"
 L["%s · Set by you."] = "%s · 직접 설정함."
-L["The game no longer names your realm. Choose the server type your character plays on, so Wuber shows drivers and Pioneer Drivers from your own world."] = "게임에서 더 이상 서버 이름을 알려주지 않습니다. 캐릭터가 플레이하는 서버 유형을 선택하면 Wuber가 같은 세계의 기사와 개척자 기사를 표시합니다."
+L["The game no longer names your realm. Choose the server type your character plays on, so Wuber shows drivers from your own world."] = "게임에서 더 이상 서버 이름을 알려주지 않습니다. 캐릭터가 플레이하는 서버 유형을 선택하면 Wuber가 같은 세계의 기사를 표시합니다."
 
 -- [2.6.4 04b] translated in 08t
 L["You can claim a Pioneer Driver place."] = "개척자 기사 자리를 신청할 수 있습니다."

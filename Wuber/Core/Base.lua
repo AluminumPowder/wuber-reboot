@@ -629,7 +629,7 @@ W.PIONEERS = { riders = {}, drivers = {} }
 W.PIONEER_NO = {}
 
 W.PIONEER_PLACES = 1000
-W.PIONEER_LEFT = 1000 -- (as this version came out: Core/PioneerList.lua says the number)
+W.PIONEER_LEFT = 0 -- (3.0.3) the race for the places is over, no place is given out: no progress line and no claim anywhere
 
 -- (3.0.0) The Pioneer Drivers with their numbers, up to 1,000: W.PIONEER_LIST = { ["EU-PvE"] = "1=rowan vale,2=mira stone," }, written at
 -- a release (tools/pioneer-list.py, Core/PioneerList.lua). One text for each realm type, searched as it is: no table of names is ever

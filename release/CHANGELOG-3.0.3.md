@@ -4,6 +4,9 @@
 - **Wuber does a lot less work on busy evenings**, with the window open or closed. It no longer reads the whole driver list again each time it hears from a driver, and it gets through trade chat much quicker.
 - **BLAZING and SUPERNOVA** look the same and need less from your PC.
 
+### Changed
+- **The Pioneer rank is gone.** Sorry to everyone who was working towards it. There was too much trolling around it, and that time is better spent on fixing Wuber. Your summons still count for your driver titles.
+
 ### Fixed
 - **More drivers, sooner:** when many drivers are open, Wuber also asks for the ones at the place you are looking at, so that list fills up faster.
 - **Closed means closed:** when a driver closes, pauses or runs out of Soul Shards, riders see it much sooner and stop asking for a ride.

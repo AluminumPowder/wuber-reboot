@@ -3737,7 +3737,7 @@ L["RP"] = "RP"
 L["RP-PvP"] = "RP-PvP"
 L["Hardcore"] = "專家模式"
 L["%s · Set by you."] = "%s · 由你設定。"
-L["The game no longer names your realm. Choose the server type your character plays on, so Wuber shows drivers and Pioneer Drivers from your own world."] = "遊戲不再提供你的伺服器名稱。請選擇你角色所在的伺服器類型，以便 Wuber 顯示來自同一世界的司機和先驅司機。"
+L["The game no longer names your realm. Choose the server type your character plays on, so Wuber shows drivers from your own world."] = "遊戲不再提供你的伺服器名稱。請選擇你角色所在的伺服器類型，以便 Wuber 顯示來自同一世界的司機。"
 
 -- [2.6.4 04b] translated in 08t
 L["You can claim a Pioneer Driver place."] = "你可以申請先驅司機名額。"
