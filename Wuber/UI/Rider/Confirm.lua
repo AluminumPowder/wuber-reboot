@@ -40,7 +40,7 @@ local safeScript = KitMod.safeScript
 local ui = KitMod.ui
 local BLOCK_TEXT = SecureMod.BLOCK_TEXT
 local placeBlock = SecureMod.placeBlock
-local placeMaxCopper = SecureMod.placeMaxCopper
+local placeMaxCopper, landsAt = SecureMod.placeMaxCopper, SecureMod.landsAt
 local requestBlock = SecureMod.requestBlock
 local needWords, needTip = SecureMod.needWords, SecureMod.needTip
 local requestMacro = SecureMod.requestMacro
@@ -373,10 +373,18 @@ local function houseFirst(plan)
 	local first = plan and plan.drivers and plan.drivers[1]
 	return first ~= nil and W.GuildRideWith(first.driver) == true
 end
-local function othersMost(plan)
-	local most
-	for _, e in ipairs(plan.drivers) do if not W.GuildRideWith(e.driver) then most = math.max(most or 0, N(e.price) or 0) end end
-	return most
+-- What the drivers of a plan ask: the lowest and the highest fare, and the lowest one a headline may say (never a very low one beside others:
+-- W.DriverList.Quiet). free: the whole ride there is on the house (houseAt). (3.0.4) Else a fare that this rider would not pay is no part of it.
+local function fares(plan, free)
+	local lo, hi, lead
+	for _, e in ipairs(plan and plan.drivers or {}) do
+		if free or not W.GuildRideWith(e.driver) then
+			local p = N(e.price) or 0
+			lo, hi = math.min(lo or p, p), math.max(hi or p, p)
+			if not e.quiet then lead = math.min(lead or p, p) end
+		end
+	end
+	return lo, hi, lead or lo
 end
 local function houseTo(hi) return W.Lf("Free, or up to %s", money(hi)) end
 local function houseSlot(d, place) return { key = d.key, price = d.price, place = d.dest, house = true, others = place } end
@@ -385,26 +393,19 @@ local function houseSlot(d, place) return { key = d.key, price = d.price, place 
 function Views.place(arg, out)
 	local place = S(arg.place)
 	local why, plan = placeBlock(place)
-	local drivers = plan and plan.drivers or {}
 	local count = plan and plan.count or 0
-	local lo, hi, lead -- (lead: the lowest fare the headline may say, never a very low one beside others: W.DriverList.Quiet)
-	for _, entry in ipairs(drivers) do
-		local p = N(entry.price) or 0
-		lo, hi = math.min(lo or p, p), math.max(hi or p, p)
-		if not entry.quiet then lead = math.min(lead or p, p) end
-	end
-	lead = lead or lo
-	if not why and not hi then why = "nobody" end
 	local free = not why and houseAt(plan) or nil
+	local lo, hi, lead = fares(plan, free)
+	if not why and not hi then why = "nobody" end
 	local both = not why and not free and houseFirst(plan)
-	if both then hi = othersMost(plan) end
-	local label = W.PlaceLabel(place)
+	local lands = landsAt(plan, place) -- (3.0.4: the page says where the rider lands)
+	local label = W.PlaceLabel(lands)
 	out.back, out.why = backOffer(), why
 	out.title = W.Lf("Summon to %s", label)
 	local open, busy = 0, 0
 	if count == 0 and why and why ~= "here" then open, busy = openAt(place) end
 	if why ~= "nobody" then count = math.max(count, open) end -- (in a group: they are there, only not for the player yet)
-	out.to = why ~= "here" and place or nil
+	out.to = why ~= "here" and lands or nil
 	out.line = not why and W.L["Wuber picks the best open driver."] or nil
 	local none = why == "nobody" -- (or they may not have answered yet)
 	local wait, note, left
@@ -420,9 +421,9 @@ function Views.place(arg, out)
 	out.portal = { open = why and 0 or 0.12, power = why and 0.45 or 0.9, rune = why and 0.4 or 0.85, colour = false }
 	-- (2.7.0 time is gold) the trip against this character's own way there, at the highest price of the drivers listed
 	if why ~= "here" and W.TIMEGOLD_ON then
-		local info = hi and against({ dest = place, price = hi }, free and 0 or hi, W.SUMMON_SECS) or nil
+		local info = hi and against({ dest = lands, price = hi }, free and 0 or hi, W.SUMMON_SECS) or nil
 		if not info then
-			local own = plain(call(W.OwnWay, place))
+			local own = plain(call(W.OwnWay, lands))
 			if own and own.state == "unchecked" then info = { own = own } end
 		end
 		out.gold = Booking.Gold(info, { place = true })
@@ -440,7 +441,7 @@ function Views.place(arg, out)
 	else
 		words = free and W.Lf("Summon me · %s", W.L["On the house"]) or both and W.Lf("Summon me · %s", houseTo(hi))
 			or lo == hi and W.Lf("Summon me · %s", money(hi)) or W.Lf("Summon me · up to %s", money(hi))
-		out.slot = free and houseSlot(free, place) or { place = place, max = hi }
+		out.slot = free and houseSlot(free, place) or { place = place, max = hi, lands = lands }
 		out.goes = W.Lf("To %s", label)
 	end
 	if why ~= "nobody" and why ~= "here" then
@@ -502,8 +503,7 @@ end
 -- says no gold, so none has been read there.
 local function fromPrice(place, open)
 	local plan = type(W.Booking) == "table" and type(W.Booking.Plan) == "function" and call(W.Booking.Plan, place, placeMaxCopper(place)) or nil
-	local high
-	for _, e in ipairs(plan and plan.drivers or {}) do high = math.max(high or 0, N(e.price) or 0) end
+	local _, high = fares(plan)
 	local first, house = N((plan and plan.drivers and plan.drivers[1] or open).price) or 0, houseFirst(plan)
 	return first, house and 0 or high or first, house
 end
@@ -647,11 +647,9 @@ function Views.where(arg, out)
 		return
 	end
 	local why, plan = placeBlock(place)
-	local lo, hi
-	for _, entry in ipairs(plan and plan.drivers or {}) do
-		local p = N(entry.price) or 0
-		lo, hi = math.min(lo or p, p), math.max(hi or p, p)
-	end
+	local free = not why and houseAt(plan) or nil
+	local both = not why and not free and houseFirst(plan)
+	local lo, hi = fares(plan, free)
 	if not lo then -- (nobody can be asked now: what the open drivers there cost)
 		for _, d in ipairs(all) do
 			local p = bookable(d) and goesTo(d.dest, place) and (N(d.price) or 0) or nil
@@ -659,13 +657,11 @@ function Views.where(arg, out)
 		end
 	end
 	if why == "purse" then hi = lo end -- (none of them can be paid: the lowest fare is what the rider needs)
-	local free = not why and houseAt(plan) or nil
-	local both = not why and not free and houseFirst(plan)
-	if both then hi = othersMost(plan) end
+	local lands = landsAt(plan, place) -- (3.0.4)
 	local price = free and W.L["On the house"] or hi and (lo == hi and not both and money(hi) or W.Lf("up to %s", money(hi))) or ""
 	out.pay = { W.L["Wuber picks the best open driver."],
 		free and W.L["On the house (guild): nothing to pay, no trade."] or W.Lf("Pay %s when you land", price) }
-	out.ask = { label = W.L["Summon me"], foot = W.Lf("to %s · %s", W.PlaceLabel(place), both and houseTo(hi) or price), tipTitle = W.L["Summon me"],
+	out.ask = { label = W.L["Summon me"], foot = W.Lf("to %s · %s", W.PlaceLabel(lands), both and houseTo(hi) or price), tipTitle = W.L["Summon me"],
 		tip = W.L["Whispers the driver and sends your request. You pay after you arrive."] }
 	if why then
 		out.why, out.ask.off = why, BLOCK_TEXT[why] or W.L["Can't request"]
@@ -679,7 +675,7 @@ function Views.where(arg, out)
 			out.ask.label, out.ask.off, out.ask.tip = need, need, needTip()
 		end
 	else
-		out.slot = free and houseSlot(free, place) or { place = place, max = hi }
+		out.slot = free and houseSlot(free, place) or { place = place, max = hi, lands = lands }
 	end
 end
 
@@ -1650,7 +1646,7 @@ local function updateWhere(s, all)
 	if stop and stop.offer then w.help:SetWidth(math.min(INNER * 0.68, math.ceil(T.FitWidth(w.help.label, stop.offer.label)) + 40)) end
 	-- what a click on it agrees to is what it says
 	if d.slot and not d.slot.key then
-		UI.ArmPlaceRequest(go, d.slot.place, d.slot.max)
+		UI.ArmPlaceRequest(go, d.slot.place, d.slot.max, d.slot.lands)
 	elseif d.slot then -- (a driver by name: houseAt. In one step: what the player has just picked is said once)
 		if ui.armedPlace and ui.armedPlace.button == go then ui.armedPlace = nil else UI.ArmPlaceRequest(nil) end
 		UI.Slot("request", go, d.slot)

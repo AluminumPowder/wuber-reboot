@@ -69,17 +69,17 @@ not the folder.
 
 | Folder | Modules | Lines |
 |---|---|---|
-| `Wuber/Core/` | 16 | 9339 |
+| `Wuber/Core/` | 16 | 9348 |
 | `Wuber/Locales/` | 9 | 48992 |
-| `Wuber/Net/` | 42 | 35414 |
+| `Wuber/Net/` | 42 | 35456 |
 | `Wuber/Theme/` | 7 | 13236 |
 | `Wuber/Theme/Skins/` | 10 | 1145 |
 | `Wuber/FX/` | 4 | 7437 |
 | `Wuber/FX/Living/` | 2 | 5600 |
-| `Wuber/UI/` | 25 | 20441 |
-| `Wuber/UI/Rider/` | 17 | 16417 |
+| `Wuber/UI/` | 25 | 20452 |
+| `Wuber/UI/Rider/` | 17 | 16419 |
 | `Wuber/UI/Settings/` | 5 | 6916 |
-| `Wuber/UI/Map/` | 4 | 3122 |
+| `Wuber/UI/Map/` | 4 | 3127 |
 | `Wuber/Drive/` | 30 | 33396 |
 | `Wuber/UI/Driver/` | 19 | 22044 |
 | `Wuber/Eats/` | 11 | 4957 |
@@ -87,7 +87,7 @@ not the folder.
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1827 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 234774 |
+| total | 218 | 234843 |
 
 ### Features
 
@@ -252,9 +252,9 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/p242/i_words_test.lua,` (not written yet); standalone: no
 
 #### 20. Core.Places
-`Wuber/Core/Places.lua`, 2259 lines. the place table (W.PLACES), place names and search, positions, anti-spam for driver text, world positions and travel time saved.
+`Wuber/Core/Places.lua`, 2268 lines. the place table (W.PLACES), place names and search, positions, anti-spam for driver text, world positions and travel time saved.
 
-- API: W.PLACES, W.CleanDest, W.NormPlace, W.ExactPlace, W.FindPlace, W.SearchPlaces, W.PlaceAt, W.MyPosition, W.DestHere, W.SamePlace, W.ZoneHere, W.SPAM_WORDS, W.SpamReason, W.SentenceSpam, W.CleanService, W.PlainName, W.ServiceWire, W.SameLook, W.HasLook, W.PlaceLabel, W.PlaceFromWords, W.PlaceForMe, W.InZone, W.GoesTo, W.EditDistance, W.TyposAllowed, W.ValidDest, W.WorldPos, W.PlaceWorld, W.CROSSINGS, W.SUMMON_SECS, W.TravelSaved, W.TimeValue, W.PLACES_WIRE_MAX, W.PlaceSide, W.PlaceUsable, W.PlaceWire, W.PlaceWireText, W.PlaceMatch, W.PlaceFromWire, W.PlaceFromBeacon, W.TownNear, W.FlightMasterPlace, W.OwnWay, W.DoorAt, W.HereIs, W.YardsApart, W.YardsTo, W.FarFrom, W.PlaceNamed, W.PlaceOfMap, W.PlaceBefore, W.ZoneSaid, W.INSTANCE_PLACE, W.NICKS, W.PlaceWords (3.0.0: a text's words, lower case, the letters of every language kept); Mod.nickList (Drive.Places)
+- API: W.PLACES, W.CleanDest, W.NormPlace, W.ExactPlace, W.FindPlace, W.SearchPlaces, W.PlaceAt, W.MyPosition, W.DestHere, W.SamePlace, W.ZoneHere, W.SPAM_WORDS, W.SpamReason, W.SentenceSpam, W.CleanService, W.PlainName, W.ServiceWire, W.SameLook, W.HasLook, W.PlaceLabel, W.PlaceFromWords, W.PlaceForMe, W.InZone, W.GoesTo, W.AtEntrance, W.EditDistance, W.TyposAllowed, W.ValidDest, W.WorldPos, W.PlaceWorld, W.CROSSINGS, W.SUMMON_SECS, W.TravelSaved, W.TimeValue, W.PLACES_WIRE_MAX, W.PlaceSide, W.PlaceUsable, W.PlaceWire, W.PlaceWireText, W.PlaceMatch, W.PlaceFromWire, W.PlaceFromBeacon, W.TownNear, W.FlightMasterPlace, W.OwnWay, W.DoorAt, W.HereIs, W.YardsApart, W.YardsTo, W.FarFrom, W.PlaceNamed, W.PlaceOfMap, W.PlaceBefore, W.ZoneSaid, W.INSTANCE_PLACE, W.NICKS, W.PlaceWords (3.0.0: a text's words, lower case, the letters of every language kept); Mod.nickList (Drive.Places)
 - Uses: Core.Words; Later: (none)
 - Events: listens (none); fires (none)
 - Test: `tests/core/places_test.lua,` (not written yet); standalone: no
@@ -364,7 +364,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/beacons_test.lua,` (not written yet); standalone: no
 
 #### 34. Net.DriverList
-`Wuber/Net/DriverList.lua`, 1193 lines. the data side of the rider's driver list: the driver's note (D field 23, opt-in), the rider's sorted and filtered roster (price, ready now, best, offer, free only), the open drivers' prices for the driver's price sheet (PriceRange, 2.6.0) and the per-place counts of drivers seen in the last 48 hours (from this PC's own seenDrivers; nothing is sent or asked for).
+`Wuber/Net/DriverList.lua`, 1234 lines. the data side of the rider's driver list: the driver's note (D field 23, opt-in), the rider's sorted and filtered roster (price, ready now, best, offer, free only), the open drivers' prices for the driver's price sheet (PriceRange, 2.6.0) and the per-place counts of drivers seen in the last 48 hours (from this PC's own seenDrivers; nothing is sent or asked for).
 
 - API: W.DriverList, W.DriverList.NOTE_MAX, W.DriverList.CleanNote, W.DriverList.Note, W.DriverList.NoteWire, W.DriverList.Full, W.DriverList.Heard, W.DriverList.Sorted, W.DriverList.FreeOnly, W.DriverList.OpenFor, W.DriverList.RecentPlaces, W.DriverList.SeenToday, W.DriverList.PriceRange, W.DriverList.PlaceSummary, W.DriverList.AtFlightMaster (2.7.0), W.DriverList.PlaceGroups, W.DriverList.MANY_THRESHOLD, W.DriverList.Quiet, W.DriverList.QuietLast, W.DriverList.Needs, W.DriverList.Lacks, W.DriverList.WithinPurse, W.DriverList.CloseTo (3.0.0), W.DriverList.GROUP, W.DriverList.OneGroup (3.0.4: the drivers of one group take one turn)
 - Uses: Net.Base, Net.Beacons; Later: Net.Rides (W.LetDown, W.SeenWaiting, W.GroupKeys), UI.Rider.ListBar (Build B), Settings (Build C), Net.BusyZones (HourByPlace), Net.Bounty (Demand)
@@ -620,7 +620,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/slot_words_265_test.lua,` (not written yet); standalone: no
 
 #### 66. Net.Explore
-`Wuber/Net/Explore.lua`, 115 lines. which open summon drivers can take a rider to a flight master they don't have yet, and how long the ride there is without one. Reads only: never sends anything.
+`Wuber/Net/Explore.lua`, 116 lines. which open summon drivers can take a rider to a flight master they don't have yet, and how long the ride there is without one. Reads only: never sends anything.
 
 - API: W.Explore, W.Explore.PlaceOf, W.Explore.For, W.Explore.Floor, W.Explore.RIDE_SPEED
 - Uses: Core.Places, Core.Flights, Core.FlightKnown, Net.DriverList; Later: UI.Rider.FlightMap (the page)
@@ -820,7 +820,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/toasts_test.lua` (not written yet); standalone: no
 
 #### 91. UI.Secure
-`Wuber/UI/Secure.lua`, 2125 lines. The secure Request/Cancel macro buttons, the advert/go overlays and the share overlay (WuberShareButton): macros, overlay placement, UI.SyncSecure, combat lock handling. (2.6.0) A third advert overlay, WuberEatsAdvertButton (which = "eats"), over the Mage's "Advertise deliveries" pill (W.Eats, guarded: made only when Wuber Eats is built in, never shown in combat; the line is set only in the click itself from Eats.AdvertPlan). (2.9.2) WuberEatsTargetButton (which = "eatsTarget") over the Mage's "Target <buyer>" pill: "/target <buyer>" from Eats.TargetMacro, set only in the click, out of combat. (3.0.0) Slots: a page says which button it drew for an act that asks, spends, casts or posts, and what that button shows (UI.Slot). Every way in then goes by what was shown (UI.StillTrue): the whisper made before the click, the request sent after it, an invisible button stuck in a fight, and the drawn button itself. UI.Cover says what lies over the page. (2.9.6) A driver who asks more than the page opened with is said once before anybody is asked (agree, refuse), and the second half of that double-click does nothing (held). (3.0.0) A driver whom the rider's purse can't pay is not asked ("purse": W.DriverList.Lacks). (2.9.9) A place's button asks at most a price it has shown long enough to be read (placePrice).
+`Wuber/UI/Secure.lua`, 2136 lines. The secure Request/Cancel macro buttons, the advert/go overlays and the share overlay (WuberShareButton): macros, overlay placement, UI.SyncSecure, combat lock handling. (2.6.0) A third advert overlay, WuberEatsAdvertButton (which = "eats"), over the Mage's "Advertise deliveries" pill (W.Eats, guarded: made only when Wuber Eats is built in, never shown in combat; the line is set only in the click itself from Eats.AdvertPlan). (2.9.2) WuberEatsTargetButton (which = "eatsTarget") over the Mage's "Target <buyer>" pill: "/target <buyer>" from Eats.TargetMacro, set only in the click, out of combat. (3.0.0) Slots: a page says which button it drew for an act that asks, spends, casts or posts, and what that button shows (UI.Slot). Every way in then goes by what was shown (UI.StillTrue): the whisper made before the click, the request sent after it, an invisible button stuck in a fight, and the drawn button itself. UI.Cover says what lies over the page. (2.9.6) A driver who asks more than the page opened with is said once before anybody is asked (agree, refuse), and the second half of that double-click does nothing (held). (3.0.0) A driver whom the rider's purse can't pay is not asked ("purse": W.DriverList.Lacks). (2.9.9) A place's button asks at most a price it has shown long enough to be read (placePrice).
 
 - API: UI.SyncSecure, UI.Slot, UI.Picked, UI.StillTrue, UI.Cover, UI.Covered, UI.SlotButtons, UI.HoldSlots, UI.ReleaseSlots, UI.ArmPlaceRequest, UI.RequestButtonState, UI.RequestButtonLine, UI.RequestMissed
 - Uses: UI.Kit; Later: UI.Share (Target, Macro, Shared: the share pill under WuberShareButton), UI.Rider.HeardRows (UI.HeardBlock.Target, Key: the Whisper pill under WuberHeardButton), Net.Heard (W.Heard.Whisper, Whispered)
@@ -868,7 +868,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/v3_drivers/data_test.lua`; standalone: no
 
 #### 97. UI.Rider.ListBar
-`Wuber/UI/Rider/ListBar.lua`, 708 lines. the rider's driver list, as blocks of the page "home" (UI.Block): "search" (the box and the place chips), "sort" (the Sort and Open now chips), "rows" (every driver), "foot" (the hidden drivers, the recent places, the line about listings). ("foryou" is UI.Rider.Cards'.) Also the one place that decides whether a driver's note may be shown (NoteOf).
+`Wuber/UI/Rider/ListBar.lua`, 709 lines. the rider's driver list, as blocks of the page "home" (UI.Block): "search" (the box and the place chips), "sort" (the Sort and Open now chips), "rows" (every driver), "foot" (the hidden drivers, the recent places, the line about listings). ("foryou" is UI.Rider.Cards'.) Also the one place that decides whether a driver's note may be shown (NoteOf).
 
 - API: UI.Rider.ListBar.Data (the whole list as data: items, open, online, hidden), Held, Asked, Order, SetOrder, NextOrder, BarOn, FreeOnly, SetFreeOnly, NoteOf, Apply, Chips, Foot, Acts; for UI.Rider.Home: BuildSeenBlock, LayoutSeenBlock
 - Uses: UI.Kit, UI.Rider.Cards; Later: UI.Rider.Booking (UI.ToggleWatch, UI.IsWatching)
@@ -900,7 +900,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/rider/flightmap_test.lua`; standalone: no
 
 #### 101. UI.Rider.Home
-`Wuber/UI/Rider/Home.lua`, 1628 lines. Ride home, the first page every player sees: the drivers, and what helps while nobody drives. Mod.Data says what is shown, Mod.Acts what a click does, the rest only draws.
+`Wuber/UI/Rider/Home.lua`, 1629 lines. Ride home, the first page every player sees: the drivers, and what helps while nobody drives. Mod.Data says what is shown, Mod.Acts what a click does, the rest only draws.
 
 - API: Mod.Data, Mod.Acts, UI.RaidHere, Mod.buildHome, Mod.homeFrame, Mod.foldLayout, Mod.WhyUsual, Mod.WhyBounty (/wuber why), Mod.usualHours, Mod.usualPlace, Mod.lastSeenDriver, Mod.defaultWatchPlace, Mod.HORDE_CAPITALS, Mod.ALLIANCE_CAPITALS
 - Uses: UI.Kit, UI.Rider.HomeMap, UI.Rider.Cards, UI.Rider.ListBar, Theme.Flow; Later: UI.Rider.Booking (the bell), UI.Rider.Confirm (the bounty, "Where to?", the raid's ask), UI.Rider.Trips (Scrolling: soft edges on glass), UI.Rider.WorldMap (the world beside the list), UI.Fold (the wide window), UI.Share ("Tell a Warlock"), UI.Secure (UI.Picked), UI.Eats.Handover (Live: an order on its way)
@@ -916,7 +916,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/rider/booking_test.lua`; standalone: no
 
 #### 103. UI.Rider.Confirm
-`Wuber/UI/Rider/Confirm.lua`, 1729 lines. every page that asks for a summon: a driver's page, a place's page, Ride home's "Where to?" and "Ask for a summon" (a wish pinned for a place nobody goes to), the answer to that wish, the raid's own summons, and the wish pinned by itself after a ride nobody took.
+`Wuber/UI/Rider/Confirm.lua`, 1725 lines. every page that asks for a summon: a driver's page, a place's page, Ride home's "Where to?" and "Ask for a summon" (a wish pinned for a place nobody goes to), the answer to that wish, the raid's own summons, and the wish pinned by itself after a ride nobody took.
 
 - API: UI.HelpingTip, UI.BOUNTY_PICKS, UI.BOUNTY_NOTE, UI.BountyMine, UI.BountyPlace, UI.PinBounty, UI.CancelBounty
 - Uses: UI.Kit, UI.Secure, UI.Rider.HomeMap, UI.Rider.Cards, UI.Rider.Home, UI.Rider.Booking; Later: UI.Rider.Ride (buildPage, buildDriver, paintDriver: the page both screens are made of), UI.Rider.Pay (wordsOf), UI.Fold (Register: the wide "confirm" page), UI.Rider.WorldMap (Build, Show, Wanted), UI.Rider.ListBar
@@ -940,7 +940,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/rider/ride_test.lua` (not written yet); standalone: no
 
 #### 106. UI.Rider.Done
-`Wuber/UI/Rider/Done.lua`, 899 lines. the page after a ride: Done (paid, a crew ride, not paid; 3.0.0: it asks for no stars any more), Sorry (a no, no answer, cancelled, nobody could take it) and "Say thanks" (after a summon from a seller heard in chat, Net.Heard).
+`Wuber/UI/Rider/Done.lua`, 903 lines. the page after a ride: Done (paid, a crew ride, not paid; 3.0.0: it asks for no stars any more), Sorry (a no, no answer, cancelled, nobody could take it) and "Say thanks" (after a summon from a seller heard in chat, Net.Heard).
 
 - API: Mod.Data, Mod.Acts, Mod.buildDone, Mod.buildSorry, Mod.buildThanks
 - Uses: UI.Kit; Later: UI.Share (the share pill's registration, InGuild), UI.Gift (Is, Saved, Told, Near: a gifted ride), Drive.Chat (DR.ChatBox), UI.Rider.Trips (Mod.Scrolling), UI.Rider.Pay (TwoLines), UI.Rider.Confirm (Acts.pinFor, leaveGroup), Drive.Mail (Mod.RiderLine: the unpaid end's "Send 5g to Anita Lift by mail, subject Wuber."), Net.Heard (W.Heard.Card, SayThanks, CardDone): all at run time
@@ -1164,7 +1164,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/map/route_test.lua` (not written yet); standalone: no
 
 #### 134. UI.Map.Map
-`Wuber/UI/Map/Map.lua`, 1163 lines. Pin pool layout (Release, HideAll, PinLevel, Layout), book-from-the-map hover and clicks (M.PlaceUnderCursor, M.BookPlace), M.Refresh, the tick, OpenMap setup, M.Open (the one map opener), M.ShowDriver and wiring.
+`Wuber/UI/Map/Map.lua`, 1168 lines. Pin pool layout (Release, HideAll, PinLevel, Layout), book-from-the-map hover and clicks (M.PlaceUnderCursor, M.BookPlace), M.Refresh, the tick, OpenMap setup, M.Open (the one map opener), M.ShowDriver and wiring.
 
 - API: M.PlaceUnderCursor, M.DriversTo, M.TagText, M.BookPlace, M.UpdateHover, M.Refresh, M.SetShown, M.ShowDriver, M.Open, M.OpenFor, M.Veil, M.OnlyPill, M.redraws, M.RedrawSoon; (2.9.5) the nearest driver on OpenMap's dungeon card and the right-click on Wuber's button there (both given to OpenMap's own API, nothing hooked on the map)
 - Uses: UI.Map.Base, UI.Map.Pins, UI.Map.Route; Later: (none)
