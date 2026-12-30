@@ -44,7 +44,7 @@ def with_keys(block):
 
 def shares(part):
     """The jobs checks-heavy.yml runs for inputs.part, read from its matrices and the layout-extra condition."""
-    found = re.findall(r"(group|include|batch): \$\{\{ fromJSON\((?:inputs\.layout == 'leaned' && '[^']*' \|\| )?inputs\.part == 'home' && '([^']*)' \|\| "
+    found = re.findall(r"(group|include|batch): \$\{\{ fromJSON\(inputs\.part == 'home' && '([^']*)' \|\| "
                        r"inputs\.part == 'overflow' && '([^']*)' \|\| '([^']*)'\) \}\}", HEAVY)
     assert [k for k, *_ in found] == ["group", "include", "batch"], found
     index = {"home": 0, "overflow": 1, "all": 2}[part]
@@ -88,14 +88,11 @@ class Identical(unittest.TestCase):
         self.assertIn("needs.route.outputs.where == 'garage' && 'home' || 'all' }}", home)
         self.assertIn("      part: overflow\n", again)
         self.assertIn("      part: overflow\n", away)
-        # (a release leans on the layout jobs of an earlier push only at home: the overflow never hears of it, and its default is "run")
-        own = [k for k in with_keys(home) if k != "layout"]
-        self.assertEqual(with_keys(again), own)
-        self.assertRegex(HEAVY, r"      layout:\n        description: .*\n        type: string\n        default: run\n")
+        self.assertEqual(with_keys(again), with_keys(home))
         self.assertRegex(away, r"uses: WuberAddon/wuber/\.github/workflows/checks-heavy\.yml@main\n")
         declared = sorted(re.findall(r"^      ([a-z_]+):\n        description", HEAVY, re.M))
         self.assertEqual(with_keys(home), declared)
-        self.assertEqual(with_keys(away), own)
+        self.assertEqual(with_keys(away), declared)
         self.assertIn("repository: WuberAddon/wuber\n", away)
         self.assertEqual(common.heavy_ref(MIRROR), "main")
 
@@ -112,7 +109,7 @@ class Identical(unittest.TestCase):
 
     def test_all_checks_needs_everything(self):
         block = job_block(CI, "all-checks")
-        self.assertIn("needs: [quick, quick-changed, route, overflow-wait, heavy, fallback, reuse]", block)
+        self.assertIn("needs: [quick, quick-changed, route, overflow-wait, heavy, fallback]", block)
         self.assertIn("python3 tools/ci-overflow/decide.py", block)
         self.assertIn("if: " + E + " !cancelled() }}", block)  # every outcome but a cancel is judged
         for name in ("HEAVY", "FALLBACK", "WHERE", "WAIT", "REMOTE", "HEAD_REF"):
@@ -122,7 +119,7 @@ class Identical(unittest.TestCase):
         """A release pull request deals quick-changed onto n runners: every part 1/n .. n/n once; one into a long branch the
         same onto fewer; any other has the one 1/1."""
         block = job_block(CI, "quick-changed")
-        m = re.search(r"part: \$\{\{ fromJSON\(needs\.reuse\.outputs\.layout == 'leaned' && '[^']*' \|\| startsWith\(github\.head_ref, 'release/'\) && '([^']*)' "
+        m = re.search(r"part: \$\{\{ fromJSON\(startsWith\(github\.head_ref, 'release/'\) && '([^']*)' "
                       r"\|\| github\.base_ref == '([^']*)' && '([^']*)' \|\| '([^']*)'\) \}\}", block)
         self.assertIsNotNone(m)
         release, long_, other = (json.loads(m.group(g)) for g in (1, 3, 4))
@@ -183,7 +180,7 @@ class Identical(unittest.TestCase):
                       job_block(CI, "fallback"))
 
     def test_heavy_starts_only_after_quick(self):
-        for job, needs in (("route", "needs: quick"), ("heavy", "needs: [quick, route, reuse]"),
+        for job, needs in (("route", "needs: quick"), ("heavy", "needs: [quick, route]"),
                            ("fallback", "needs: [quick, route, overflow-wait]"), ("checks-windows-fallback", "needs: quick")):
             self.assertIn("    " + needs + "\n", job_block(CI, job))
         self.assertIn("if: needs.quick.outputs.heavy != 'no'\n", job_block(CI, "route"))
@@ -226,15 +223,6 @@ class Decide(unittest.TestCase):
         self.check(False, QUICK="failure")
         self.check(False, QUICK_CHANGED="skipped")
         self.check(True, EVENT="push", QUICK_CHANGED="skipped")
-
-    def test_only_a_release_pull_request_may_leave_the_layout_jobs_out(self):
-        self.check(True, LAYOUT="leaned", HEAD_REF="release/9.9.9")
-        self.check(False, LAYOUT="leaned", HEAD_REF="release/9.9.9", HEAVY="failure")  # (the suite)
-        self.check(False, LAYOUT="leaned", HEAD_REF="release/9.9.9", HEAVY="skipped")
-        self.check(False, LAYOUT="leaned", HEAD_REF="claude/x")
-        self.check(False, LAYOUT="leaned", HEAD_REF="release/9.9.9", EVENT="push", QUICK_CHANGED="skipped")
-        self.check(True, LAYOUT="run")
-        self.check(True, LAYOUT="")
 
     def test_docs_only(self):
         self.check(True, HEAVY="skipped", HEAVY_NEEDED="no", WHERE="", WAIT="skipped")
