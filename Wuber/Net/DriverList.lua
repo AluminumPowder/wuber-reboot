@@ -100,7 +100,7 @@ end
 
 -- Reads field 23 of a heard D onto d.note (nil when absent, over 48 bytes, or refused here).
 function DL.Heard(d, f)
-	if Mod.groupHeard then W.Safe("one group", Mod.groupHeard, d) end -- (3.0.4: below, "One group, one turn")
+	if Mod.groupHeard then W.Safe("one group", Mod.groupHeard, d, f) end -- (3.0.4: below, "One group, one turn")
 	local v = f and f[23]
 	if type(v) ~= "string" or v == "" or #v > DL.NOTE_HEARD_MAX then
 		d.note = nil
@@ -221,6 +221,8 @@ local function tieBefore(a, b)
 	local ca, cb = a.creator == true and not even[a], b.creator == true and not even[b]
 	if ca ~= cb then return ca end
 	local ta, tb = tie[a], tie[b]
+	if ta ~= tb then return ta < tb end
+	if a.key ~= b.key then ta, tb = W.TieRank(a.key), W.TieRank(b.key) end -- (3.0.4: of one group: each rider has another of them first)
 	if ta ~= tb then return ta < tb end
 	return tostring(a.key) < tostring(b.key)
 end
@@ -364,7 +366,7 @@ end
 ---------------------------------------------------------------------------
 -- A group is one driver on the riders' lists: of the Wuber windows in one group only one is open to riders (Drive/Net.lua). The
 -- rider's side holds the same. Open drivers at one place who are in one group take ONE turn among equal and close fares, not one
--- each: they stand together where the first of them (by key) stands for this rider (W.TieRank). Nobody is hidden or moved behind a
+-- each: they stand together where the first of them (by key) stands for this rider (W.TieRank), and among themselves each rider has another first. Nobody is hidden or moved behind a
 -- dearer driver, no fare or row changes, a list only has the drivers of one group beside each other where fares are equal, and whoever is cheapest outright is first as ever.
 -- That two drivers are in one group is only ever what this client saw itself: I am in a group with both, and each said "open" at
 -- that place, in their own word to me (never the community's channel, never what another says of them), after being in my group
@@ -375,6 +377,7 @@ end
 -- only while both rows are open at the same place.
 DL.GROUP = {
 	ON = true,        -- false: every row takes its own turn, as until 3.0.3
+	READ_GAP = 5,     -- s between two looks at who is in my group while it does not change (a name can come late)
 	MATE_FOR = 5,     -- s somebody has been in my group before their "open" counts
 	SAID_KEEP = 660,  -- s such a word counts (a row lives that long)
 	SEEN_KEEP = 7 * 86400, -- s a pair seen in my own group lasts
@@ -382,6 +385,7 @@ DL.GROUP = {
 }
 local GROUP = DL.GROUP
 local rosterAt = nil  -- when my group last changed
+local matesAt = nil   -- when my group was last read (nil: it changed since)
 local mateSince = {}  -- key -> since when they have been in my group at the latest
 local saidHere = {}   -- key -> { at, place }: said "open" while in my group
 
@@ -411,6 +415,8 @@ local function mates(t)
 		if next(mateSince) ~= nil then mateSince, saidHere = {}, {} end
 		return nil
 	end
+	if matesAt and t - matesAt < GROUP.READ_GAP then return mateSince end -- (not at every driver heard: it asks the game for forty names)
+	matesAt = t
 	local keys = W.GroupKeys()
 	for key in pairs(mateSince) do
 		if not keys[key] then mateSince[key], saidHere[key] = nil, nil end
@@ -423,8 +429,10 @@ end
 
 -- Every D that takes a row, from DL.Heard (the driver's own word; d is the row as that D left it): a driver in my own group who
 -- says "open", with another one of my group who does at the same place?
-function Mod.groupHeard(d)
+function Mod.groupHeard(d, f)
 	if not GROUP.ON or type(d) ~= "table" or type(d.key) ~= "string" or d.viaComm or d.told then return end
+	-- (somebody of the same name on another server, heard on the channel, is not the one in my group)
+	if W.ServerId() ~= nil and type(f) == "table" and type(f[32]) == "string" and f[32] ~= "" and not BeaconsMod.fromMyServer(f[32]) then return end
 	local key, t = d.key, BaseMod.now()
 	local since = mates(t)
 	since = since and since[key]
@@ -471,7 +479,7 @@ function oneGroups()
 	if type(saved) ~= "table" or next(saved) == nil then return end
 	local wall, server = time(), W.ServerId()
 	for id, e in pairs(saved) do
-		if type(id) ~= "string" or type(e) ~= "table" or wall - (tonumber(e.at) or 0) > GROUP.SEEN_KEEP then saved[id] = nil
+		if type(id) ~= "string" or type(e) ~= "table" or math.abs(wall - (tonumber(e.at) or 0)) > GROUP.SEEN_KEEP then saved[id] = nil
 		elseif e.server == server then together(id) end
 	end
 end
@@ -484,7 +492,7 @@ function DL.OneGroup(a, b)
 	return a ~= b and turnOf(a) == turnOf(b)
 end
 
-W.On("GROUP_ROSTER_UPDATE", function() rosterAt = BaseMod.now() end)
+W.On("GROUP_ROSTER_UPDATE", function() rosterAt, matesAt = BaseMod.now(), nil end)
 
 -- The drivers in the order asked: "price" (W.DriversSorted as it is), "ready" (open, then busy by
 -- queue, then paused, who let this player down after the others of the same state; WUBER HOUR, the riders ahead or waiting, price, then tieBefore), "best" (above),
@@ -1182,4 +1190,4 @@ end
 BeaconsMod.noteWire = DL.NoteWire
 BeaconsMod.noteHeard = DL.Heard
 Mod.NOTE_MAX = DL.NOTE_MAX
-function Mod.groupReset() rosterAt, mateSince, saidHere, turnWith = nil, {}, {}, {} end -- (tests: a new session)
+function Mod.groupReset() rosterAt, matesAt, mateSince, saidHere, turnWith = nil, nil, {}, {}, {} end -- (tests: a new session)

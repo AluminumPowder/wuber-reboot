@@ -71,7 +71,7 @@ not the folder.
 |---|---|---|
 | `Wuber/Core/` | 16 | 9339 |
 | `Wuber/Locales/` | 9 | 48902 |
-| `Wuber/Net/` | 42 | 35327 |
+| `Wuber/Net/` | 42 | 35335 |
 | `Wuber/Theme/` | 7 | 13236 |
 | `Wuber/Theme/Skins/` | 10 | 1145 |
 | `Wuber/FX/` | 4 | 7437 |
@@ -87,7 +87,7 @@ not the folder.
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1827 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 234193 |
+| total | 218 | 234201 |
 
 ### Features
 
@@ -364,7 +364,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/beacons_test.lua,` (not written yet); standalone: no
 
 #### 34. Net.DriverList
-`Wuber/Net/DriverList.lua`, 1185 lines. the data side of the rider's driver list: the driver's note (D field 23, opt-in), the rider's sorted and filtered roster (price, ready now, best, offer, free only), the open drivers' prices for the driver's price sheet (PriceRange, 2.6.0) and the per-place counts of drivers seen in the last 48 hours (from this PC's own seenDrivers; nothing is sent or asked for).
+`Wuber/Net/DriverList.lua`, 1193 lines. the data side of the rider's driver list: the driver's note (D field 23, opt-in), the rider's sorted and filtered roster (price, ready now, best, offer, free only), the open drivers' prices for the driver's price sheet (PriceRange, 2.6.0) and the per-place counts of drivers seen in the last 48 hours (from this PC's own seenDrivers; nothing is sent or asked for).
 
 - API: W.DriverList, W.DriverList.NOTE_MAX, W.DriverList.CleanNote, W.DriverList.Note, W.DriverList.NoteWire, W.DriverList.Full, W.DriverList.Heard, W.DriverList.Sorted, W.DriverList.FreeOnly, W.DriverList.OpenFor, W.DriverList.RecentPlaces, W.DriverList.SeenToday, W.DriverList.PriceRange, W.DriverList.PlaceSummary, W.DriverList.AtFlightMaster (2.7.0), W.DriverList.PlaceGroups, W.DriverList.MANY_THRESHOLD, W.DriverList.Quiet, W.DriverList.QuietLast, W.DriverList.Needs, W.DriverList.Lacks, W.DriverList.WithinPurse, W.DriverList.CloseTo (3.0.0), W.DriverList.GROUP, W.DriverList.OneGroup (3.0.4: the drivers of one group take one turn)
 - Uses: Net.Base, Net.Beacons; Later: Net.Rides (W.LetDown, W.SeenWaiting, W.GroupKeys), UI.Rider.ListBar (Build B), Settings (Build C), Net.BusyZones (HourByPlace), Net.Bounty (Demand)

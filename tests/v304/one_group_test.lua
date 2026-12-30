@@ -14,14 +14,15 @@ local G = 10000 -- one gold in copper
 local RIDERS = 200
 
 -- a driver's beacon, heard by whisper; o: price, seats, state, dest
-local function hear(w, r, name, o)
+local function hear(w, r, name, o, via)
 	if not w:player(name) then w:addBot(name, { class = "WARLOCK" }) end
 	local f = {}
 	for i = 1, 34 do f[i] = "" end
 	f[1], f[2], f[3], f[4] = o.dest or SPOT, "1413", "500", "500"
 	f[5], f[7], f[8], f[9], f[11] = tostring(o.price), o.state or "open", "3", tostring(o.seats or 2), r.W.VERSION
 	f[13], f[14], f[16] = "0", "1", "1"
-	w:inject(name, "D~1~" .. table.concat(f, "~"), "WHISPER", r)
+	if o.tag then f[32] = o.tag end
+	w:inject(name, "D~1~" .. table.concat(f, "~"), via or "WHISPER", r)
 end
 
 local function world()
@@ -139,18 +140,20 @@ test("one group: the group stays whole and together in the offer; two drivers on
 	hear(w, r, "Solo Ex", { price = 2 * G })
 	hear(w, r, "Solo Fx", { price = 2.5 * G })
 	w:advance(1)
-	local one, other, group = 0, 0, 0
+	local one, other, group, lead = 0, 0, 0, {}
 	for i = 1, RIDERS do
 		as(r, i)
 		local list = offered(r)
 		eq(#list, 6, "six offered, rider " .. i)
 		local at = {}
 		for k, n in ipairs(list) do at[n] = k end
-		eq(at["Crew Dx"] - at["Crew Ax"], 3, "the four stand together, rider " .. i)
-		eq(at["Crew Bx"] - at["Crew Ax"], 1, "in the order of their keys, rider " .. i)
+		local first, last = math.min(at["Crew Ax"], at["Crew Bx"], at["Crew Cx"], at["Crew Dx"]), math.max(at["Crew Ax"], at["Crew Bx"], at["Crew Cx"], at["Crew Dx"])
+		eq(last - first, 3, "the four stand together, rider " .. i)
+		lead[list[first]] = (lead[list[first]] or 0) + 1
 		if list[1] == "Solo Ex" then one = one + 1 elseif list[1] == "Solo Fx" then other = other + 1 else group = group + 1 end
 	end
 	as(r)
+	for _, n in ipairs(FOUR) do ok((lead[n] or 0) >= RIDERS * 0.12, n .. " stands first of the four for some riders, got " .. (lead[n] or 0)) end
 	for what, n in pairs({ ["the first driver"] = one, ["the second driver"] = other, ["the group"] = group }) do
 		ok(n >= RIDERS * 0.23 and n <= RIDERS * 0.44, what .. " is first for about a third, got " .. n .. " of " .. RIDERS)
 	end
@@ -175,6 +178,24 @@ test("one group: the cheapest outright is first as ever, a group or a driver on 
 	for _, on in ipairs({ true, false }) do
 		eq(with(r, on, function() return firsts(r, "Solo Ex") end), RIDERS, "the driver on their own asks far less: first for every rider")
 	end
+	T.clean(w)
+end)
+
+test("one group: who joins another driver's group is not first of the two for every rider, whatever their name", function()
+	local w, r = world()
+	local three = { "Zed Host", "Aaa Guest", "Solo Ex" }
+	for _, n in ipairs(three) do hear(w, r, n, { price = 2 * G }) end
+	w:advance(1)
+	local before = firsts(r, "Zed Host")
+	grouped(w, r, { "Zed Host", "Aaa Guest" })
+	for _, n in ipairs({ "Zed Host", "Aaa Guest" }) do hear(w, r, n, { price = 2 * G }) end
+	alone(w, r)
+	for _, n in ipairs(three) do hear(w, r, n, { price = 2 * G }) end
+	w:advance(1)
+	ok(r.W.DriverList.OneGroup("Zed Host", "Aaa Guest"), "setup: one turn")
+	local host, guest = firsts(r, "Zed Host"), firsts(r, "Aaa Guest")
+	ok(host >= RIDERS * 0.15 and host <= RIDERS * 0.35, "the host has about a quarter, got " .. host .. " (before " .. before .. ")")
+	ok(guest >= RIDERS * 0.15 and guest <= RIDERS * 0.35, "and the guest as many, got " .. guest)
 	T.clean(w)
 end)
 
@@ -240,12 +261,45 @@ test("one group: who rides along, joined a moment ago, stands elsewhere or is on
 	for _, n in ipairs({ "Guest Bx", "Guest Cx", "Guest Dx", "Solo Ex" }) do ok(not DL.OneGroup("Lead Ax", n), n .. " takes their own turn") end
 	eq(r.W.db.oneGroup, nil, "nothing kept")
 	-- a pair kept on another server is not this server's
-	r.W.db.oneGroup = { [r.W.Key("Guest Cx") .. "|" .. r.W.Key("Lead Ax")] = { at = 9e9, server = "another" } }
+	r.W.db.oneGroup = { [r.W.Key("Guest Cx") .. "|" .. r.W.Key("Lead Ax")] = { at = r.env.time(), server = "another" } }
 	alone(w, r)
 	for _, n in ipairs({ "Lead Ax", "Guest Cx" }) do hear(w, r, n, { price = 2 * G }) end
 	ok(not DL.OneGroup("Lead Ax", "Guest Cx"), "another server's pair")
 	r.W.db.oneGroup[next(r.W.db.oneGroup)].server = r.W.ServerId()
 	ok(DL.OneGroup("Lead Ax", "Guest Cx"), "this server's pair")
+	T.clean(w)
+end)
+
+test("one group: a driver of the same name on another server is not the one in my group", function()
+	local w, r = world()
+	local DL, id = r.W.DriverList, r.W.ServerId
+	r.W.ServerId = function() return 4242 end
+	grouped(w, r, { "Lead Ax", "Click Bx" })
+	hear(w, r, "Lead Ax", { price = 2 * G, tag = "N4242" })
+	hear(w, r, "Click Bx", { price = 2 * G, tag = "N777" }, "CHANNEL")
+	ok(not DL.OneGroup("Lead Ax", "Click Bx"), "theirs says another server")
+	eq(r.W.db.oneGroup, nil, "nothing kept")
+	hear(w, r, "Click Bx", { price = 2 * G, tag = "N4242" }, "CHANNEL")
+	ok(DL.OneGroup("Lead Ax", "Click Bx"), "control: from my own server they count")
+	r.W.ServerId = id
+	T.clean(w)
+end)
+
+test("one group: the group is not read again at every driver heard, and a change of it is seen at once", function()
+	local w, r = world()
+	local M = r.W.Mod("Net.DriverList")
+	grouped(w, r, { "Lead Ax", "Mate Bx" })
+	hear(w, r, "Solo Ex", { price = 2 * G })
+	w:advance(6)
+	local n, keys, d = 0, r.W.GroupKeys, r.W.drivers[r.W.Key("Solo Ex")]
+	r.W.GroupKeys = function() n = n + 1 return keys() end
+	for _ = 1, 50 do M.groupHeard(d) end
+	eq(n, 1, "fifty drivers heard in one moment: read once")
+	r:fire("GROUP_ROSTER_UPDATE")
+	n = 0
+	M.groupHeard(d)
+	eq(n, 1, "my group changed: read again")
+	r.W.GroupKeys = keys
 	T.clean(w)
 end)
 
