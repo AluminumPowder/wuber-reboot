@@ -261,6 +261,4 @@ for _, l in ipairs({
 	allowed[#allowed + 1] = { script = l[1], side = "new", road = l[2] .. ", addon messages", words = "^.*WHISPER | to " .. l[3] .. " |.*| D~1~[^|]*" .. l[4] .. "$",
 		why = "a rider who asked by whisper hears of the driver's pause, and of its end, by whisper" }
 end
-allowed[#allowed + 1] = { script = GOES_ON, side = "new", road = "Anita Lift, addon messages", words = "^(.*WHISPER | .*| D~1~Crossroads~[^|]*~)1451924(~1)$",
-	to = "%11451923%2", why = "the word of the pause's end took an order number, so the next D of that second has the one after it" }
 return allowed
