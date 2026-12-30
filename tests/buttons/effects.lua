@@ -1068,6 +1068,7 @@ E.settings = {
 
 	-- Sound and effects (Simple)
 	{ key = "sound", label = "Sounds", sec = "sound", adv = false, probe = "b2" },
+	{ key = "clickSound", label = "Button sounds", sec = "sound", adv = false, probe = "b2" },
 	{ key = "soundMaster", label = "Play Wuber sounds on the Master channel", sec = "sound", adv = false, probe = "b2" },
 	{ key = "driverSounds", label = "Driver sounds", sec = "sound", adv = false, probe = "b2" },
 	{ key = "leadSound", label = "Zensunim ping", sec = "sound", adv = false, probe = "b2" },

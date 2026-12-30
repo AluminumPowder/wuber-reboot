@@ -4787,6 +4787,10 @@ L["Asks players with Wuber who can click your portal. Nobody is invited until yo
 L["Tells Warlocks with Wuber that you can click. You join nobody until you accept an invite."] = "Dit aux démonistes avec Wuber que vous pouvez cliquer. Vous ne rejoignez personne tant que vous n'acceptez pas une invitation."
 L["Stop driving"] = "Arrêter de conduire"
 
+L["Button sounds"] = "Sons des boutons"
+L["The pop when you click something in Wuber."] = "Le « pop » quand tu cliques dans Wuber."
+L["Off: buttons are silent. Every other sound still plays."] = "Désactivé : les boutons sont muets. Les autres sons restent."
+
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["Your driver will wait until you're out."] = "Votre chauffeur attendra que vous sortiez."
 -- L["worth %s of your time"] = "vaut %s de votre temps"

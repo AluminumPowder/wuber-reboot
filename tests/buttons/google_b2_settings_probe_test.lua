@@ -253,6 +253,8 @@ local PROBES = {
 	-- Sound and effects (Simple)
 	{ key = "sound", sec = "sound", adv = false, kind = "toggle",
 		get = function(W) return W.db.sound ~= false end },
+	{ key = "clickSound", sec = "sound", adv = false, kind = "toggle",
+		get = function(W) return W.db.clickSound ~= false end },
 	{ key = "soundMaster", sec = "sound", adv = false, kind = "toggle",
 		get = function(W) return W.db.soundMaster == true end },
 	{ key = "driverSounds", sec = "sound", adv = false, kind = "segmented", alt = "fares",

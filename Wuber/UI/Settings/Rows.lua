@@ -127,6 +127,7 @@ local KEYWORDS = W.LWords(function() return {
 	[W.L["Effects"]] = W.L["animations portals sparkles motion calm graphics fx"],
 	[W.L["Reduce motion"]] = W.L["animations slide sliding still calm fade accessibility"], -- design 2
 	[W.L["Sounds"]] = W.L["sound volume audio noise chime ping alert mute quiet"] .. " " .. W.L["notification notifications"],
+	[W.L["Button sounds"]] = W.L["sound volume audio noise chime ping alert mute quiet"], -- (3.0.1)
 	[W.L["Advanced mode"]] = W.L["simple advanced extra tools all settings"],
 	[W.L["Server type"]] = W.L["realm server region eu us pve pvp rp rppvp hardcore"], -- (a Row's search words: never drawn)
 	[W.L["Theme"]] = W.L["theme colour color dark light daylight night classic fel ember warm contrast parchment paper ocean teal blue rose pink plum look appearance skin"],
@@ -258,7 +259,7 @@ end
 -- Mod.Value(id) -> how a setting stands now. On until the player turns it off:
 local ON = {}
 for id in ("favOnline flightMapCard suggestions showDriverNotes thankSellers eatsMark ballerShades "
-	.. "ballerOthers glowMine glowOthers groupShare autoAccept autoLeave mapPins myEmblem sound leadSound xmasHat"):gmatch("%S+") do ON[id] = true end
+	.. "ballerOthers glowMine glowOthers groupShare autoAccept autoLeave mapPins myEmblem sound clickSound leadSound xmasHat"):gmatch("%S+") do ON[id] = true end
 -- off until the player turns it on:
 local OFF = { onlyWhenOpened = true, listButtons = true, heardSellers = true, acceptSeller = true, stowEasy = true, soundMaster = true, reduceMotion = true }
 local VALUE = {
@@ -491,6 +492,7 @@ function PAGES.sound()
 		{ id = "sounds", rows = {
 			switch("sound", W.L["Sounds"], W.L["Pings, chimes and the summon alert."],
 				W.L["Plays a sound when a driver accepts, when the summon is up, and on milestones."]), -- the row's tip
+			switch("clickSound", W.L["Button sounds"], W.L["The pop when you click something in Wuber."], W.L["Off: buttons are silent. Every other sound still plays."]), -- the row's tip
 			switch("soundMaster", W.L["Play Wuber sounds on the Master channel"], W.L["Heard with the game's Sound Effects off."], W.L["Wuber's sounds then follow the game's Master volume."]), -- the row's tip
 			{ id = "driverSounds", kind = "choice", title = W.L["Driver sounds"], sub = W.L["Coin chime and rising notes on every fare."], value = Mod.Value("driverSounds"),
 				tip = W.L["All: fare chimes, rising run notes and request alerts. Fares only: coin chime and rising notes on fares. Off: silent."], -- the row's tip
