@@ -631,7 +631,7 @@ local PLAIN = {}
 do
 	local at = 160
 	for to in ("a a a a a a ae c e e e e i i i i d n o o o o o - o u u u u y th y"):gmatch("%S+") do PLAIN["\195" .. string.char(at)], at = to, at + 1 end
-	PLAIN["\195\159"], PLAIN["\197\146"], PLAIN["\197\147"], PLAIN["\209\145"] = "ss", "oe", "oe", "\208\181"
+	PLAIN["\195\159"], PLAIN["\197\146"], PLAIN["\197\147"], PLAIN["\209\145"] = "ss", "oe", "oe", "\208\181" -- (matched, never drawn)
 end
 local function bare(n)
 	if not n:find("[\195\197\209]") then return n end
