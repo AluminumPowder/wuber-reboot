@@ -908,7 +908,7 @@ end
 local THANKS_JOINED = { "감사합니다", "감사해요", "감사", "고맙습니다", "고마워요", "고마워", "땡큐", "ㄱㅅ", "ㄳ", "谢谢", "谢啦", "谢了", "多谢", "感谢", "謝謝", "謝啦", "謝了", "多謝", "感謝" } -- (matched, never drawn)
 local POLITE_JOINED = { "수고하셨습니다", "수고하세요", "님", "老板", "老闆", "大佬", "辛苦了", "非常", "你", "您", "啦", "了" } -- (matched, never drawn)
 function DR.OnlyThanks(text)
-	if type(text) ~= "string" or #text > 120 or text:find("[|?]") or text:find("\194\191", 1, true) or text:find("\239\188\159", 1, true) or DR.WuberLine(text) then return false end
+	if type(text) ~= "string" or #text > 120 or text:find("[|?]") or text:find("\194\191", 1, true) or text:find("\239\188\159", 1, true) or DR.WuberLine(text) then return false end -- (matched, never drawn)
 	local s = text:gsub("<3", " "):gsub("%f[%w]o/", " "):gsub("[:;=]%-?[dDpP]%f[%W]", " "):gsub("\194[\160\161]", " ")
 	s = sayWords(s)
 	local thanks, n = false, 0
