@@ -45,6 +45,10 @@ on:
         description: which share of the jobs to run here (all, home, overflow; home and overflow together are all)
         type: string
         default: all
+      layout:
+        description: '"leaned" = the layout jobs of an earlier push stand for this one (tools/ci-reuse.py), so none runs here and the suite takes their runners; anything else runs them'
+        type: string
+        default: run
 permissions:
   contents: read
 env:
@@ -56,7 +60,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: ${{ fromJSON(inputs.part == 'home' && '[1,4,6,9,12,14]' || inputs.part == 'overflow' && '[2,3,5,7,8,10,11,13,15,16]' || '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]') }}
+        group: ${{ fromJSON(inputs.layout == 'leaned' && '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32]' || inputs.part == 'home' && '[1,4,6,9,12,14]' || inputs.part == 'overflow' && '[2,3,5,7,8,10,11,13,15,16]' || '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -73,16 +77,18 @@ jobs:
         run: sudo apt-get install -y --no-install-recommends lua5.1 || { sudo apt-get update && sudo apt-get install -y --no-install-recommends lua5.1; }
       - name: The released versions some tests play against (their files alone, no history)
         run: git fetch -q --no-tags --depth=1 https://github.com/WuberAddon/wuber 'refs/tags/v2.*:refs/tags/v2.*' 'refs/tags/v3.*:refs/tags/v3.*' && git tag | wc -l
+      # (32 runners with 4 of 128 shards each when no layout job needs a runner)
       - name: Tests, shards ${{ matrix.group }}, +16, +32, +48 of 64, all four at once
         env:
+          RUNNERS: ${{ inputs.layout == 'leaned' && 32 || 16 }}
           WUBER_LOGIN_MEM_WARN: ${{ (inputs.event == 'pull_request' && !startsWith(inputs.head_ref, 'release/')) && '1' || '' }}
           WUBER_FLOOR_SEEDS: ${{ (inputs.event == 'pull_request' && !startsWith(inputs.head_ref, 'release/')) && '2' || '' }}
           WUBER_PR_DIET: ${{ (inputs.event == 'pull_request' && !startsWith(inputs.head_ref, 'release/')) && '1' || '' }}
         run: |
           mkdir -p tests/out
           g=${{ matrix.group }}; pids=(); ks=()
-          for k in $g $((g + 16)) $((g + 32)) $((g + 48)); do
-            bash tools/ci-shard.sh "$k" 64 > "tests/out/ci-shard-$k.txt" 2>&1 &
+          for k in $g $((g + RUNNERS)) $((g + 2 * RUNNERS)) $((g + 3 * RUNNERS)); do
+            bash tools/ci-shard.sh "$k" $((4 * RUNNERS)) > "tests/out/ci-shard-$k.txt" 2>&1 &
             pids+=("$!"); ks+=("$k")
           done
           code=0
@@ -91,22 +97,23 @@ jobs:
       - name: Failing tests of these shards
         if: always()
         run: |
-          for f in tests/out/failed-*-of-64.txt; do echo "== $f: $(grep -c . "$f" || true) failing"; cat "$f"; done
+          for f in tests/out/failed-*-of-*.txt; do echo "== $f: $(grep -c . "$f" || true) failing"; cat "$f"; done
           grep -h -A12 '^FAIL  ' tests/out/ci-shard-*.txt | head -n 200 || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: failed-suite-${{ matrix.group }}
-          path: tests/out/failed-*-of-64.txt
+          path: tests/out/failed-*-of-*.txt
           if-no-files-found: warn
       # what each test took on this runner: tools/hosted-times.py makes tests/fixtures/test-times.txt from it, by which the shards are dealt
       - uses: actions/upload-artifact@v7
         with:
           name: times-suite-${{ matrix.group }}
-          path: tests/out/times-*-of-64.txt
+          path: tests/out/times-*-of-*.txt
           retention-days: 7
           if-no-files-found: warn
   layout:
+    if: inputs.layout != 'leaned'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -170,7 +177,7 @@ jobs:
           path: tests/out/failed-layout-${{ matrix.window }}-${{ matrix.size }}.txt
           if-no-files-found: warn
   layout-extra:
-    if: inputs.part != 'home' # the overflow's share
+    if: inputs.part != 'home' && inputs.layout != 'leaned' # the overflow's share
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -201,6 +208,7 @@ jobs:
         if: steps.scope.outputs.layout == 'yes'
         run: lua5.1 tools/layout-check.lua --routes-only
   layout-languages:
+    if: inputs.layout != 'leaned'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
