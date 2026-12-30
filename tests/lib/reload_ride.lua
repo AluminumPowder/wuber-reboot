@@ -40,7 +40,7 @@ local RESTART = "Restart the game to finish updating Wuber."
 Ride.RESTART, Ride.DRIVER, Ride.RIDER = RESTART, DRIVER, RIDER
 -- what each player had set in his Wuber, none of it as it comes: all of it must be there at the end
 local SET = {
-	[DRIVER] = { db = { minimapAngle = 77, timeValue = 250000, tipsOn = false }, char = { price = FARE }, opts = { adEvery = 25, inviteCap = 12 } },
+	[DRIVER] = { db = { minimapAngle = 77, timeValue = 250000, tipsOn = false }, char = { price = FARE }, opts = { adEvery = 25, inviteCap = 11 } },
 	[RIDER] = { db = { minimapAngle = 123, timeValue = 340000, thankText = "Cheers {driver}, see you!", heardSellers = false }, char = {}, opts = {} },
 }
 
@@ -292,7 +292,8 @@ local ONE_SESSION = { keepFreeSince = true } -- (Net/Base.lua: when this login f
 local function lostValues(was, now, path, out, gap)
 	if type(was.drive) == "table" then firstTime = was.drive.removeV == nil end
 	for k, v in pairs(was) do
-		if not MOVES[k] and not (gap and GOES_ON[k] and path:find("%.ride$")) then
+		local log = k == "log" and path:find("saved data$") -- (3.0.0, Core/Log.lua: what happened lately, for a bug report; it is written on)
+		if not MOVES[k] and not log and not (gap and GOES_ON[k] and path:find("%.ride$")) then
 			local at = path .. "." .. tostring(k)
 			local n = type(now) == "table" and now[k] or nil
 			if type(v) == "table" then lostValues(v, n, at, out, gap)
@@ -629,7 +630,7 @@ end
 
 -- thanks: the driver's from the big button, and the rider's end of the ride on the Done page: a window of an old release asks for stars and
 -- gets five; this tree's (3.0.0) asks for none, and Done ends the ride there
-function R:asksStars() return self.o.who == "driver" or self.o.who == "nobody" end
+function R:asksStars() return (self.o.who == "driver" or self.o.who == "nobody") and self.o.from:find("^2%.") ~= nil end
 function STEPS.thanks(s)
 	if not s.o.noThanks then
 		local before = #s.w:whispersTo(RIDER)
