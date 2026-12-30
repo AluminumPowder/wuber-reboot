@@ -359,6 +359,8 @@ do
 end
 opt.lab = (opt.lab or os.getenv("WUBER_LAB_DIR") or (root .. "/lab/WuberLab")):gsub("\\", "/")
 if not io.open(root .. "/tests/harness.lua", "r") then die("can't find the checkout (no " .. root .. "/tests/harness.lua)") end
+-- the hosted checks lean on this check never reading a test file or a text of docs/ (tools/ci-reuse.py)
+dofile(root .. "/tests/layout/closed.lua").lock(root)
 
 local function parseConfig(s)
 	-- (2.9.0, any size) ",driveN" after the rest: the driving window's own size (W.db.miniScale: 0.8 Small, 1.25 Large)

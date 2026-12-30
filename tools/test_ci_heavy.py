@@ -50,12 +50,17 @@ SCALES = re.findall(r"[\d.]+", re.search(r"^local SCALES = \{(.*)\}", CHECK, re.
 
 class Suite(unittest.TestCase):
     def test_every_shard_once(self):
+        """On 16 runners, and on 32 when no layout job runs (inputs.layout == leaned)."""
         run = step("Tests, shards")
-        n = int(re.search(r'tools/ci-shard\.sh "\$k" (\d+) ', run).group(1))
-        steps = [0] + [int(x) for x in re.findall(r"\$\(\(g \+ (\d+)\)\)", run)]
-        shards = [g + s for g in matrix("group") for s in steps]
-        self.assertEqual(sorted(shards), list(range(1, n + 1)))
-        self.assertEqual(HEAVY.count("-of-%d.txt" % n), len(re.findall(r"-of-\d+\.txt", HEAVY)), "the lists that are uploaded")
+        self.assertIn("for k in $g $((g + RUNNERS)) $((g + 2 * RUNNERS)) $((g + 3 * RUNNERS)); do\n", run)
+        self.assertIn('bash tools/ci-shard.sh "$k" $((4 * RUNNERS)) >', run)
+        wide, usual = re.search(r"^          RUNNERS: \$\{\{ inputs\.layout == 'leaned' && (\d+) \|\| (\d+) \}\}$", HEAVY, re.M).groups()
+        lists = {usual: matrix("group"),
+                 wide: json.loads(re.search(r"^        group: \$\{\{ fromJSON\(inputs\.layout == 'leaned' && '([^']*)' \|\| inputs\.part == 'home'", HEAVY, re.M).group(1))}
+        self.assertEqual(len(lists), 2)
+        for n, groups in lists.items():
+            shards = [g + i * int(n) for g in groups for i in range(4)]
+            self.assertEqual(sorted(shards), list(range(1, 4 * int(n) + 1)), n)
 
 
 class English(unittest.TestCase):
@@ -83,8 +88,9 @@ class English(unittest.TestCase):
 
     def test_the_halves_are_joined(self):
         self.assertIn("            tests/out/failed-shares-*.txt\n", HEAVY)
-        self.assertIn("          python3 tools/ci-layout-join.py failed ${{ needs.heavy.result != 'skipped' && (github.event_name != 'pull_request' || "
-                      "startsWith(github.head_ref, 'release/')) && '--must' || '' }} #", read(".github/workflows/ci.yml"))
+        self.assertIn("        if: always() # (a later push of a release that leans on this run needs this answer, whatever else is red: tools/ci-reuse.py)\n"
+                      "        run: python3 tools/ci-layout-join.py failed ${{ needs.heavy.result != 'skipped' && (github.event_name != 'pull_request' || "
+                      "startsWith(github.head_ref, 'release/')) && needs.reuse.outputs.layout != 'leaned' && '--must' || '' }}\n", read(".github/workflows/ci.yml"))
 
     def test_the_driving_windows_own_sizes(self):
         self.assertIn("run: lua5.1 tools/layout-check.lua --no-daylight --no-routes --sizes drive --jobs 4\n", HEAVY)
@@ -121,6 +127,32 @@ class NothingIsWaved(unittest.TestCase):
         self.assertEqual(HEAVY.count("fail-fast: false"), 3)
         for name in ("Layout check, whole walk", "Layout check, half", "Layout check, every screen in", "Layout check, the usual screens in"):
             self.assertIn("set -o pipefail\n", step(name), name)  # (tee must not hide the checker's answer)
+
+
+class LeaningOnAnEarlierPush(unittest.TestCase):
+    CI = read(".github/workflows/ci.yml")
+
+    def test_the_layout_jobs_stay_away_only_when_an_earlier_push_stands_for_them(self):
+        self.assertEqual(len(re.findall(r"^    if: (?:inputs\.part != 'home' && )?inputs\.layout != 'leaned'", HEAVY, re.M)), 3)
+        self.assertEqual(HEAVY.count("inputs.layout"), 5)  # those three, the suite's list and its count of runners
+        self.assertNotIn("inputs.layout", HEAVY[HEAVY.index("\n  suite:"):HEAVY.index("    strategy:")])  # the suite always runs
+        self.assertRegex(HEAVY, r"      layout:\n        description: .*\n        type: string\n        default: run\n")
+        self.assertEqual(self.CI.count("      layout: ${{ needs.reuse.outputs.layout == 'leaned' && 'leaned' || 'run' }}\n"), 1)
+
+    def test_mains_own_copy_judges_and_all_checks_looks_again(self):
+        self.assertEqual(self.CI.count('git show HEAD^1:tools/ci-reuse.py > "$RUNNER_TEMP/ci-reuse.py"'), 2)
+        self.assertNotIn("python3 tools/ci-reuse.py", self.CI)
+        last = self.CI[self.CI.index("\n  all-checks:"):self.CI.index("\n  record:")]
+        self.assertIn("needs: [quick, quick-changed, route, overflow-wait, heavy, fallback, reuse]\n", last)
+        self.assertIn("        if: needs.reuse.outputs.layout == 'leaned'\n", last)
+        self.assertIn('verify --run "$LEANS_ON"', last)
+        self.assertIn('exit "${PIPESTATUS[0]}"\n', last)
+        self.assertIn("          LAYOUT: ${{ needs.reuse.outputs.layout }}\n", last)
+
+    def test_quick_changed_runs_whole_either_way(self):
+        line = re.search(r"^        part: (.*)$", self.CI[self.CI.index("\n  quick-changed:"):], re.M).group(1)
+        for parts in (json.loads(x) for x in re.findall(r"'(\[[^']*\])'", line)):
+            self.assertEqual(parts, ["%d/%d" % (i + 1, len(parts)) for i in range(len(parts))])
 
 
 if __name__ == "__main__":
