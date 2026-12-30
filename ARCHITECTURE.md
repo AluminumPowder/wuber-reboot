@@ -74,20 +74,20 @@ not the folder.
 | `Wuber/Net/` | 42 | 34982 |
 | `Wuber/Theme/` | 7 | 13236 |
 | `Wuber/Theme/Skins/` | 10 | 1145 |
-| `Wuber/FX/` | 4 | 7425 |
+| `Wuber/FX/` | 4 | 7437 |
 | `Wuber/FX/Living/` | 2 | 5600 |
-| `Wuber/UI/` | 25 | 20396 |
-| `Wuber/UI/Rider/` | 17 | 16375 |
+| `Wuber/UI/` | 25 | 20441 |
+| `Wuber/UI/Rider/` | 17 | 16378 |
 | `Wuber/UI/Settings/` | 5 | 6912 |
-| `Wuber/UI/Map/` | 4 | 3110 |
+| `Wuber/UI/Map/` | 4 | 3122 |
 | `Wuber/Drive/` | 30 | 32671 |
-| `Wuber/UI/Driver/` | 19 | 22000 |
+| `Wuber/UI/Driver/` | 19 | 22012 |
 | `Wuber/Eats/` | 11 | 4957 |
 | `Wuber/UI/Eats/` | 6 | 3408 |
 | `Wuber/Stow/` | 6 | 1005 |
-| `Wuber/UI/Stow/` | 3 | 1826 |
+| `Wuber/UI/Stow/` | 3 | 1827 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 233295 |
+| total | 218 | 233380 |
 
 ### Features
 
@@ -804,7 +804,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/fx/living_fx_test.lua`; standalone: no
 
 #### 89. UI.Kit
-`Wuber/UI/Kit.lua`, 2168 lines. Rider app shared kit: window constants, the ui state table (UI.state), small helpers, driver and ride views (UI.Drivers, UI.Driver, UI.Ride, UI.Prominence), flight-cost lines, UI.HabitLine, group/network checks.
+`Wuber/UI/Kit.lua`, 2189 lines. Rider app shared kit: window constants, the ui state table (UI.state), small helpers, driver and ride views (UI.Drivers, UI.Driver, UI.Ride, UI.Prominence), flight-cost lines, UI.HabitLine, group/network checks.
 
 - API: W.UI, UI.DEFAULT_SCALE, UI.PHONE, UI.LIST_PAD, UI.state, UI.Duration, UI.SummonWait, UI.Ordinal, UI.Prominence, UI.Drivers, UI.Driver, UI.Ride, UI.HabitLine, UI.MayOpen, UI.PlaceCardTop, UI.LiftCardOverToasts, UI.CardCoveredByBig, UI.Gate, UI.Act, UI.Block, UI.BlockArg, UI.BlockPart, UI.BlockParts, UI.HomeView, UI.RiderPlaces, UI.Float, UI.ItemAt, UI.CutAfter (a list of data filled again by id), UI.Still (no click on a row that has just moved), UI.NeedsRestart (the files every page stands on are not loaded), UI.ListenWords (3.0.0: the Ride page's line where Wuber can only listen) MayOpen(what): the one "may I open now?" answer for everything that opens by itself. what: "bird", "inflight", "tip", "coach" or "milestone". Returns true, or false and the first common rule that says no: "combat", "cinematic" (a cinematic or movie plays), "login" (the first 2 s after login), "other" (with the name of the self-opening thing already up that it waits for). Read-only. Each thing keeps its own extra rules.
 - Uses: (none); Later: UI.Bird (Card: is the Skip the bird card up, for UI.MayOpen), UI.Toasts (UI.ToastFrames, UI.ChatBox, UI.HudBoxes, UI.ClearOfHud), UI.Rider.Home (UI.RaidHere), Theme.Stack (T.Column, for UI.Float), UI.Secure (UI.Cover, UI.SlotButtons), UI.Driver.Mini (UI.DriveSlot), UI.Rider.ListBar (Order: the rider's sort) and Net.DriverList (W.DriverList.Sorted), for UI.Drivers
@@ -868,7 +868,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/v3_drivers/data_test.lua`; standalone: no
 
 #### 97. UI.Rider.ListBar
-`Wuber/UI/Rider/ListBar.lua`, 706 lines. the rider's driver list, as blocks of the page "home" (UI.Block): "search" (the box and the place chips), "sort" (the Sort and Open now chips), "rows" (every driver), "foot" (the hidden drivers, the recent places, the line about listings). ("foryou" is UI.Rider.Cards'.) Also the one place that decides whether a driver's note may be shown (NoteOf).
+`Wuber/UI/Rider/ListBar.lua`, 708 lines. the rider's driver list, as blocks of the page "home" (UI.Block): "search" (the box and the place chips), "sort" (the Sort and Open now chips), "rows" (every driver), "foot" (the hidden drivers, the recent places, the line about listings). ("foryou" is UI.Rider.Cards'.) Also the one place that decides whether a driver's note may be shown (NoteOf).
 
 - API: UI.Rider.ListBar.Data (the whole list as data: items, open, online, hidden), Held, Asked, Order, SetOrder, NextOrder, BarOn, FreeOnly, SetFreeOnly, NoteOf, Apply, Chips, Foot, Acts; for UI.Rider.Home: BuildSeenBlock, LayoutSeenBlock
 - Uses: UI.Kit, UI.Rider.Cards; Later: UI.Rider.Booking (UI.ToggleWatch, UI.IsWatching)
@@ -900,7 +900,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/rider/flightmap_test.lua`; standalone: no
 
 #### 101. UI.Rider.Home
-`Wuber/UI/Rider/Home.lua`, 1627 lines. Ride home, the first page every player sees: the drivers, and what helps while nobody drives. Mod.Data says what is shown, Mod.Acts what a click does, the rest only draws.
+`Wuber/UI/Rider/Home.lua`, 1628 lines. Ride home, the first page every player sees: the drivers, and what helps while nobody drives. Mod.Data says what is shown, Mod.Acts what a click does, the rest only draws.
 
 - API: Mod.Data, Mod.Acts, UI.RaidHere, Mod.buildHome, Mod.homeFrame, Mod.foldLayout, Mod.WhyUsual, Mod.WhyBounty (/wuber why), Mod.usualHours, Mod.usualPlace, Mod.lastSeenDriver, Mod.defaultWatchPlace, Mod.HORDE_CAPITALS, Mod.ALLIANCE_CAPITALS
 - Uses: UI.Kit, UI.Rider.HomeMap, UI.Rider.Cards, UI.Rider.ListBar, Theme.Flow; Later: UI.Rider.Booking (the bell), UI.Rider.Confirm (the bounty, "Where to?", the raid's ask), UI.Rider.Trips (Scrolling: soft edges on glass), UI.Rider.WorldMap (the world beside the list), UI.Fold (the wide window), UI.Share ("Tell a Warlock"), UI.Secure (UI.Picked), UI.Eats.Handover (Live: an order on its way)
@@ -1012,10 +1012,10 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/share_test.lua`; standalone: no
 
 #### 115. UI.Minimap
-`Wuber/UI/Minimap.lua`, 586 lines. The minimap button (UI.FlashMinimap, UI.RefreshMinimap, UI.MayPause).
+`Wuber/UI/Minimap.lua`, 610 lines. The minimap button (UI.FlashMinimap, UI.RefreshMinimap, UI.MayPause).
 
 - API: UI.MayPause, UI.FlashMinimap, UI.RefreshMinimap, UI.PlaceMinimap
-- Uses: UI.Kit; Later: UI.Driver.Demand (ridersLooking, ridersLookingTipLine, run time)
+- Uses: UI.Kit; Later: UI.Driver.Demand (ridersLooking, ridersLookingTipLine, run time), UI.Window (syncDriveTabMark, run time)
 - Events: listens On PLAYER_REGEN_ENABLED, Listen DRIVE, FOLD, the big button's place (DR.Button.onPlace); fires (none)
 - Test: `tests/ui/minimap_test.lua` (not written yet); standalone: no
 
@@ -1164,7 +1164,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/map/route_test.lua` (not written yet); standalone: no
 
 #### 134. UI.Map.Map
-`Wuber/UI/Map/Map.lua`, 1151 lines. Pin pool layout (Release, HideAll, PinLevel, Layout), book-from-the-map hover and clicks (M.PlaceUnderCursor, M.BookPlace), M.Refresh, the tick, OpenMap setup, M.Open (the one map opener), M.ShowDriver and wiring.
+`Wuber/UI/Map/Map.lua`, 1163 lines. Pin pool layout (Release, HideAll, PinLevel, Layout), book-from-the-map hover and clicks (M.PlaceUnderCursor, M.BookPlace), M.Refresh, the tick, OpenMap setup, M.Open (the one map opener), M.ShowDriver and wiring.
 
 - API: M.PlaceUnderCursor, M.DriversTo, M.TagText, M.BookPlace, M.UpdateHover, M.Refresh, M.SetShown, M.ShowDriver, M.Open, M.OpenFor, M.Veil, M.OnlyPill, M.redraws, M.RedrawSoon; (2.9.5) the nearest driver on OpenMap's dungeon card and the right-click on Wuber's button there (both given to OpenMap's own API, nothing hooked on the map)
 - Uses: UI.Map.Base, UI.Map.Pins, UI.Map.Route; Later: (none)
@@ -1460,7 +1460,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/driver/raid_test.lua`; standalone: no
 
 #### 171. UI.Driver.Console
-`Wuber/UI/Driver/Console.lua`, 1402 lines. Screens, sheets and the big button's dock (D.ShowScreen, D.ShowSheet, D.Slot, D.SyncDock), the big button's place, Skip and the controls under it, built and painted, the scroll warnings, refresh, D.Build, the Drive tab, wiring.
+`Wuber/UI/Driver/Console.lua`, 1408 lines. Screens, sheets and the big button's dock (D.ShowScreen, D.ShowSheet, D.Slot, D.SyncDock), the big button's place, Skip and the controls under it, built and painted, the scroll warnings, refresh, D.Build, the Drive tab, wiring.
 
 - API: D.ShowScreen, D.CurrentScreen, D.ShowSheet, D.SheetOpen, D.CloseSheets, D.PageOver, D.Slot, D.SlotWords, D.SyncDock, D.Refresh, D.PillKind, D.PillWord, D.ActionTipTitle, D.PillTipTitle, D.ActionTip, D.SkipTip, D.GiftTip, D.PillTip, D.CanGiftTarget, D.GiveRide (3.0.0), D.Whom(kind) (everybody Skip or Gift ride can be about now), D.SkipClick(key, named), D.GiftClick(key, named) (key: the rider the button was drawn for, or the name the driver clicked; nobody else is skipped or given a ride), D.PillClick, D.DelistOnOffline, D.DecideScrollBanner, D.ScrollKickTarget, D.OnScrollKicked (the scroll warnings: Kick & Block is one button on a bar pinned under the list, for the first Mage who cast; the secure WuberScrollKickButton lies over it and kicks the name beside it), Mod.Data({ view = "place" | "page" | "scroll" }, out), Mod.Acts (gift, skip, the answers to a scroll warning), D.RefreshNow, D.Build, D.Toggle, D.WrapLines, D.WideLayout, D.FOLD.console (its side pane: UI.Driver.Draw), D.DrawReach (chained: the GLOW UP chip under Reach.lua's row) "console" pops it (A.PopPage), inside the Drive tab's body; D.pageMoving is true while one travels (D.Slot then gives no slot) and the dock and the overlays are laid when it ends; in combat the swap is at once.
 - Uses: UI.Kit, UI.Driver.State, UI.Driver.Build, UI.Driver.Draw; Later: the pages and sheets in D.screens and D.FOLD, run time
@@ -1524,7 +1524,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/v3_earnings/earnings_data_test.lua,` (not written yet); standalone: no
 
 #### 179. UI.Driver.Demand
-`Wuber/UI/Driver/Demand.lua`, 1392 lines. where riders are asking, for the driver: the page "Places right now", the sheet 'What riders want' (bounties, with "Serve it"), and on the Drive tab: the line "3 riders want Gadgetzan" and under it "Where to drive now" (a Warlock who is not open: the place most riders want where Wuber hears nobody summoning) or the riders looking (Net.BusyZones), the places under the riders, or with two panes the card beside them. A driver who is not open also has the minimap button's gold dot and hover and the Drive tab's mark while riders are looking. (3.0.0) The notices that came by themselves to a closed driver ("2 riders want Gadgetzan", "riders are looking") are gone. Three parts (3.0): plain data (Mod.Data and the other ...Data functions), the drawing, the named actions (Mod.Acts).
+`Wuber/UI/Driver/Demand.lua`, 1398 lines. where riders are asking, for the driver: the page "Places right now", the sheet 'What riders want' (bounties, with "Serve it"), and on the Drive tab: the line "3 riders want Gadgetzan" and under it "Where to drive now" (a Warlock who is not open: the place most riders want where Wuber hears nobody summoning) or the riders looking (Net.BusyZones), the places under the riders, or with two panes the card beside them. A driver who is not open also has the minimap button's gold dot and hover and the Drive tab's mark while riders are looking. (3.0.0) The notices that came by themselves to a closed driver ("2 riders want Gadgetzan", "riders are looking") are gone. Three parts (3.0): plain data (Mod.Data and the other ...Data functions), the drawing, the named actions (Mod.Acts).
 
 - API: D.screens.demand, D.screens.places, D.DemandCard, D.EnsurePlacesPill, D.DrawPlacesPill, D.HidePlacesPill, D.PlacesBusinessSub
 - Uses: UI.Driver.Screens; Later: UI.Window (UI.Page), UI.Driver.State (RidersHere, run time), Net.Slots (W.ChannelNote, run time), Net.BusyZones (W.BusyZones.Summary, run time), Net.DriverList (W.DriverList.PlaceSummary, run time), UI.Driver.Mini (W.UI.ShowDrive, run time), UI.Minimap (W.UI.RefreshMinimap, run time), UI.Window (syncDriveTabMark, run time)
@@ -1580,7 +1580,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/overpay/before_test.lua,` (not written yet); standalone: no
 
 #### 186. FX.Nameplates
-`Wuber/FX/Nameplates.lua`, 3206 lines. crowns and badges over heads, and the mouse-over tooltip line (was Nameplates.lua).
+`Wuber/FX/Nameplates.lua`, 3218 lines. crowns and badges over heads, and the mouse-over tooltip line (was Nameplates.lua).
 
 - API: W.Plates (2.6.5: P.CastPortalOn, P.CastPortalOff, P.CastPortalUpdate, P.CastPortal: the warlock's portal; P.BeamOn, P.BeamOff, P.Beam: the rider beamed up; 2.8.1/2.8.2 BALLER MODE: P.BallerSweep, P.BallerEnsureSelf, P.BallerSelf, P.BallerSelfTicking, P.BallerRestore, P.MarkTop, P.StackBottom, P.SelfShadesUp: the Gold Aviator Shades and the one over-head stack; 2.9.0 GLOW UP: P.GlowSweep, P.GlowSelf, P.GlowHolder, P.GlowCount, P.GlowReleaseAll, P.GLOW, and the stack's "glow" layer; 2.9.0 Christmas hat: P.XmasSweep, P.XmasReleaseAll, P.XmasHolder, P.XmasCount; 2.9.2 top driver ranks: P.TopRankHolder; 2.9.5: P.PlateLift, how far everything over a head goes up on a plate another nameplate addon draws; 3.0.0: P.Shine, P.TINT, the theme's and the look's colours as they show in the game world)
 - Uses: Theme.Widgets; Later: Drive.Glow (who wears the shades: W.BallerMarked, W.BallerAny, W.BallerRestore; a driver's tier: W.GlowSeen, W.GlowAhead, W.GlowRose)
@@ -1804,7 +1804,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/stow/games_test.lua`; standalone: no
 
 #### 214. UI.Stow.Card
-`Wuber/UI/Stow/Card.lua`, 876 lines. Stowaways: today's little creatures. The portal with the one that matters now, a line for each spot that is out, and the way to the Passenger list. The Explore page (UI.Rider.FlightMap) shows it above the flight map; it has a page of its own too (Stow.OpenShelf: the Settings row, the chip on "Where to?" and the way back from the game). Also the drawing of a creature that every Stowaway screen shares, and the reason the Explore row may rise. (3.0.0) Mod.Data says what is shown, Mod.Acts what a click does, the rest only draws.
+`Wuber/UI/Stow/Card.lua`, 877 lines. Stowaways: today's little creatures. The portal with the one that matters now, a line for each spot that is out, and the way to the Passenger list. The Explore page (UI.Rider.FlightMap) shows it above the flight map; it has a page of its own too (Stow.OpenShelf: the Settings row, the chip on "Where to?" and the way back from the game). Also the drawing of a creature that every Stowaway screen shares, and the reason the Explore row may rise. (3.0.0) Mod.Data says what is shown, Mod.Acts what a click does, the rest only draws.
 
 - API: Mod.Data, Mod.Acts, Mod.Creature (Stow.Creature), Mod.Slot, Mod.Over, Stow.PageFrame, Stow.Clock, Stow.Today, Stow.ExploreShelf, Stow.Left, Stow.RefreshShelf, Stow.OpenShelf, Stow.RowReason, Stow.Hint, Stow.Joke, Stow.Bio, Stow.PickedLine, Stow.MissLine, Stow.SettingsOpen
 - Uses: Stow.Core, Stow.Data, Stow.Timetable, Stow.Here, Stow.List, UI.Kit; Later: UI.Window (UI.Page, UI.AddPage, UI.Show), UI.Rider.Cards (OpenPlace), UI.Rider.FlightMap (its scrolling page), Net.DriverList (W.DriverList.OpenFor), UI.Stow.Stage (Stow.OpenStage), UI.Stow.List (Stow.OpenList)

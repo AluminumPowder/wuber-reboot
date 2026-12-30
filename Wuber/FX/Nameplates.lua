@@ -3162,11 +3162,23 @@ W.Listen("SETTINGS", function(key)
 		W.Safe("glow sweep", P.GlowSweep)
 	end
 end)
-W.Listen("DRIVERS", function()
-	-- a beacon brought a badge or took one away: the sweep sorts it out (cheap)
-	if wanted() then P.Sweep() end
-	if xmasOn() then P.XmasSweep() end
-end)
+-- a beacon brought a badge or took one away: the sweep sorts it out. (3.0.3) In a crowd it asks the game about every plate, so on a busy
+-- evening, with several beacons a second, the first is followed at once and the others together, a second after the last look.
+do
+	local EVERY, last, due = 1, nil, false
+	local function look()
+		due, last = false, clock()
+		if wanted() then P.Sweep() end
+		if xmasOn() then P.XmasSweep() end
+	end
+	W.Listen("DRIVERS", function()
+		if due then return end
+		local t = clock()
+		if not last or t < last or t - last >= EVERY then return look() end
+		due = true
+		W.After(EVERY - (t - last), look)
+	end)
+end
 
 -- the theme or the look changed: the colours again, and what is over heads now in them (what waits in a pool takes them when it is
 -- used, or here)
