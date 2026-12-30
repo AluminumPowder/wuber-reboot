@@ -619,6 +619,7 @@ class SiteTemplateAndAssets(unittest.TestCase):
         page = bs.read(os.path.join(bs.SITE, "pages", "guides", "timed-shifts.html"))
         self.assertIn('"path":"guides/timed-shifts/"', page)
         for words in ("closed at that click", "riders who have paid, still get their summon", "tells them that you closed",
+                      "it still summons the riders in your group, one by one",
                       "Summon the riders who wait first, then press <strong>Stop driving</strong>"):
             self.assertIn(words, page)
 
