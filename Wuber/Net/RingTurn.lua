@@ -360,22 +360,39 @@ local function aloneMax(t)
 	return open < K.ALONE_FOR and K.ALONE_MAX or 0
 end
 
+-- (3.0.3) The place the rider looks at now: the one the driver list is narrowed to, else the one chosen on "Where to?"; nil: none.
+local function lookedAt()
+	local p = W.Mod("Net.Discovery").riderPlaces()
+	local place = p.picked or p.chosen
+	return type(place) == "string" and place ~= "" and place or nil
+end
+
+-- (3.0.3) A table holds a part of the drivers when there are many, each time others: of eight at one place a new rider was told of some, and
+-- somebody else of others. So one table question in K.POLL s names the place the rider looks at (its answer is all of that place, and
+-- short); the others ask for every place, as before. Every driver who answers tables answers this (2.6.5 on).
+local function placeDue(t)
+	local place = lookedAt()
+	if place and (not TT.placeAt or t - TT.placeAt >= K.POLL or not W.SamePlace(place, TT.placeAsked)) then return place end
+	return nil
+end
+
 -- One table question to e; why is "opening", "third", "poll" or "failover". False when it could not be staged now.
 local function askTurn(e, t, why)
 	local D = W.Mod("Net.Discovery")
 	if not D.mapMay() then return false end -- (3.0.0: the world map alone asks few)
 	local d = W.drivers[e.key]
 	local isTold = type(d) == "table" and d.told == true
-	local rec, own = {}, ownRoom(t)
+	local rec, own, place = {}, ownRoom(t), placeDue(t)
 	if d == nil then
 		-- a saved name I hold no row of: her version is not known, and a 2.6.4 driver reads a table question as a list request
 		-- (a subscription of 260 s, one of her 20 places). She gets a plain question; her D says her version, and an updated
 		-- driver is asked for her table as soon as it lands (turnStep, a.probe)
 		if not probeQ(e, t, rec) then return false end
-	elseif not ask(e, "l", "", {}, rec, { hint = pickHint(e.key, t), held = type(d) == "table" and not d.told and d.heard ~= nil,
+	elseif not ask(e, "l", place or "", {}, rec, { hint = not place and pickHint(e.key, t) or nil, held = type(d) == "table" and not d.told and d.heard ~= nil,
 		reserve = own and base().NETK.OPEN_MAX or why == "confirm" and K.CONFIRM_MAX or nil }) then return false end
 	if d ~= nil then
 		TT.tableQ[#TT.tableQ + 1] = t
+		if place then TT.placeAt, TT.placeAsked = t, place end
 		D.mapMay(true)
 	end
 	local tellers
@@ -588,6 +605,15 @@ local function turnStep(t)
 		TT.rest = nil
 	end
 	if TT.freshAt then fillSoon(t) end
+	-- (3.0.3) another place was picked: the next turn is now, at most one so in K.PICK_GAP s (who taps about is asked for the last one)
+	local looks = lookedAt()
+	if looks ~= TT.looks then
+		TT.looks = looks
+		if looks and placeDue(t) then
+			TT.pickAt = math.max(t, (TT.pickAt or -1e9) + K.PICK_GAP)
+			TT.nextAt = math.min(TT.nextAt, TT.pickAt)
+		end
+	end
 	if t >= TT.nextAt then
 		-- every K.UNKNOWN_EVERY-th turn asks a name of unknown version instead (and any turn with nobody else to ask); a
 		-- confirm turn is no such turn and is not counted: rows are waiting for a table
@@ -765,7 +791,10 @@ function applyTurnRow(row, from, place, t, me, askedAt, waited)
 	local xAt = listCodec().saidXAt and listCodec().saidXAt(key)
 	if xAt and t - row.age <= xAt then L.st.refused = L.st.refused + 1 return end -- (she said X to me after that word)
 	local B = W.Mod("Net.Beacons")
-	if not waited and toldCount() + B.waiting(nil, key) >= K.TOLD_MAX then L.st.refused = L.st.refused + 1 return end -- (2.9.15: those who wait for their question count as well)
+	-- (3.0.3: the place the rider looks at has K.TOLD_PER_TELLER rows of its own above that: sixty drivers of other places kept it out)
+	local looks = lookedAt()
+	local room = K.TOLD_MAX + (looks and W.SamePlace(place, looks) and K.TOLD_PER_TELLER or 0)
+	if not waited and toldCount() + B.waiting(nil, key) >= room then L.st.refused = L.st.refused + 1 return end -- (2.9.15: those who wait for their question count as well)
 	-- (one teller cannot fill my told rows. 14 Dec 2026, the still-here cadence: a cold ask's answers carry up to 36 rows each,
 	-- so a row her cap refused waits K.TURN_KEEP s; another teller who gives it too confirms it: no longer one teller's word)
 	local w = waited and waited.w or TT.waiting[key]

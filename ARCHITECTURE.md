@@ -71,10 +71,10 @@ not the folder.
 |---|---|---|
 | `Wuber/Core/` | 16 | 9276 |
 | `Wuber/Locales/` | 9 | 48893 |
-| `Wuber/Net/` | 42 | 34952 |
+| `Wuber/Net/` | 42 | 34982 |
 | `Wuber/Theme/` | 7 | 13236 |
 | `Wuber/Theme/Skins/` | 10 | 1145 |
-| `Wuber/FX/` | 4 | 7365 |
+| `Wuber/FX/` | 4 | 7425 |
 | `Wuber/FX/Living/` | 2 | 5600 |
 | `Wuber/UI/` | 25 | 20396 |
 | `Wuber/UI/Rider/` | 17 | 16375 |
@@ -87,7 +87,7 @@ not the folder.
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1826 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 233205 |
+| total | 218 | 233295 |
 
 ### Features
 
@@ -484,7 +484,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/rings_inbox_test.lua`; standalone: no
 
 #### 49. Net.RingRider
-`Wuber/Net/RingRider.lua`, 1697 lines. The rider side of the rings build: who is asked first, the lighthouse and her told rows, and (2.6.5) asking in turn; all behind W.RINGS_ON, nothing at load but functions and K. Sections A, B, C: docs/MODULE-GUIDE.md "Net.RingRider".
+`Wuber/Net/RingRider.lua`, 1698 lines. The rider side of the rings build: who is asked first, the lighthouse and her told rows, and (2.6.5) asking in turn; all behind W.RINGS_ON, nothing at load but functions and K. Sections A, B, C: docs/MODULE-GUIDE.md "Net.RingRider".
 
 - API: Mod.on, Mod.tier, Mod.hold, Mod.stats, Mod.reset; section C: Mod.turnOn, Mod.turnStats; section B: Mod.listsOn, Mod.want, Mod.home, Mod.told, Mod.keepFacts, Mod.facts; for the hooks and Net.RingList: Mod.tick, Mod.skip, Mod.ttl, Mod.firstHand, Mod.heardM, Mod.expects (a list I asked for); the code list: Mod.syncField, Mod.syncTab, Mod.syncNote, Mod.syncHold and Mod.syncNext (an I that came early waits for the one before it); for Net.RingTurn (section C, its own file): Mod.L, Mod.inner
 - Uses: Core.Base; Later: Net.DriverList (W.DriverList.Quiet, run time)
@@ -492,7 +492,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/rings_rider_test.lua,` (not written yet); standalone: no
 
 #### 50. Net.RingTurn
-`Wuber/Net/RingTurn.lua`, 1099 lines. Section C of the rider side of the rings build (2.6.5): ask in turn. A rider with the window open asks ONE open driver for her table every K.POLL seconds, a different one each time, and hears every open driver from it; the told rows under section C's rules. Moved out of Net.RingRider whole (no behaviour change); its constants stay in RingRider's K.
+`Wuber/Net/RingTurn.lua`, 1128 lines. Section C of the rider side of the rings build (2.6.5): ask in turn. A rider with the window open asks ONE open driver for her table every K.POLL seconds, a different one each time, and hears every open driver from it; the told rows under section C's rules. Moved out of Net.RingRider whole (no behaviour change); its constants stay in RingRider's K.
 
 - API: Mod.passed (Net.ChannelScale: drivers passed on in a D); for Net.RingRider only: Mod.on, Mod.TT, Mod.min, Mod.old, Mod.candidates, Mod.active, Mod.step, Mod.heard, Mod.expire; for Net.Rings: Mod.keepFar; for tests: Mod.pickHint
 - Uses: Core.Base, Net.RingRider; Later: (nothing)
@@ -1580,7 +1580,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/overpay/before_test.lua,` (not written yet); standalone: no
 
 #### 186. FX.Nameplates
-`Wuber/FX/Nameplates.lua`, 3146 lines. crowns and badges over heads, and the mouse-over tooltip line (was Nameplates.lua).
+`Wuber/FX/Nameplates.lua`, 3206 lines. crowns and badges over heads, and the mouse-over tooltip line (was Nameplates.lua).
 
 - API: W.Plates (2.6.5: P.CastPortalOn, P.CastPortalOff, P.CastPortalUpdate, P.CastPortal: the warlock's portal; P.BeamOn, P.BeamOff, P.Beam: the rider beamed up; 2.8.1/2.8.2 BALLER MODE: P.BallerSweep, P.BallerEnsureSelf, P.BallerSelf, P.BallerSelfTicking, P.BallerRestore, P.MarkTop, P.StackBottom, P.SelfShadesUp: the Gold Aviator Shades and the one over-head stack; 2.9.0 GLOW UP: P.GlowSweep, P.GlowSelf, P.GlowHolder, P.GlowCount, P.GlowReleaseAll, P.GLOW, and the stack's "glow" layer; 2.9.0 Christmas hat: P.XmasSweep, P.XmasReleaseAll, P.XmasHolder, P.XmasCount; 2.9.2 top driver ranks: P.TopRankHolder; 2.9.5: P.PlateLift, how far everything over a head goes up on a plate another nameplate addon draws; 3.0.0: P.Shine, P.TINT, the theme's and the look's colours as they show in the game world)
 - Uses: Theme.Widgets; Later: Drive.Glow (who wears the shades: W.BallerMarked, W.BallerAny, W.BallerRestore; a driver's tier: W.GlowSeen, W.GlowAhead, W.GlowRose)

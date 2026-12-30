@@ -61,6 +61,7 @@ local K = {
 	FACTS_KEEP = 7200,             -- what a driver said themselves is shown on a passed-on row for this long after ...
 	CREW_KEEP = 900,               -- ... the size of the crew only this long: helpers come and go
 	FACTS_MAX = 150,               -- names it is kept for
+	PICK_GAP = 10,                 -- (3.0.3) s between two turns brought forward because another place was picked (Net.RingTurn)
 	TOLD_PER_TELLER = 12,          -- ... of them on one teller's word alone (a table question's answer; a row a second teller also gave does not count)
 	CONFIRM_WAIT = 2,              -- 2.6.5 (14 Dec): a table that left rows waiting for a second teller brings the next turn this close ...
 	CONFIRM_MAX = 2,               -- ... at most this many times in K.POLL s
