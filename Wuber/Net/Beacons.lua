@@ -94,7 +94,7 @@ function W.HiddenByMe(key)
 	return key ~= nil and h[key] == true
 end
 
--- Whether this driver is not offered to the player: hidden by them, or left out for a false VIG mark (Net.Vig). Every list,
+-- Whether this driver is not offered to the player: hidden by them, or left out because their D fits no version (Net.Vig fit). Every list,
 -- pin, card and suggestion asks this; what is no offer (a crew, a clicker, a rider) asks W.HiddenByMe.
 function W.IsHidden(key)
 	if W.HiddenByMe(key) then return true end
