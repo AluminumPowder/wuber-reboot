@@ -292,7 +292,7 @@ end)
 ---------------------------------------------------------------------------
 -- A crew of two Warlocks and a clicker
 ---------------------------------------------------------------------------
-local function crew(lead)
+local function crew(lead, vers)
 	local s = { w = H.NewWorld({}), cl = {} }
 	local class = { [ANA] = "WARLOCK", [BEA] = "WARLOCK", [DEE] = "MAGE" }
 	for _, n in ipairs({ ANA, BEA, DEE }) do
@@ -301,7 +301,7 @@ local function crew(lead)
 			if m ~= n then mates[#mates + 1] = { name = m, role = class[m] == "WARLOCK" and "lock" or "helper", app = true } end
 		end
 		s.cl[n] = s.w:addClient(n, { spot = SPOT, class = class[n], shards = 10, saved = { Wuber = { chars = { [k(n)] = {
-			crew = mates, captain = n == ANA and "" or ANA, wizard = true, price = 16000 } } } } })
+			crew = mates, captain = n == ANA and "" or ANA, wizard = true, price = 16000 } } } }, addonDirs = vers and dir(vers[n]) or nil })
 	end
 	for _, n in ipairs({ CHAD, CORA, GUS }) do s.w:addBot(n, { spot = FAR, class = "ROGUE", money = 900000, acceptsInvites = n == GUS }) end
 	local all = { lead }
@@ -393,5 +393,67 @@ test("stop 303: Last ride, set by the engine, still takes nobody new, finishes w
 	s.DR.Remove(row(s.d, QUIN), "drop")
 	s.w:advance(5)
 	eq(s.DR.IsOpen(), false, "closed by itself")
+	T.clean(s.w)
+end)
+
+---------------------------------------------------------------------------
+-- (review) A /reload after the Stop, a trade that is open at the click, and an older window that leads
+---------------------------------------------------------------------------
+
+test("stop 303: a /reload after the Stop keeps the open invite's ride: who takes it and pays is a rider with that gold", function()
+	local s = scene({ chat = true })
+	stop(s.d)
+	s.w:advance(5)
+	s.d = s.w:reload(s.d)
+	s.w:advance(8)
+	eq(state(s.d, CHAD), nil, "control: off the list")
+	s.w:join(s.d.player, s.w:player(CHAD))
+	s.w:advance(4)
+	eq(state(s.d, CHAD), "joined", "a rider again")
+	eq(s.d.W.Drive.Due(row(s.d, CHAD)), 16000, "at the fare of then")
+	pay(s.w, CHAD, T.ANITA, 16000)
+	eq(row(s.d, CHAD).paid, 16000, "the gold counts")
+	T.clean(s.w)
+end)
+
+test("stop 303: a /reload after the Stop does not make the open invite last longer than it does", function()
+	local s = scene({ chat = true })
+	stop(s.d)
+	s.w:advance(40)
+	s.d = s.w:reload(s.d)
+	s.w:advance(40)
+	s.w:join(s.d.player, s.w:player(CHAD))
+	s.w:advance(4)
+	eq(state(s.d, CHAD), nil, "no rider, as without the /reload")
+	eq(#s.w.invites, s.from, "and nobody was invited")
+	T.clean(s.w)
+end)
+
+test("stop 303: gold in a trade that a waiting rider had open at the Stop counts: listed again as paid, like any rider who pays beside the driver", function()
+	local s = scene({ chat = true })
+	s.w:move(CORA, SPOT)
+	ok(s.w:openTrade(s.w:player(CORA), s.w:player(T.ANITA)), "control: a trade") s.w:advance(1)
+	s.w:tradeMoney(s.w:player(CORA), 16000) s.w:advance(1)
+	stop(s.d)
+	s.w:advance(2)
+	eq(state(s.d, CORA), nil, "control: turned away")
+	s.w:tradeAccept(s.w:player(CORA)) s.w:tradeAccept(s.w:player(T.ANITA)) s.w:advance(3)
+	ok(row(s.d, CORA), "listed again")
+	eq(row(s.d, CORA) and row(s.d, CORA).paid, 16000, "with the gold")
+	eq(state(s.d, CORA), "paid", "paid in full beside the driver")
+	eq(s.DR.session.copper, 16000, "and in the takings")
+	s.w:advance(12)
+	eq(#s.w.invites, s.from, "nobody is invited")
+	T.clean(s.w)
+end)
+
+test("stop 303: the other Warlock leads on 3.0.2: who takes the open invite after the captain's Stop is a rider in that window too", function()
+	local s = crew(BEA, { [BEA] = "3.0.2" })
+	stop(s.cl[ANA])
+	s.w:advance(10)
+	everywhere(s, CHAD, nil, "turned away")
+	s.w:join(s.w:player(BEA), s.w:player(CHAD))
+	s.w:advance(5)
+	everywhere(s, CHAD, "joined", "took the open invite")
 	T.clean(s.w)
 end)

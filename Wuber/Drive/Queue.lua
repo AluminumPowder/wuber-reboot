@@ -8,7 +8,7 @@
 --   DR.SetPriority, DR.MarkPaid, DR.NotRider, DR.Market, DR.PublicLine, DR.Busy, DR.LeaderOf,
 --   DR.CanInvite, DR.LeadTarget, DR.HandLead, DR.LeadFix, DR.NextWaiting, DR.PumpInvites, DR.owing, DR.OWING_GRACE, DR.recentLeft, DR.LEFT_KEEP (riders who left in the last 120 s: a late PAID still counts),
 --   DR.leftEarly, DR.LEFT_EARLY_KEEP (riders who left or declined before the summon: a Block row for 30 minutes),
---   DR.STOP_KEEP, DR.StopWaiting, DR.StopBack, DR.StayedNext (3.0.3: the driver pressed Stop: who only waits goes, who has paid stays),
+--   DR.STOP_KEEP, DR.StopWaiting, DR.StopBack, DR.StopSave, DR.StopLoad, DR.StayedNext (3.0.3: the driver pressed Stop: who only waits goes, who has paid stays),
 --   DR.DecidesNonPayer, DR.PaidRow, DR.LeftOwing, DR.OwingTick, DR.SyncRoster, DR.LockPrice, DR.AppDeal, DR.OFFER_GAP, DR.offerRefused, DR.Apply, DR.QueueTick,
 --   DR.PLACE_SETTLE, DR.BACK_AFTER, DR.MOVED_TTL, DR.moved, DR.ServedPlaces, DR.PlaceOK, DR.WhyNoInvite, DR.PlaceStale, DR.PlaceSweep,
 --   DR.Travelling (a request's place; riders for a place the driver left), DR.AskedFor,
@@ -521,7 +521,7 @@ local function onlyWaits(c)
 end
 local function turnAway(c)
 	if hasPaid(c) then c.stayed = true return end
-	if c.state == "invited" then stopped[c.key] = { c = c, at = GetTime() } end
+	stopped[c.key] = { c = c, at = GetTime() } -- (not the invited alone: gold in a trade that is open at the click is a ride too)
 	c.turnedKey = nil
 	DR.Remove(c, "closed")
 end
@@ -544,12 +544,38 @@ local function stopBack(key, paid)
 	if not e then return nil end
 	stopped[key] = nil
 	if DR.customers[key] or GetTime() - e.at > DR.STOP_KEEP or DR.db.blocklist[key] then return nil end
+	if not e.c then -- (kept over a /reload, DR.StopLoad)
+		e.c = create(e.s.name, RANK[e.s.state] and e.s.state or "invited", e.s.source)
+		if not e.c then return nil end
+		for f, v in pairs(e.s) do if f ~= "key" and f ~= "order" and f ~= "stopAge" then e.c[f] = v end end
+	end
 	DR.customers[key] = e.c
 	W.Log("ride.back", paid and "paid-as-i-stopped" or "took-the-invite-from-before-i-stopped", key)
 	if paid then e.c.stayed, e.c.invitedAt = true, GetTime() DR.Changed() end
 	return e.c
 end
 DR.StopBack = stopBack
+-- Over a /reload (Drive.Core, DR.Snapshot): the rows of those turned away in the last DR.STOP_KEEP seconds, each as old as it is.
+-- saved: a row as Drive.Core saves it. away: seconds without a window
+function DR.StopSave(saved)
+	local list, now = nil, GetTime()
+	for _, e in pairs(stopped) do
+		if now - e.at <= DR.STOP_KEEP then
+			local s = e.s or saved(e.c)
+			s.stopAge = now - e.at
+			list = list or {}
+			list[#list + 1] = s
+		end
+	end
+	return list
+end
+function DR.StopLoad(list, away)
+	for _, s in ipairs(type(list) == "table" and list or {}) do
+		local key = type(s) == "table" and type(s.name) == "string" and W.Key(s.key)
+		local age = (tonumber(type(s) == "table" and s.stopAge) or DR.STOP_KEEP) + math.max(0, tonumber(away) or 0)
+		if key and age <= DR.STOP_KEEP and not DR.customers[key] then stopped[key] = { s = s, at = GetTime() - age } end
+	end
+end
 local function mayServe(c) return open() or c.stayed == true and DR.Mode() ~= "raid" end
 
 -- (3.0.0) They want it after all: asked again after calling off as the summon was on its way. The crew's windows hear it too.
@@ -2211,7 +2237,7 @@ function DR.SyncRoster()
 			local c = DR.customers[m.key] or isOpen and DR.Online(m.unit) ~= false and lineBack(m.key) or nil
 			if not c then
 				c = DR.Mode() ~= "raid" and stopBack(m.key) or nil -- (3.0.3) they took the invite from before my Stop
-				if c and DR.IsLeader() then DR.Send("ADD", c.name, c.station) end -- (an older window of the crew forgot them)
+				if c and (DR.IsLeader() or DR.IsCaptain()) then DR.Send("ADD", c.name, c.station) end -- (an older window of the crew forgot them, also one that leads)
 			end
 			if c then
 				-- (3.0.0) a ride nobody paid for (a gift, a guild ride, a crew member's) never comes back as one with a fare: they ask anew

@@ -1579,8 +1579,9 @@ local function snapshot()
 		local v = DR.helpers[k] and "helper" or DR.ignored[k]
 		if v == true or v == "helper" then off = off or {} off[k] = v end
 	end
-	DR.char().queue = (#list > 0 or paid or off) and { at = (type(time) == "function" and time()) or 0, list = list, paid = paid,
-		with = #with > 0 and with or nil, off = off } or nil
+	local stopped = DR.StopSave and DR.StopSave(saved) or nil -- (3.0.3) turned away by a Stop a moment ago: their open invite may still be taken
+	DR.char().queue = (#list > 0 or paid or off or stopped) and { at = (type(time) == "function" and time()) or 0, list = list, paid = paid,
+		with = #with > 0 and with or nil, off = off, stopped = stopped } or nil
 	DR.char().raidList = DR.RaidSave and DR.RaidSave() or nil -- (3.0.0) the list of raid summons
 end
 DR.Snapshot = snapshot
@@ -1593,6 +1594,7 @@ local function restore()
 	if type(q) ~= "table" or type(q.list) ~= "table" then return end
 	local t = (type(time) == "function" and time()) or 0
 	if not tonumber(q.at) or t - q.at > 600 or t < q.at then return end
+	if DR.StopLoad then DR.StopLoad(q.stopped, t - q.at) end -- (3.0.3)
 	-- (r28 AUD-49) the saved riders are back on the list before the roster is read: read
 	-- first, the second of them looked like a friend who "came with" the first (DROP to the crew)
 	local units = {}
