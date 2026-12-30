@@ -71,7 +71,7 @@ not the folder.
 |---|---|---|
 | `Wuber/Core/` | 16 | 9339 |
 | `Wuber/Locales/` | 9 | 48902 |
-| `Wuber/Net/` | 42 | 35242 |
+| `Wuber/Net/` | 42 | 35264 |
 | `Wuber/Theme/` | 7 | 13236 |
 | `Wuber/Theme/Skins/` | 10 | 1145 |
 | `Wuber/FX/` | 4 | 7437 |
@@ -87,7 +87,7 @@ not the folder.
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1827 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 234197 |
+| total | 218 | 234219 |
 
 ### Features
 
@@ -348,9 +348,9 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/community_test.lua` (not written yet); standalone: no
 
 #### 32. Net.Transport
-`Wuber/Net/Transport.lua`, 1339 lines. The one outgoing queue: token bucket, priorities, transmit, W.SendChannel / W.SendTo / W.FlushQueue; groups, invites and summons (W.Invite, W.AcceptInvite, W.AcceptSummon...).
+`Wuber/Net/Transport.lua`, 1361 lines. The one outgoing queue: token bucket, priorities, transmit, W.SendChannel / W.SendTo / W.FlushQueue; groups, invites and summons (W.Invite, W.AcceptInvite, W.AcceptSummon...).
 
-- API: W.FlushQueue, W.QueueLength, W.SendChannel, W.SendChannelOn (Net.Channels' tests: a D on one named channel), CX.send, W.SendTo, W.InGroupWith, W.Invite, W.LeaveGroup, W.ListenOnly (3.0.0), W.AcceptInvite, W.AcceptSummon, W.IsWarlock, NETK.{CANT_SEND_PROBE,RIDE_ROOM,MAX_LOW,FLY_QUEUED,SAME_QUIET}, W.SendRoute / Mod.sendRoute (the guild and group route's Q or K), Mod.dropped(kind) (one message given up, counted in W.net.dropped and by kind in W.net.droppedBy), Mod.answersWaiting() (Net.Beacons: the waiting whispers that are not a K), Mod.flyRoom(), Mod.kRoom() (Net.Discovery: whether the outbox has room for a whispered K), and Mod.summonLeft() (3.0.0: the seconds of the open summon), Mod.canTake(), Mod.summonTaken(r) and Mod.taking (3.0.0, for Net.Rides: a summon taken in the game's own box), Mod.turnSigns (3.0.3, Net.Beacons), Mod.queuedFor(kind, key) (Net.Flights: is there room for a flight price, is one still waiting for this player), Mod.namesLeft(key, text) (set by Net.Discovery: called when a whispered K has left for that player), Mod.proofWanted(key, text) (set by Net.Vig: the text of a question to that player, which may ask for their proof as well), Mod.proofNow (set by Net.Vig while it sends a proof that is an answer by itself), Mod.proofAsk (3.0.0, the same while it asks for a proof alone: that question goes behind all the others and vouches for nobody) and Mod.proofWaits() (whether one of these is still here), Mod.hereNow(key) (Net.Base: a word from that player, so a remembered "offline" is over)
+- API: W.FlushQueue, W.QueueLength, W.SendChannel, W.SendChannelOn (Net.Channels' tests: a D on one named channel), CX.send, W.SendTo, W.InGroupWith, W.Invite, W.LeaveGroup, W.ListenOnly (3.0.0), W.AcceptInvite, W.AcceptSummon, W.IsWarlock, NETK.{CANT_SEND_PROBE,RIDE_ROOM,MAX_LOW,FLY_QUEUED,SAME_QUIET,FIRST_GAP}, W.SendRoute / Mod.sendRoute (the guild and group route's Q or K), Mod.dropped(kind) (one message given up, counted in W.net.dropped and by kind in W.net.droppedBy), Mod.answersWaiting() (Net.Beacons: the waiting whispers that are not a K), Mod.flyRoom(), Mod.kRoom() (Net.Discovery: whether the outbox has room for a whispered K), and Mod.summonLeft() (3.0.0: the seconds of the open summon), Mod.canTake(), Mod.summonTaken(r) and Mod.taking (3.0.0, for Net.Rides: a summon taken in the game's own box), Mod.turnSigns (3.0.3, Net.Beacons), Mod.queuedFor(kind, key) (Net.Flights: is there room for a flight price, is one still waiting for this player), Mod.namesLeft(key, text) (set by Net.Discovery: called when a whispered K has left for that player), Mod.proofWanted(key, text) (set by Net.Vig: the text of a question to that player, which may ask for their proof as well), Mod.proofNow (set by Net.Vig while it sends a proof that is an answer by itself), Mod.proofAsk (3.0.0, the same while it asks for a proof alone: that question goes behind all the others and vouches for nobody) and Mod.proofWaits() (whether one of these is still here), Mod.hereNow(key) (Net.Base: a word from that player, so a remembered "offline" is over)
 - Uses: Net.Base, Net.Community; Later: Drive.Queue (W.Drive.customers[key].guid, read at run time: the GUID of a whisper target), Net.Channels (mayTransmit, throttled: the channel's own budget; loads before, named here because it is reached through W.Mod), Net.ChannelSpread (isName, maySend, throttled: the stops' budget). A channel message dropped before the game is asked (not in the channel, the budget) takes no turn of the outbox (A12 v2).
 - Events: listens ENCOUNTER_START, ENCOUNTER_END, PLAYER_ENTERING_WORLD; from the first whisper check only (never at load): CAN_LOCAL_WHISPER_TARGET_RESPONSE, CHAT_MSG_SYSTEM; fires NETWORK
 - Test: `tests/net/transport_test.lua` (not written yet); standalone: no

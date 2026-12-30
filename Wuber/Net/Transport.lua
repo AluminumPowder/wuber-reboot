@@ -4,7 +4,7 @@
 --   W.AcceptSummon...).
 -- API: W.FlushQueue, W.QueueLength, W.SendChannel, W.SendChannelOn (Net.Channels' tests: a D on one named channel), CX.send, W.SendTo, W.InGroupWith, W.Invite,
 --   W.LeaveGroup, W.ListenOnly (3.0.0), W.AcceptInvite, W.AcceptSummon, W.IsWarlock,
---   NETK.{CANT_SEND_PROBE,RIDE_ROOM,MAX_LOW,FLY_QUEUED,SAME_QUIET}, W.SendRoute / Mod.sendRoute (the guild and group route's Q or K),
+--   NETK.{CANT_SEND_PROBE,RIDE_ROOM,MAX_LOW,FLY_QUEUED,SAME_QUIET,FIRST_GAP}, W.SendRoute / Mod.sendRoute (the guild and group route's Q or K),
 --   Mod.dropped(kind) (one message given up, counted in W.net.dropped and by kind in W.net.droppedBy), Mod.answersWaiting()
 --   (Net.Beacons: the waiting whispers that are not a K), Mod.flyRoom(), Mod.kRoom() (Net.Discovery: whether the outbox has room for a whispered K), and
 --   Mod.summonLeft() (3.0.0: the seconds of the open summon), Mod.canTake(), Mod.summonTaken(r) and Mod.taking (3.0.0, for Net.Rides: a
@@ -373,6 +373,14 @@ function ORDER.text(item)
 	return text, key, n
 end
 
+-- (3.0.3) [channel name] = true: my last word that left there is an X. The first D after it takes the X's place at the front (seat), unless I
+-- opened less than FIRST_GAP s before (openAt): who presses Stop and Open again and again sends no more than before. A rider whose refusal is still behind that D takes the
+-- driver off their list when it comes, so the same D goes once more behind the refusals (signAgain).
+NETK.FIRST_GAP = 10
+local closedOn, openAt = {}, {}
+local function saidWhere(onName) return tostring(onName or W.CHANNEL):lower() end
+local signAgain -- (defined with the line)
+
 -- true: done with (sent, or can never be sent); false: the game said "too fast", later
 local function transmit(item)
 	local CI = C_ChatInfo
@@ -526,6 +534,8 @@ local function transmit(item)
 			W.net.cantSend = false
 			W.Fire("NETWORK", W.OnNetwork())
 		end
+		if item.chan == "CHANNEL" and (item.kind == "X" or item.kind == "D") then closedOn[saidWhere(item.onName)] = item.kind == "X" or nil end
+		if item.front then item.done = function() signAgain(item) end end
 		if item.chan == "WHISPER" then noteOut(item) elseif item.kind == "Q" then fb.askedAll = now() end
 		if orderKey then ORDER.out[orderKey] = { n = order, at = now() } end
 		if item.chan == "CHANNEL" and BaseMod.channelSent then BaseMod.channelSent(true, item.onName or W.CHANNEL, item.onName ~= nil, item.kind) end
@@ -733,14 +743,16 @@ end
 -- An item's place in the line: ahead of every message of a lower priority still waiting (a K by whisper counts as half a step
 -- lower), and for channel beacons and a rider's question on the channel ahead of waiting whispers at priority 2.
 -- (3.0.3) An X on the channel goes ahead of everything (behind another X, for my other name): one message tells everybody that I closed.
--- Behind the refusals to those who waited, a second each, the others went on asking me for a ride.
+-- Behind the refusals to those who waited, a second each, the others went on asking me for a ride. So does the first D after an X that has
+-- left on that name (item.front): behind the refusals, I stayed closed for the others long after I had opened again.
+local function goesFirst(item) return item.chan == "CHANNEL" and (item.kind == "X" or item.front == true) end
 local function seat(item, urgent)
 	local at, chan, kind = #queue + 1, item.chan, item.kind
-	local isX = chan == "CHANNEL" and kind == "X"
+	local isFirst = goesFirst(item)
 	local first = chan == "CHANNEL" and item.prio == 2 and (kind == "D" or kind == "Q")
 	for i, other in ipairs(queue) do
 		local op = other.prio or 3
-		if isX and not (other.chan == "CHANNEL" and other.kind == "X")
+		if isFirst and not goesFirst(other)
 			or (other.ord or op) > item.ord
 			or (first and op == item.prio and other.chan == "WHISPER")
 			or (urgent and op == item.prio and other.kind ~= "D") then
@@ -752,6 +764,8 @@ local function seat(item, urgent)
 end
 
 local function enqueue(chan, target, kind, text, coalesce, done, urgent, route, onName)
+	local where = chan == "CHANNEL" and kind == "D" and target == nil and saidWhere(onName)
+	local front = where and closedOn[where] and now() - (openAt[where] or -1e9) >= NETK.FIRST_GAP or nil
 	local stale -- a waiting beacon that an urgent newer one replaces: it goes only once the new one is really queued
 	if coalesce then
 		for i, item in ipairs(queue) do
@@ -763,12 +777,13 @@ local function enqueue(chan, target, kind, text, coalesce, done, urgent, route, 
 				else
 					local turned = chan == "CHANNEL" and (item.kind == "X") ~= (kind == "X")
 					item.text, item.kind, item.target, item.tries = text, kind, target, 0
-					if turned then -- (3.0.3: the X to the front; a D in the place of an X that has not left goes where a D goes)
-						item.prio = priority(chan, kind)
+					if turned then -- (3.0.3: the X to the front; a D in the place of an X that has not left goes where a D goes now)
+						item.front, item.prio = front, front and 1 or priority(chan, kind)
+						if where then openAt[where] = now() end
 						item.ord = Mod.callNow and item.prio == 2 and 1.5 or item.prio
 						table.remove(queue, i)
 						table.insert(queue, seat(item, urgent), item)
-						if kind == "X" then W.FlushQueue() end
+						if item.prio == 1 then W.FlushQueue() end
 					end
 					return true
 				end
@@ -785,9 +800,10 @@ local function enqueue(chan, target, kind, text, coalesce, done, urgent, route, 
 		W.net.probeAt = now() + NETK.CANT_SEND_PROBE
 	end
 	local isBeacon = chan == "CHANNEL" and (kind == "D" or kind == "X")
-	local prio = priority(chan, kind, urgent, route)
+	local prio = front and 1 or priority(chan, kind, urgent, route)
 	local item = { chan = chan, target = target, kind = kind, text = text, coalesce = coalesce, prio = prio, done = done, route = route,
-		onName = onName }
+		onName = onName, front = front }
+	if where and closedOn[where] then openAt[where] = now() end
 	item.ord = order(prio, chan, kind)
 	if W.RINGS_ON then item.ord = W.Mod("Net.RingBudget").order(item) end -- rings
 	if kind == "VG" and Mod.proofNow then item.ord = prio end -- (2.9.15 Net.Vig: this proof is the answer, no D goes with it)
@@ -853,6 +869,12 @@ local function enqueue(chan, target, kind, text, coalesce, done, urgent, route, 
 	table.insert(queue, at, item)
 	W.FlushQueue()
 	return true
+end
+
+function signAgain(item)
+	for _, other in ipairs(queue) do
+		if other.kind == "N" and other.chan == "WHISPER" then enqueue(item.chan, nil, item.kind, item.text, item.coalesce, nil, nil, nil, item.onName) return end
+	end
 end
 
 -- What a queued channel message of a kind is replaced by: a newer one of the same group
