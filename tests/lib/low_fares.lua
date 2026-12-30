@@ -10,6 +10,9 @@ for name in ([==[
 10c empty home: visibility in three cases (empty, filter misses while driver open elsewhere, driver listed)
 10c fix-r1: WuberShareButton lies on Tell a Warlock while it shows, at every size of the list, and goes with it
 10c fix-r1: the first refresh into an empty list shows Tell a Warlock whole, with the secure button's place free
+2.8.1 ride home: Sort and Open now are off by default; W.db.listButtons brings them back
+2.8.1 ride home: the narrow list has the whole page, and the first two driver rows show in full
+2.8.1 ride home: what an older version saved about its map changes nothing, narrow or wide
 296 busy world: three real marks and three false ones cost no more than their limits, and no rider waits (world 1)
 296 count: one heard over the community's channel, which crosses worlds, is neither judged nor saved nor shown
 296 mark: a claimer dropped from the full table while their proof waits stops nobody else's check
@@ -26,6 +29,11 @@ for name in ([==[
 296 one message: a real mark with a count that leaps: the gold and the first place stay, only the count waits
 296 one message: an older driver's count is judged, the mark gives no gold, and the driver is listed
 296 settled: at version 3's fares, a very low one among them: the lowered price waits its ten minutes too
+2961 new rider: among many open drivers she still answers only in her turn
+2961 new rider: one other driver who opens right after the question does not silence her
+2961 server type: with a driver listed the guess is enough and nobody is asked
+297 places: City of Dalaran: a 2.9.9 rider with a 2.9.6 driver, the whole ride
+297 places: Ragefire Chasm: a 2.9.9 rider with a 2.9.6 driver, the whole ride
 298 close fares: a WUBER HOUR driver goes first and never sets the fare for the others, nor does a VIG under the lowest fare, who is last
 298 close fares: a price lowered for a moment brings nobody in and pushes nobody out
 298 close fares: only open drivers heard first-hand: a cheap one named by others does not set the fare
@@ -83,6 +91,8 @@ for name in ([==[
 AU24-25: typing a driver's whole name finds that driver even when the name starts a place's name
 D carries badge (12) and queue (13); the rider reads them; unknown badges show nothing
 H24-04: dragging Wuber by the phone's status bar or pill over a price tag leaves the tag under the window until the next 1 s check
+a driver who moved: a busy one whom a table calls open elsewhere is not shown open before they say so
+a driver who moved: a table that names the new place gets them asked, and their own answer moves the row
 all for one: 'gone' in a table never removes a driver the rider heard herself; a row only one driver told, whose owner never answers, goes after 150 s and is not taken from her again
 all for one: a driver only one other driver hears is listed from that table, never blinks out while open, and is the rider's own row within 150 s
 all for one: a row two tables carry is merged once; a fifth table and rows past 48 are ignored
@@ -96,6 +106,7 @@ attack rings-ask: Where to? asks the open driver its home told it about
 attack rings-moved: the page moves in the code: the question still goes out, or an error says it does not
 attack rings-tile: a driver is open in one place: the driver told of at an empty tile is still asked
 b4 probe: home_search -> Undercity <Button> @ListBar.lua
+b5 proof hover: both hover checks pass in the fake game, send nothing, and restore state
 bounce source: a driver whose whisper bounced, or who closed, is in no K of this client
 bounce source: a founder's client stops passing on a driver who closed or whose whisper bounced, until she is heard again
 breakit Core.Places: a driver standing exactly at a town's edge is still shown at that town
@@ -105,6 +116,14 @@ breakit Core.Places: a rider's request keeps the driver's own spelling of a map-
 breakit Core.Places: a rider's request says Unknown for a destination that names no place
 breakit Core.Places: the confirm card shows the map-name destination (4 cases)
 breakit Drive.Log: another driver is still a rival when crew checks are unavailable
+breakit Drive.Net: a blocked rider is declined (2 cases)
+breakit Drive.Net: a broken block check does not turn an ordinary rider away
+breakit Drive.Net: a rider just declined for an old price is not queued by their summon whisper
+breakit Drive.Net: a rider who is not blocked is accepted for the ride
+breakit Drive.Net: driver's beacon goes out again at once after turning down an old price
+breakit Drive.Net: rider is told crew mate Bob's name in the driver's ride stage messages (3 cases)
+breakit Net.Favourites: a favourite driver's online toast shows up about four seconds after she opens
+breakit Net.Favourites: favourite online toast picks the free driver before a one-copper driver
 breakit Net.Rides: out-of-range rating is clamped to five stars
 breakit Net.Rides: rating a finished ride preserves the chosen rating in trip history
 breakit Net.Rides: rating a finished ride saves the star rating on the recorded trip
@@ -138,6 +157,7 @@ close prices: 50s is a step: 75s shares, a copper more does not
 close prices: 50s with 2g and 3g: those two share, 50s after them
 close prices: 51s counts as 60s: 90s shares, a copper more does not
 close prices: 91s does not count as 1g: 1g50s and a copper more share, 91s after them
+community: old peers are unaffected (round-one rider and driver, with or without communities)
 counts 296: the driver heard on the wire: every reader gets the believed number and he stays listed
 counts 296: the wire is as in 2.9.5: an old rider reads a new driver's count, a new rider an old driver's
 danger words: the driver card says Danger beside the shield, amber then red, and its tooltip has no PvP
@@ -184,7 +204,10 @@ fit handbuilt: in the nine other languages Skip, Skip tips, the tip keys, the tr
 fit handbuilt: in the nine other languages Skip, Skip tips, the tip keys, the trips cue, Why?, Book and Hide them show their whole words: ruRU
 fit handbuilt: in the nine other languages Skip, Skip tips, the tip keys, the trips cue, Why?, Book and Hide them show their whole words: zhCN
 fit handbuilt: in the nine other languages Skip, Skip tips, the tip keys, the trips cue, Why?, Book and Hide them show their whole words: zhTW
+fixbird: message starts Skip the bird, names the driver and place; longest case grows the card
 flicker 2.6.5: guard - an ordinary rider with the window closed asks nothing extra
+flight places old peer: a 2.6.4 rider filtering Ashenvale gets the list of a 2.7.0 driver in Astranaar
+flight places old peer: the same when her ring has narrowed to the new town
 fr m1 HUNT-127: the Skip the bird card is in a strata above the window, so a click in the window cannot cover it
 fx.hearthstone_tip: adds driver line on cooldown, once per build, skips non-hearth/ready/no-driver
 gaps 300: a 2.6.4 driver whose own row came is not asked again after 30 seconds
@@ -240,6 +263,17 @@ i87: after the window moves over a price tag, half a second later no tag is unde
 issue 158: with the Skip the bird card up the topmost frame at the milestone's line is the line, and a click on it opens Trips
 issue 82 bird: no spot is clear of the weekly recap card, the Skip the bird card rises above it and a click opens the booking screen
 issue 82 bird: the weekly recap card is up, you click the Skip the bird card and the booking screen opens
+lab 263 tidy: 263-03b dispatches PARTY_INVITE_REQUEST via W.frame and proves lateInvite rejection
+lab 263 tidy: a_263_rider, a_263_driver, and a_263_settings pass in Auto check without sending or mutating WuberDB
+lab auto coverage: a real Auto check over the ported rows ends, shoots every one in its views, with no Lua error and no error string (part 2 of 4)
+lab auto coverage: a real Auto check over the ported rows ends, shoots every one in its views, with no Lua error and no error string (part 3 of 4)
+lab gated: /lab tour bird with FlightMapFrame open: Mia summons to the longest flight a summon beats, the card is in the shot
+lab gated: the bird with TaxiFrame; a flight master whose flights are all short says so
+lab gated: the full video tour at a flight master: the bird first, the flight map closed after it, every other shot taken
+lab language round: a German client answers every question, then switches to English and back over two reloads
+lab photo: a rider's window (not a Warlock) tours every screen too (including the gated bird shot when the flight map is open)
+lab photo: the tour shoots every screen, folded and unfolded (720 wide), nothing sent, WuberDB byte-identical, the shot list logged
+lab: fake drivers stay inside the rider's window and answer locally
 language round offline: deDE answers the 13 questions (a failing one is a known failure, a passing one stays passing)
 language round offline: esES answers the 13 questions (a failing one is a known failure, a passing one stays passing)
 language round offline: esMX answers the 13 questions (a failing one is a known failure, a passing one stays passing)
@@ -249,6 +283,7 @@ language round offline: ptBR answers the 13 questions (a failing one is a known 
 language round offline: ruRU answers the 13 questions (a failing one is a known failure, a passing one stays passing)
 language round offline: zhCN answers the 13 questions (a failing one is a known failure, a passing one stays passing)
 language round offline: zhTW answers the 13 questions (a failing one is a known failure, a passing one stays passing)
+layout bird: the 9-size sweep takes the bird card (and a text half over a pill is a kind)
 list first 2920: the opening's two are asked for their table as they answer, whatever else has left; the cap stays for the others
 lists 2.6.5: a known driver named in a whispered list as seen 4 min ago is asked at once and listed within 20 s
 lists 2.6.5: a known driver the list saw long ago (72 min) is not asked again for it; a name is never listed on a list's word
@@ -278,12 +313,16 @@ minute 2921: K.OWN_ROOM table questions in 70 s go when plain questions have use
 minute 2921: a driver answers with the D alone: while no table has come the next is asked at once, K.ALONE_MAX times at most
 minute 2921: a driver heard on WuberNet is not preferred in the first K.FAR_ASK s, and is after them
 minute 2921: a lone driver who answers with the D alone is asked again only K.SAME_GAP s later
+minute 2921: a rider with one place and few drivers visits WuberNet too: one stray row does not keep her from the drivers there
 minute 2921: after two minutes a D alone brings no extra question, whether tables come or not
 minute 2921: when several drivers asked stay silent at once, each of them is seen to in the same second, and one other is asked
+money 265: a delayed earlier stage does not put the old cashier back as the one to pay
 mutation b14 flight FlightPins hides ring when pins are too close or under Wuber window
 mutation b14 flight FlightPins ignores zero positions and deduplicates same place
 mutation b14 flight FlightPins picks cheapest open driver and skips closed or own beacon
 mutation b16 bird Pick skips drivers when summon saves under 60 seconds
+mutation b3 map DriversTo matches place aliases via W.SamePlace
+mutation b3 map DriversTo prefers cheapest open fare over cheaper busy fare
 mutation b5 ui rider home: Your usual card tooltip shows its description
 mutation b5 ui rider home: mousewheel scrolls and clamps scrollTarget
 mutation b5 ui rider home: place chip tag does not intercept mouse and chip tooltip names destination
@@ -295,6 +334,7 @@ net.findlog: login, channel join, and heard via channel at s=40, whisper, guild 
 net.for_you: W.ForYou groups hand-ins by place, puts handin first, respects 10s throttle
 net.for_you: never in combat, 10s cache throttle, event invalidation, 3-item cap and order
 net.for_you: quest counts per zone (headers present/absent, unknown dropped, Tanaris -> Gadgetzan, no titles stored)
+never worse 265 C: D before Z: her D lists her, the tagged table adds the others
 never worse 265 C: Z before D: the tagged table's rows come first, her D then lists her
 nothing unasked 265: a list subscriber still gets the change of a driver in the ring, and no push of my own row
 offer card: a player who switched the offers off keeps them off; Settings, Riding turns them back on
@@ -347,6 +387,9 @@ own word 296 summoner: only a text that W.SaidName takes for a name is shown
 p242 F AU24-25 guard: a place search still hides drivers to other places
 p242 F AU24-25: a typed driver name that starts a place name lists that driver and the place's drivers
 perf cards: a refresh of a list of 20 that changes nothing leaves every row alone; one new fare paints one row
+perf home: a steady refresh of 20 drivers, and one where only time has passed, make fewer game calls and less garbage
+perf home: drivers come and go, pause and open, a place is searched and cleared: the page is the one a fresh page makes
+pitrickle PriceRange excludes hidden drivers
 player outcomes: ring-told driver appears under Open now without Group full and Request button is active
 price floor: a version 3 rider books a 2.9 driver at 50s and pays 50s
 price floor: an older Wuber's 50s driver and 50s offer are heard as they are, less is not
@@ -372,12 +415,25 @@ quiet price: not in For you, and not the driver a toast names
 quiet price: under 1g is quiet when somebody else drives there, whatever they ask
 r13 c: I21 - world map: a busy driver's pin shows (above a bounty coin there); the legend names zeppelins; the art band
 r13 c: I22 - Home's chips: every place a driver goes, most drivers first (your own advert counts)
+r24 B1: clear of the minimap cluster: other side of the map, then below
+r24 B1: placement stays on screen at several UI scales and never overlaps the map
+r24 B1: the Book pill sits alone on its row and inside the card, whatever its word's width
+r25 B1: shows on every flight-map open
+r25 d: M1 - bigger pins; price tags never overlap a pin, another tag or a continent's name, and stay inside
+r26b bird: TAXIMAP_CLOSED, a hidden map without the event, and a taken flight hide it; a reopen shows it
+r26b bird: still shown 11 s, 60 s and 10 minutes after the map opened
+r26b bird: x hides it, and the offers stay on (no Don't show again link)
 r28 REC-01: /wuber why says why Your usual is not on Home, rule by rule, and nothing while it shows
 r28 REC-01: /wuber why says why no bounty is offered on Home, rule by rule, and nothing while one shows
 r28 REC-01: Skip the bird shows and Why says nothing; closed, already shown for this flight map
 r28 REC-01: Skip the bird with no open driver, an unknown flight, a short flight: no card, Why names each
 r28 REC-01: Skip the bird with no room beside the map: no card, Why says no room
+r3 d2 guard: well-spaced pins keep their full ring
 r30 d: the Skip the bird card is above the Wuber window when no spot is clear of it
+r31.i: World view pins at Ratchet and the Crossroads do not overlap; each click books its own driver
+r31.i: the spread pins are stable (the same drivers give the same picture on every redraw)
+r31.o: with Ratchet in focus its pin stays on the place under the ring; the Crossroads pin moves clear
+r31.o: with the Crossroads in focus its pin stays on the place under the ring; the Ratchet pin moves clear
 r32 g2: Enter on a driver's name does not say there is no such place
 r33 f3 (REV-r28-5): Why in the 0.1 s after the flight map opens must not say no room
 r33 f5: HUNT-100: the open-as-driver chip shows the whole line at the highest price and a long place
@@ -397,17 +453,20 @@ r49 d: after a window move the marker and tag are clear at 1 s and at 5 s steps
 r49 d: marker rings and tags step aside from Wuber's window at every offset over the flight point
 r49 d: pins step aside from the drive mini card and every other shown Wuber frame, at 1 s and 5 s steps
 r49 d: with Wuber closed the marker sits on the flight point and the tag shows beside it
+r49-f: F033, F037-F042 the layout promise passes where the hunt found the splash and the radar-corner boxes
 r5 ui: scenario 7: the driver card on Home says who summons (the beacon's summoner)
 r50 E H24-04 G13: with the status bar missing, a drag by the pill still re-checks the tags
 r50 E H24-04 guard: a drag by the header still re-checks the tags
 r50 E H24-04: a drag by the pill leaves no price tag under Wuber
 r50 E H24-04: a drag by the status bar leaves no price tag under Wuber
+r51 P F006 guard: a lone pin's tag sits on the right of its flight point
 r52 c: with no route map, the marker sits in the map art (InsetBg), not the outer frame
 r52 c: with the route map there but hidden (the real client always has it), the marker sits in the map art
 r52 r: a price tag steps aside within 0.5 s of a Wuber frame moving over it (guard for F012)
 r6 engine: redraws (#10): 20 beacons at once fire DRIVERS once, not 20
 r6 flights: a rider with prices passes them to a busy 2.2.1 driver it hears; never to an older client
 r7 ui: home (01 v2) - the destination chips filter the rows; All brings them back
+r8 E: D field 18: a hot drop reaches the rider (level, when); none or garbled -> 0; a quiet beacon is unchanged
 r8 c: 2.3.2 B4 - Home while open as a driver: the line, what riders see, a chip with others, a tap to Drive
 r8 c: I29 - '10th ride with Mia' under the driver folded and unfolded; About this driver in the booking column, never over the map
 r8 c: unfolded confirm - the map and About this driver right, Request left; the big dial with the pill; Finding keeps the map
@@ -542,7 +601,6 @@ rings packed rider: a home of 2.6.4 gets the question byte for byte as 2.6.4 sen
 rings packed rider: a rider below 2.6.5, or with the packed list switched off, never adds field 7 and ignores a Z
 rings packed trust: the same rows by M and by Z end in the same verdicts: the same rows held, strikes, marked home and questions
 rings packed: a realm of 2.6.4 and 2.6.5 clients: both find each other, the 2.6.5 clients send each other the packed list, and no Z ever goes to a 2.6.4 client
-rings rider: the readers of the driver table are the ones decided on: a new reader must be judged against a told row
 rings simple mode: a first-hand row is offered as 'Summon me' and the booking finds her
 rings simple mode: with the switches off a told row is counted as today
 rings trust gone (rider): one teller about a driver she heard herself starts a check of her own and no removal; two tellers remove at once; her own D wins
@@ -570,7 +628,11 @@ run1 e pins: Daylight resizes the map and moves its buttons after the open: the 
 run1 e pins: FlightMapFrame only gets the price tag too
 run1 e pins: FlightMapFrame opened by OnShow alone, made late by Blizzard_FlightMap, gets the tag
 run1 e pins: the map opened by OnShow alone (no TAXIMAP_OPENED) gets its price tag, above the map
+run1 f: FlightMapFrame shown with no TAXIMAP_OPENED still shows the Bird card, once
+run1 f: TaxiFrame shown with no TAXIMAP_OPENED still shows the Bird card, once
 scenario 9: an old (1.0) rider rides with a 2.0 crew; the away guard pauses an idle driver
+script runs: a shown window's text refresh sets the strings on screen again at once, the hidden ones in their turn
+script runs: the costliest single run of every player path is inside its budget (tests/speed/runs.lua)
 settings refresh cost: UI.Drivers(1) lists someone exactly when UI.Drivers() does, and never more than one
 spam filter: W.SPAM_WORDS, and gold-sellers' services become the driver's name
 spec A2 v2: 20 riders open in the same 10 s while a channel is live: no driver is sent more than twice her even share of the opening questions
@@ -586,6 +648,8 @@ spec A6: two tables of one question swapped: the newer word of a told row stands
 spec B6 v2 / A5: a table's 'closed' never touches a row the driver whispered herself
 spec B6 v2: a closed driver whose channel X was lost stops being bookable at the first table that says so; gone 150 s later when she never answers
 spec B6 v2: a liar's 'closed' about an open channel driver costs her one question and under 60 s unbookable, never the row
+speed feel R: with no channel for anybody, no figure is worse than the guard
+speed: a driver's new price and place still reach Home's card on the next redraw
 stow row: a nearly full page keeps its list where it was: the row goes to the end of the page
 swarm liars: a share of the drivers answer list questions with lies; with rings and lists the clients take them for fakes and the metrics say how many
 swarm places: a light client says through UI.RiderPlaces what its "Where to?" would show
@@ -593,6 +657,7 @@ taxi A best: a usual time and a count of summons decide nothing: the lower price
 taxi A best: ready now comes first, then the lower price, then the shorter queue
 taxi A best: the Sort chip goes Price, Ready now, Best and back; Best orders Home's rows and is kept over a reload
 taxi A best: the other orders and the filter are untouched
+the same place under another name, a zone and a text that is no place ask nothing
 told 2915: a driver left out by their version who comes back into the list is asked like any other
 told 2915: a driver told in a beacon for the other channel name whom no whisper gets to never stands in the list, and is left alone after it
 told 2915: a driver told in a table I asked for whom no whisper gets to never stands in the list, and is left alone after it
@@ -605,7 +670,6 @@ told 2915: after a /reload whoever was out of reach stays out, and whoever can b
 told 2915: an empty list says that Wuber is searching, never that nobody is there, until the questions are through
 told 2915: nobody stays off the list for want of a question: listed after half a minute below the others, asked when there is room
 told 2915: once whispers got to three of them and nobody bounced, the next ones stand there at once, below the checked ones, and are asked all the same
-told 2915: one place in all of Wuber puts a driver on the list
 told 2915: whoever a whisper gets to is listed within 5 s at 15, 40 and 60 (as many as Wuber keeps), whatever their Wuber answers, with one question each
 told 2915: whoever is heard first-hand is asked as if there were no told ones
 told 2918: a question that waits in the outbox counts once, and who speaks up on the channel meanwhile is not asked
@@ -626,6 +690,7 @@ ui.rider.worldmap: pins for the drivers the rider list shows (busy and paused mu
 v24 aura: flight map marker of an open driver wears the ring with mouse off and TAXIMAP_CLOSED stops it
 v24 flightwire: /wuber why prints Flight map prices only in its three cases and is quiet when nothing is hidden
 v24 flightwire: Settings Flight offers row toggles flightOffers, and hides pins on refresh
+v24 inflightmap: in the air no pin is chosen by itself; Show on map chooses one
 v24 pins: TAXIMAP_CLOSED hides pins and reopening reuses the same frames
 v24 pins: clicking the tag opens Wuber on that driver and keeps the flight map open
 v24 pins: e3b-07 tags step aside from Wuber's window on open, move, fold, and close
@@ -638,6 +703,8 @@ v24 pins: tooltip shows driver label, summon to place, price, about wait, and fl
 v24 pins: two open drivers to one place show one tag with the cheaper price
 v24 words: Skip the bird card shows two short lines, Book pill, and old sentence in tooltip
 v24 words: Skip the bird card writes a 75 s summon wait as Summon about 1 min.
+v292 pi FlightPins windowRects skips ui.phone when ui.win is nil
+v292 pi FlightPins windowRects skips ui.top when ui.phone is nil
 v292 top ranks: rider row and Confirm card gold boundary (4999 white/muted vs 5000/99999 gold) and founder precedence
 v3 bird: Book and the card itself open that driver's page, say so first, and ask nobody
 v3 bird: a card that can't be built says why once; the look a second later adds no error of its own
@@ -670,6 +737,10 @@ v3 engine: an empty list of tiles is an answer like any other: only the count of
 v3 engine: ring discovery goes by what UI.RiderPlaces answers, not by the fields of the page
 v3 engine: the old way finds the page moved: that is an error too, never silence
 v3 engine: when UI.RiderPlaces says "Where to?" is not up, no told driver is whispered, whatever the page's fields hold
+v3 fare seen: a pin of the world map: dearer than it said: the page says so, and no quick press on Request asks
+v3 fare seen: a pin of the world map: unchanged: no word of it
+v3 fare seen: the Skip the bird card: dearer than it said: the page says so, and no quick press on Request asks
+v3 fare seen: the Skip the bird card: unchanged: no word of it
 v3 home data: a searched place, a word, and the bell for that place
 v3 home data: a very low fare gets the big button only from the rider's own usual driver (two rides or more), and nobody says the place is empty
 v3 home data: drivers are listed, the page says how many and where, and no window was built
@@ -693,6 +764,7 @@ v3 maps tip: from one pin to the next the card is there at once; after a pause i
 v3 maps tip: the card by the cursor goes with the mouse at every picture, and never stands beside a pin's card
 v3 maps tip: the mouse at a pin's edge, or between two that overlap, does not go in and out by itself
 v3 maps: the map's data keeps a driver's table from redraw to redraw, whatever the order
+v3 names: Cyrillic, Korean and Chinese names on the screens, 6 of 7: every letter is drawn
 v3 request words: Where to?: a 50s driver beside one at 1g 1s does not lead the place's card, and the button keeps its price
 v3 request words: a place's page: the range beside the drivers does not start at a very low fare
 v3 request words: a very low fare that is the only one at its place is shown as usual, and books
