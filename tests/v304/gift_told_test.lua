@@ -184,6 +184,36 @@ test("v304 gift told: whispers by hand: the big button puts it into the chat box
 	clean(s)
 end)
 
+-- (the words in the box are those of the moment it was filled, whatever the ride costs by the Enter)
+for _, x in ipairs({ { "with the fare", 2, false }, { "with the fare", 8, false }, { "as a free ride's", 2, true }, { "as a free ride's", 8, true } }) do
+	test(("v304 gift told: whispers by hand: the greeting stands in the chat box %s, and Enter comes %d s after the click on Gift"):format(x[1], x[2]), function()
+		local s = scene({ opts = { whisperMode = "box" } })
+		local c, line = G.join(s), nil
+		s.DR.ChatBox = function(text) line = text return true end
+		if x[3] then give(s) end
+		s.DR.OpenBox(c, "greet")
+		eq(line:find("The ride is free.", 1, true) ~= nil, x[3], "control: what stands in the box: " .. line)
+		if not x[3] then give(s) end
+		s.w:advance(x[2])
+		s.d:fire("CHAT_MSG_WHISPER_INFORM", (line:gsub("^/%S+%s+%S+%s+", "")), DAN)
+		ok(c.greeted, "control: the greeting counts as sent")
+		s.w:advance(30)
+		if x[3] then
+			eq(G.owed(s), "", "they have heard it: nothing more to say")
+			if x[2] < 5 then eq(s.said(), TOLD) end
+		else
+			eq(s.said(), GIVEN, "the driver's line claims nothing")
+			eq(G.owed(s), "gift", "the button has the gift whisper")
+			s.DR.OpenBox(c, "gift")
+			ok(line:find(WORDS, 1, true), "in the chat box: " .. line)
+			s.d:fire("CHAT_MSG_WHISPER_INFORM", WORDS, DAN)
+			eq(G.owed(s), "", "sent: once")
+		end
+		eq(gifts(s), 0, "and nothing by itself")
+		clean(s)
+	end)
+end
+
 test("v304 gift told: a greeting that was put into the chat box twice and never sent told them nothing: the gift is still to be said", function()
 	local s = scene({ opts = { whisperMode = "box" } })
 	local c = G.join(s)

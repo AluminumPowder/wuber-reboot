@@ -841,16 +841,21 @@ function DR.Pending()
 	return out
 end
 
+-- Whether what this whisper says now is Wuber's own greeting of a free ride.
+local function saysFree(c, kind) return kind == "greet" and isFree(c) and DR.Template("greet") == DR.TEMPLATES.greet end
+
 -- The whisper went out (or was handed to you to send).
 -- unsent (3.0.4): it was given up, so nobody has read it.
-function DR.MarkSent(c, kind, unsent)
+-- free: whether the words that went were the greeting of a free ride; nil when they were written in this moment (saysFree)
+function DR.MarkSent(c, kind, unsent, free)
 	if type(c) ~= "table" then return end
 	W.Log("whisper.out", kind, c.key, DR.ChatMode())
 	if kind == "thanks" or kind == "tip" then
 		call("Do", "THX", c.name)
 	elseif kind == "greet" then
 		-- (Wuber's own greeting said that the ride is free; the driver's own words may not have)
-		local said = not unsent and isFree(c) and DR.Template("greet") == DR.TEMPLATES.greet
+		if free == nil then free = saysFree(c, kind) end
+		local said = not unsent and free
 		if said then c.giftTell = nil end
 		call("GiftSettle", c, said and "heard" or nil)
 		call("Do", "GR", c.name)
@@ -956,7 +961,7 @@ W.On("CHAT_MSG_WHISPER_INFORM", function(text, target)
 	local b = DR.boxed
 	if b and b.key == key and b.text and str(text) == b.text then
 		DR.boxed = nil
-		DR.MarkSent(b.c, b.kind)
+		DR.MarkSent(b.c, b.kind, nil, b.free)
 	end
 end)
 
@@ -1012,6 +1017,7 @@ function DR.OpenBox(c, kind)
 	end
 	c.boxed[kind] = (c.boxed[kind] or 0) + 1
 	local line = DR.Text(kind, c)
-	DR.boxed = { c = c, kind = kind, key = c.key or W.Key(c.name), at = now(), text = str(line) }
+	DR.boxed = { c = c, kind = kind, key = c.key or W.Key(c.name), at = now(), text = str(line),
+		free = saysFree(c, kind) } -- (3.0.4: the ride may become a gift while the words with the fare stand in the box)
 	return DR.ChatBox("/w " .. W.Tell(c.name) .. " " .. line)
 end
