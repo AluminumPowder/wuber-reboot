@@ -74,7 +74,7 @@ class Identical(unittest.TestCase):
         self.assertEqual(len(set(every)), len(every))
         self.assertEqual(len(away), common.OVERFLOW_JOBS)
         self.assertEqual(sorted(home + away), sorted(every), "every job is in exactly one share")
-        self.assertEqual([v for k, v in every if k == "group"], [str(g) for g in range(1, 19)])
+        self.assertEqual([v for k, v in every if k == "group"], [str(g) for g in range(1, 17)])
         self.assertIn("    if: inputs.part != 'home' ", job_block(HEAVY, "layout-extra"))
         self.assertIn("      part:\n        description", HEAVY)
         self.assertIn("        default: all\n", HEAVY)
@@ -127,8 +127,8 @@ class Identical(unittest.TestCase):
         self.assertEqual(long_, ["%d/%d" % (k, len(long_)) for k in range(1, len(long_) + 1)])
         self.assertEqual(release, ["%d/%d" % (k, len(release)) for k in range(1, len(release) + 1)])
         self.assertEqual(other, ["1/1"])
-        # quick is done before the heavy jobs start: the parts and all 33 heavy jobs fit the 40 jobs of one release run
-        self.assertLessEqual(len(release) + common.HEAVY_JOBS, 38)
+        # quick is done before the heavy jobs start: the parts and all 35 heavy jobs fit the 40 jobs of one release run
+        self.assertLessEqual(len(release) + common.HEAVY_JOBS, 39)
         self.assertIn("fail-fast: false", block)
         self.assertIn("WUBER_QUICK_PART: " + E + " matrix.part }}", block)
         self.assertEqual(block.count("startsWith(matrix.part, '1/')"), 4)  # the scope check, the safety list, the /reload proof's packs and list, and the stub report, once a run
@@ -243,7 +243,7 @@ class Decide(unittest.TestCase):
         self.check(False, **dict(s, REMOTE="fallback"))
         self.check(False, **dict(s, REMOTE="fallback", FALLBACK="failure"))
         self.check(False, **dict(s, WAIT="cancelled", REMOTE=""))
-        self.check(True, WHERE="", WAIT="skipped", FALLBACK="skipped")  # route broke: all 33 ran here
+        self.check(True, WHERE="", WAIT="skipped", FALLBACK="skipped")  # route broke: all 35 ran here
         self.check(False, HEAVY="skipped", WHERE="home", WAIT="success", REMOTE="success")
 
 

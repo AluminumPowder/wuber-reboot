@@ -1,7 +1,10 @@
-# The heavy checks: suite x18, layout x9, layout-extra, layout-languages x5 (33 jobs).
+# The heavy checks: suite x16, layout x9, layout-extra, layout-languages x9 (35 jobs).
 # Split (the maintainer, 14 Dec 2026: "alternate and just try and fill them that way"): a run that may use the overflow
-# runs input part=home here (13 jobs) and part=overflow there (20 jobs), about 40:60 like the two pools, at the same time.
-# Every job is in exactly one of the two shares (tools/test_ci_overflow.py). part=all (the default) runs all 33.
+# runs input part=home here (14 jobs) and part=overflow there (21 jobs), about 40:60 like the two pools, at the same time.
+# Every job is in exactly one of the two shares (tools/test_ci_overflow.py). part=all (the default) runs all 35.
+# Every job uses all four cores of its runner: a whole layout walk is dealt onto four processes (tools/layout-check.lua --deal 4), which
+# proves by itself that its shares together took every shot once. tools/test_ci_heavy.py checks that the jobs together still run every
+# window, size, language and shard there is (30 Dec 2026: three languages ran one process on a runner for 45 minutes).
 # ONE file, called two ways, so the two sides can never differ:
 #   at home:   .github/workflows/ci.yml, job "heavy" (uses: ./.github/workflows/checks-heavy.yml), on WuberAddon/wuber's own runners
 #   overflow:  tools/ci-overflow/split.yml, copied into the overflow repository in the wuber-garage org, which calls THIS file
@@ -53,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: ${{ fromJSON(inputs.part == 'home' && '[1,4,6,9,12,14,17]' || inputs.part == 'overflow' && '[2,3,5,7,8,10,11,13,15,16,18]' || '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18]') }}
+        group: ${{ fromJSON(inputs.part == 'home' && '[1,4,6,9,12,14]' || inputs.part == 'overflow' && '[2,3,5,7,8,10,11,13,15,16]' || '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -70,7 +73,7 @@ jobs:
         run: sudo apt-get install -y --no-install-recommends lua5.1 || { sudo apt-get update && sudo apt-get install -y --no-install-recommends lua5.1; }
       - name: The released versions some tests play against (their files alone, no history)
         run: git fetch -q --no-tags --depth=1 https://github.com/WuberAddon/wuber 'refs/tags/v2.*:refs/tags/v2.*' 'refs/tags/v3.*:refs/tags/v3.*' && git tag | wc -l
-      - name: Tests, shards ${{ matrix.group }}, +18, +36, +54 of 72, all four at once
+      - name: Tests, shards ${{ matrix.group }}, +16, +32, +48 of 64, all four at once
         env:
           WUBER_LOGIN_MEM_WARN: ${{ (inputs.event == 'pull_request' && !startsWith(inputs.head_ref, 'release/')) && '1' || '' }}
           WUBER_FLOOR_SEEDS: ${{ (inputs.event == 'pull_request' && !startsWith(inputs.head_ref, 'release/')) && '2' || '' }}
@@ -78,8 +81,8 @@ jobs:
         run: |
           mkdir -p tests/out
           g=${{ matrix.group }}; pids=(); ks=()
-          for k in $g $((g + 18)) $((g + 36)) $((g + 54)); do
-            bash tools/ci-shard.sh "$k" 72 > "tests/out/ci-shard-$k.txt" 2>&1 &
+          for k in $g $((g + 16)) $((g + 32)) $((g + 48)); do
+            bash tools/ci-shard.sh "$k" 64 > "tests/out/ci-shard-$k.txt" 2>&1 &
             pids+=("$!"); ks+=("$k")
           done
           code=0
@@ -88,13 +91,20 @@ jobs:
       - name: Failing tests of these shards
         if: always()
         run: |
-          for f in tests/out/failed-*-of-72.txt; do echo "== $f: $(grep -c . "$f" || true) failing"; cat "$f"; done
+          for f in tests/out/failed-*-of-64.txt; do echo "== $f: $(grep -c . "$f" || true) failing"; cat "$f"; done
           grep -h -A12 '^FAIL  ' tests/out/ci-shard-*.txt | head -n 200 || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: failed-suite-${{ matrix.group }}
-          path: tests/out/failed-*-of-72.txt
+          path: tests/out/failed-*-of-64.txt
+          if-no-files-found: warn
+      # what each test took on this runner: tools/hosted-times.py makes tests/fixtures/test-times.txt from it, by which the shards are dealt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: times-suite-${{ matrix.group }}
+          path: tests/out/times-*-of-64.txt
+          retention-days: 7
           if-no-files-found: warn
   layout:
     runs-on: ubuntu-latest
@@ -102,7 +112,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.part == 'home' && '[{"window":"2662x2089","size":"1.5","sweep":"0.75"},{"window":"1920x1080","size":"1","sweep":"drive"},{"window":"1920x1080","size":"2.2","sweep":"1"},{"window":"3840x2160","size":"1.5","sweep":"1.3"}]' || inputs.part == 'overflow' && '[{"window":"2662x2089","size":"1","sweep":"0.6"},{"window":"2662x2089","size":"2.2","sweep":"named"},{"window":"1920x1080","size":"1.5","sweep":"0.85"},{"window":"3840x2160","size":"1","sweep":"1.15"},{"window":"3840x2160","size":"2.2","sweep":"1.6"}]' || '[{"window":"2662x2089","size":"1","sweep":"0.6"},{"window":"2662x2089","size":"1.5","sweep":"0.75"},{"window":"2662x2089","size":"2.2","sweep":"named"},{"window":"1920x1080","size":"1","sweep":"drive"},{"window":"1920x1080","size":"1.5","sweep":"0.85"},{"window":"1920x1080","size":"2.2","sweep":"1"},{"window":"3840x2160","size":"1","sweep":"1.15"},{"window":"3840x2160","size":"1.5","sweep":"1.3"},{"window":"3840x2160","size":"2.2","sweep":"1.6"}]') }}
+        include: ${{ fromJSON(inputs.part == 'home' && '[{"window":"2662x2089","size":"1.5","sweep":"0.75"},{"window":"1920x1080","size":"1","sweep":"drive,named-small"},{"window":"1920x1080","size":"2.2","sweep":"1"},{"window":"3840x2160","size":"1.5","sweep":"1.3"}]' || inputs.part == 'overflow' && '[{"window":"2662x2089","size":"1","sweep":"0.6"},{"window":"2662x2089","size":"2.2","sweep":"named-large"},{"window":"1920x1080","size":"1.5","sweep":"0.85"},{"window":"3840x2160","size":"1","sweep":"1.15"},{"window":"3840x2160","size":"2.2","sweep":"1.6"}]' || '[{"window":"2662x2089","size":"1","sweep":"0.6"},{"window":"2662x2089","size":"1.5","sweep":"0.75"},{"window":"2662x2089","size":"2.2","sweep":"named-large"},{"window":"1920x1080","size":"1","sweep":"drive,named-small"},{"window":"1920x1080","size":"1.5","sweep":"0.85"},{"window":"1920x1080","size":"2.2","sweep":"1"},{"window":"3840x2160","size":"1","sweep":"1.15"},{"window":"3840x2160","size":"1.5","sweep":"1.3"},{"window":"3840x2160","size":"2.2","sweep":"1.6"}]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -125,7 +135,8 @@ jobs:
         if: steps.scope.outputs.layout == 'yes'
         run: sudo apt-get install -y --no-install-recommends lua5.1 || { sudo apt-get update && sudo apt-get install -y --no-install-recommends lua5.1; }
       # The size sweep (every size a player can pick: tools/layout-check.lua --sizes) is dealt over these nine jobs, one part
-      # each (matrix.sweep: a window size, "named" or "drive"); it runs beside the job's own window, at the same time.
+      # each (matrix.sweep: a window size, "named-small", "named-large" or "drive"); it runs with the job's own window, both dealt onto the
+      # runner's four cores.
       - name: Layout check, window ${{ matrix.window }} at size ${{ matrix.size }}, and the size sweep's part ${{ matrix.sweep }}
         if: steps.scope.outputs.layout == 'yes'
         env:
@@ -145,7 +156,7 @@ jobs:
           fi
           mkdir -p tests/out
           c=${{ matrix.window }}-${{ matrix.size }}
-          lua5.1 tools/layout-check.lua --no-daylight --no-routes "${own[@]}" --sizes "$SWEEP" 2>&1 | tee tests/out/layout-$c.log
+          lua5.1 tools/layout-check.lua --no-daylight --no-routes "${own[@]}" --sizes "$SWEEP" --deal 4 --jobs 4 2>&1 | tee tests/out/layout-$c.log
       - name: Failing layout lines
         if: always() && steps.scope.outputs.layout == 'yes'
         run: |
@@ -195,8 +206,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # deDE, ruRU and zhCN walk every screen (one runner each); the other six walk fewer screens (three a runner)
-        batch: ${{ fromJSON(inputs.part == 'home' && '[{"name":"a","locales":"deDE"},{"name":"d","locales":"frFR,esES,esMX"}]' || inputs.part == 'overflow' && '[{"name":"b","locales":"ruRU"},{"name":"c","locales":"zhCN"},{"name":"e","locales":"ptBR,koKR,zhTW"}]' || '[{"name":"a","locales":"deDE"},{"name":"b","locales":"ruRU"},{"name":"c","locales":"zhCN"},{"name":"d","locales":"frFR,esES,esMX"},{"name":"e","locales":"ptBR,koKR,zhTW"}]') }}
+        # deDE, ruRU and zhCN walk every screen: at the gate's own size (at: gate) and at the window size slider's two ends (0.6, 1.6; not on
+        # an ordinary pull request), one runner each. With it each job walks one language's usual screens (usual): at the gate's own size
+        # where the language has no whole walk, and at the seven window sizes.
+        batch: ${{ fromJSON(inputs.part == 'home' && '[{"walk":"deDE","at":"gate","usual":"deDE"},{"walk":"deDE","at":"1.6","usual":"esES"},{"walk":"ruRU","at":"0.6","usual":"esMX"},{"walk":"zhCN","at":"0.6","usual":"koKR"}]' || inputs.part == 'overflow' && '[{"walk":"deDE","at":"0.6","usual":"frFR"},{"walk":"ruRU","at":"gate","usual":"ruRU"},{"walk":"ruRU","at":"1.6","usual":"ptBR"},{"walk":"zhCN","at":"gate","usual":"zhCN"},{"walk":"zhCN","at":"1.6","usual":"zhTW"}]' || '[{"walk":"deDE","at":"gate","usual":"deDE"},{"walk":"deDE","at":"0.6","usual":"frFR"},{"walk":"deDE","at":"1.6","usual":"esES"},{"walk":"ruRU","at":"gate","usual":"ruRU"},{"walk":"ruRU","at":"0.6","usual":"esMX"},{"walk":"ruRU","at":"1.6","usual":"ptBR"},{"walk":"zhCN","at":"gate","usual":"zhCN"},{"walk":"zhCN","at":"0.6","usual":"koKR"},{"walk":"zhCN","at":"1.6","usual":"zhTW"}]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -230,40 +243,53 @@ jobs:
       - name: Install Lua 5.1
         if: steps.scope.outputs.run == 'yes'
         run: sudo apt-get install -y --no-install-recommends lua5.1 || { sudo apt-get update && sudo apt-get install -y --no-install-recommends lua5.1; }
-      - name: Layout check, languages batch ${{ matrix.batch.name }} (${{ matrix.batch.locales }})
+      - name: Layout check, every screen in ${{ matrix.batch.walk }} at ${{ matrix.batch.at }}
         if: steps.scope.outputs.run == 'yes'
         env:
           WUBER_NOW_FITS_WARN: ${{ (inputs.event == 'pull_request' && !startsWith(inputs.head_ref, 'release/')) && '1' || '' }}
+          EVENT: ${{ inputs.event }}
+          BRANCH_HEAD: ${{ inputs.head_ref }}
+          WALK: ${{ matrix.batch.walk }}
+          AT: ${{ matrix.batch.at }}
         run: |
           set -o pipefail
           mkdir -p tests/out
-          lua5.1 tools/layout-check.lua --languages-only --locales "${{ matrix.batch.locales }}" --jobs 4 2>&1 | tee "tests/out/layout-languages-${{ matrix.batch.name }}.log"
-      # The size sweep in these languages: the usual screens at the seven window sizes (short); and, where the language walks
-      # every screen (deDE, ruRU, zhCN) and this is not an ordinary pull request, every screen at the slider's two ends.
-      - name: Layout check, languages batch ${{ matrix.batch.name }} at every window size
-        if: steps.scope.outputs.run == 'yes'
+          log="tests/out/layout-languages-$WALK-$AT.log"
+          if [ "$AT" = gate ]; then
+            lua5.1 tools/layout-check.lua --languages-only --locales "$WALK" --deal 4 --jobs 4 2>&1 | tee "$log"
+          elif [ "$EVENT" != "pull_request" ] || [[ "$BRANCH_HEAD" == release/* ]]; then
+            lua5.1 tools/layout-check.lua --sizes "$AT" --languages-only --locales "$WALK" --deal 4 --jobs 4 2>&1 | tee "$log"
+          else
+            echo "PR layout diet: every screen in $WALK at size $AT runs on release pull requests, main and nightly" | tee "$log"
+          fi
+      - name: Layout check, the usual screens in ${{ matrix.batch.usual }}, at every window size too
+        if: always() && steps.scope.outputs.run == 'yes'
         env:
-          EVENT: ${{ inputs.event }}
-          BRANCH_HEAD: ${{ inputs.head_ref }}
-          LOCALES: ${{ matrix.batch.locales }}
+          WUBER_NOW_FITS_WARN: ${{ (inputs.event == 'pull_request' && !startsWith(inputs.head_ref, 'release/')) && '1' || '' }}
+          WALK: ${{ matrix.batch.walk }}
+          AT: ${{ matrix.batch.at }}
+          USUAL: ${{ matrix.batch.usual }}
         run: |
           set -o pipefail
-          log="tests/out/layout-languages-${{ matrix.batch.name }}.log"
-          lua5.1 tools/layout-check.lua --sizes 0.6,0.75,0.85,1,1.15,1.3,1.6 --languages-only --locales "$LOCALES" --few-screens --jobs 4 2>&1 | tee -a "$log"
-          case "$LOCALES" in
-            deDE|ruRU|zhCN)
-              if [ "$EVENT" != "pull_request" ] || [[ "$BRANCH_HEAD" == release/* ]]; then
-                lua5.1 tools/layout-check.lua --sizes 0.6,1.6 --languages-only --locales "$LOCALES" --jobs 2 2>&1 | tee -a "$log"
-              fi ;;
+          mkdir -p tests/out
+          log="tests/out/layout-languages-$WALK-$AT.log"
+          code=0
+          case "$USUAL" in
+            deDE|ruRU|zhCN) ;; # (walks every screen at the gate's own size, in its own job)
+            *) lua5.1 tools/layout-check.lua --languages-only --locales "$USUAL" 2>&1 | tee -a "$log" || code=1 ;;
           esac
+          lua5.1 tools/layout-check.lua --sizes 0.6,0.75,0.85,1,1.15,1.3,1.6 --languages-only --locales "$USUAL" --few-screens --jobs 4 2>&1 | tee -a "$log" || code=1
+          exit $code
       - name: Failing language lines
         if: always() && steps.scope.outputs.run == 'yes'
+        env:
+          NAME: ${{ matrix.batch.walk }}-${{ matrix.batch.at }}
         run: |
-          { grep -E ' \| ' "tests/out/layout-languages-${{ matrix.batch.name }}.log" | grep -v '\[known: ' || true; grep -E '^GAUNTLET|result [0-9]' "tests/out/layout-languages-${{ matrix.batch.name }}.log" | tail -n 6; } > "tests/out/failed-layout-languages-${{ matrix.batch.name }}.txt"
-          cat "tests/out/failed-layout-languages-${{ matrix.batch.name }}.txt"
+          { grep -E ' \| ' "tests/out/layout-languages-$NAME.log" | grep -v '\[known: ' || true; grep -E '^GAUNTLET|result [0-9]' "tests/out/layout-languages-$NAME.log" | tail -n 6; } > "tests/out/failed-layout-languages-$NAME.txt"
+          cat "tests/out/failed-layout-languages-$NAME.txt"
       - uses: actions/upload-artifact@v7
         if: always() && steps.scope.outputs.run == 'yes'
         with:
-          name: failed-layout-languages-${{ matrix.batch.name }}
-          path: tests/out/failed-layout-languages-${{ matrix.batch.name }}.txt
+          name: failed-layout-languages-${{ matrix.batch.walk }}-${{ matrix.batch.at }}
+          path: tests/out/failed-layout-languages-${{ matrix.batch.walk }}-${{ matrix.batch.at }}.txt
           if-no-files-found: warn

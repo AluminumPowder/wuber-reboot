@@ -7,15 +7,15 @@
 #
 # Every job starts with the merge-check step (.github/actions/merge-check): it prints the tested commit and warns (never fails) when a pull request's merge commit is stale.
 # Which jobs run for which event (the required check is "all-checks"; do not rename it):
-#   pull_request (also Dependabot)     quick, quick-changed, suite x18, layout x9, layout-extra, layout-languages x5, all-checks   (36 jobs,
-#                                      20 of them in the overflow when split, plus route and overflow-wait)
-#   pull_request, head release/...     the same with quick-changed x4 (39 jobs, all here: never split)
-#   pull_request into a long branch    the same with quick-changed x3; the 18 suite jobs share only the test files the change can
+#   pull_request (also Dependabot)     quick, quick-changed, suite x16, layout x9, layout-extra, layout-languages x9, all-checks   (38 jobs,
+#                                      21 of them in the overflow when split, plus route and overflow-wait)
+#   pull_request, head release/...     the same with quick-changed x4 (41 jobs, at most 39 at once, all here: never split)
+#   pull_request into a long branch    the same with quick-changed x3; the 16 suite jobs share only the test files the change can
 #   (tools/long-branches.txt)          touch (tools/affected/README.md) and the safety tests, or every test when in doubt. The whole
 #                                      suite runs on that branch every night (.github/workflows/nightly-long-branch.yml) and by hand:
 #                                      gh workflow run ci.yml --ref <branch> [-f sha=<commit>]
 #   pull_request, docs only            quick, quick-changed, all-checks (route, overflow-wait and heavy are skipped)
-#   push to main or claude/look-260,   quick, suite x18, layout x9, layout-extra, layout-languages x5, all-checks (waits for every job)
+#   push to main or claude/look-260,   quick, suite x16, layout x9, layout-extra, layout-languages x9, all-checks (waits for every job)
 #   workflow_dispatch, nightly         (quick-changed is skipped: it only makes sense for a pull request)
 # tools/ci-scope.py (step "scope" of quick) decides what a pull request needs: docs only = every changed file is under docs/,
 # .agents/ or release/changes/, a *.md outside Wuber/, lab/, tests/, tools/ and .github/, or text under site/. Nothing that
@@ -29,23 +29,25 @@
 #                  A release pull request changes the test machinery, so it selects over a thousand tests (about 155 core minutes
 #                  with the guard, and no other job runs the guard): they are dealt onto four runners (matrix "part" k/n,
 #                  WUBER_QUICK_PART, tools/quick-plan.lua), each test on exactly one. Any other pull request has one runner (1/1).
-#   suite (x18)    eighteen runners, each running 4 of the 72 shards at once on its 4 cores (tools/ci-shard.sh K 72; the split is
+#   suite (x16)    sixteen runners, each running 4 of the 64 shards at once on its 4 cores (tools/ci-shard.sh K 64; the split is
 #                  balanced by tests/fixtures/test-times.txt for any shard count); the failing-test names of each shard are uploaded
-#                  (36 jobs a run, at most 35 at once: one run uses GitHub Pro's 40-job limit and leaves room for another pull
-#                  request's quick and quick-changed to start; a second full run waits for free runners)
-#   layout (x9)    tools/layout-check.lua, one game window at one size each (3 windows x 3 sizes); on a pull request only when
+#                  (38 jobs a run, at most 36 at once, 39 in a release: one run uses GitHub Pro's 40-job limit; a second full
+#                  run waits for free runners). Each job uploads what its tests took: tools/hosted-times.py refreshes that list
+#   layout (x9)    tools/layout-check.lua, one game window at one size each (3 windows x 3 sizes) and a part of the size sweep, each walk dealt
+#                  onto the four cores (--deal 4); on a pull request only when
 #                  tools/ci-scope.py says screens, words or the check's inputs changed (else the job passes at once and says so);
 #                  layout-extra the same
 #   layout-extra   the Daylight pass and the route walks (under a minute)
-#   layout-languages (x5)  (text fit gate) the layout check's languages pass split across 5 runners (--languages-only --locales ...: nine languages at 1920x1080@1, each with its
+#   layout-languages (x9)  (text fit gate) the layout check's languages pass split across 9 runners, one whole walk of one language each (the
+#                  checks-heavy.yml matrix) and the usual screens of one (tools/test_ci_heavy.py: every language, size and walk is there) (--languages-only --locales ...: nine languages at 1920x1080@1, each with its
 #                  margin, judged by tests/locale/fit_known.lua); on a pull request only when tools/text-scope.sh says words players see
 #                  changed (Wuber/Theme, UI, Locales, player text in Drive, the gate's own files; else the job passes at once and says so);
 #                  always on main, by hand and nightly. tools/pr-checks.sh runs the same pass locally only when asked (--mode fast).
 #   all-checks     merges the failing-test lists; it needs every job
-# The heavy jobs (suite, layout, layout-extra, layout-languages: 33 jobs) live in .github/workflows/checks-heavy.yml.
-# A pull request into main or a long branch and a push to main are SPLIT: 13 of the 33 run here (job "heavy", WuberAddon's 40 runners) and
-# 20 at the same time in the overflow repository in the wuber-garage org (60 runners), which calls that same file on the
-# same commit (tools/ci-overflow/README.md). Release runs and pull requests into a release branch run all 33 here.
+# The heavy jobs (suite, layout, layout-extra, layout-languages: 35 jobs) live in .github/workflows/checks-heavy.yml.
+# A pull request into main or a long branch and a push to main are SPLIT: 14 of the 35 run here (job "heavy", WuberAddon's 40 runners) and
+# 21 at the same time in the overflow repository in the wuber-garage org (60 runners), which calls that same file on the
+# same commit (tools/ci-overflow/README.md). Release runs and pull requests into a release branch run all 35 here.
 #   route          decides split or all-home and starts the overflow run (repository variable CI_OVERFLOW: off or unset =
 #                  always home, the one switch back; on or always = split). It stays home when the dispatcher on the
 #                  maintainer's PC has not written its heartbeat (variable CI_OVERFLOW_HEARTBEAT) for over 2 minutes.
@@ -53,8 +55,8 @@
 #                  no test step ever sees it, and forks never get it (they always run here).
 #   overflow-wait  (split only) waits for the overflow run, checks it ran this commit with this tree's checks-heavy.yml,
 #                  and passes its result on
-#   heavy          the jobs here: all 33, or the 13 of the home share
-#   fallback       the 20 overflow jobs here, when the overflow run did not start in 3 minutes or cannot be trusted
+#   heavy          the jobs here: all 35, or the 14 of the home share
+#   fallback       the 21 overflow jobs here, when the overflow run did not start in 3 minutes or cannot be trusted
 name: checks
 # a run by hand for one commit is named after it (.github/workflows/nightly-long-branch.yml reads it); every other run keeps its usual name
 run-name: ${{ inputs.sha && format('checks of {0}', inputs.sha) || '' }}
@@ -141,6 +143,8 @@ jobs:
         run: python3 tools/test_pr_gate_check.py
       - name: CI overflow wiring's own tests (tools/ci-overflow)
         run: python3 tools/test_ci_overflow.py
+      - name: Do the heavy jobs together still run every check? (checks-heavy.yml's lists)
+        run: python3 tools/test_ci_heavy.py && python3 tools/test_hosted_times.py
       - name: CI scope's own tests (tools/ci-scope.py)
         run: python3 tools/test_ci_scope.py
       - name: Safety list check's own tests (tools/safety-list-check.py)
@@ -277,7 +281,7 @@ jobs:
           path: remote-failed/
           if-no-files-found: ignore
   heavy:
-    # all 33 jobs when route said home; its home share (part=home) when the run is split, at the same time as the overflow
+    # all 35 jobs when route said home; its home share (part=home) when the run is split, at the same time as the overflow
     needs: [quick, route]
     if: ${{ !cancelled() && needs.quick.result == 'success' && needs.quick.outputs.heavy != 'no' }}
     uses: ./.github/workflows/checks-heavy.yml
