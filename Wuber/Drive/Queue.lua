@@ -1150,6 +1150,7 @@ function onWhisper(text, sender)
 		c.msg = text
 		local said = DR.Classify(text)
 		if said == "cancel" then c.cancelled = c.cancelled or "said" elseif said == "request" then stillWants(c) end
+		if said ~= "other" or DR.BareAsk(text) then c.wished = true end -- (3.0.4) about a ride, whatever they say next (Drive.Service cameAlong)
 		if c.state == "queued" and not (c.wuberRide or c.rideId or c.crewRide) and takesBack(text, said) then
 			-- (3.0.0) not invited any more: a row the driver can still click
 			W.Log("ask.only-listed", "words-not-clear-enough", key, "whisper")

@@ -371,6 +371,7 @@ drawn	Click to add
 drawn	Click to see this driver.
 drawn	Click to see your month
 drawn	Click what you want Wuber to do.
+drawn	Clicker
 drawn	Clickers
 drawn	Clickers offline: %s
 drawn	Clickers offline: log in %s to summon riders.

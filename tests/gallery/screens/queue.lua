@@ -33,6 +33,7 @@ local function setup(g)
 	DR.BookEntry = function(name) return of(name).book end
 	DR.GiftDue = function(c) if c.glows and not c.gifted then return c.glows, false end end
 	W.Driver.CanAddRider = function(c) return c.helperOf ~= nil end
+	DR.CanBeClicker = function(c) return c.source == "group" and not c.gifted end
 	if engine.stations then W.Driver.Stations = function() return { { place = "Undercity" }, { place = "Light's Hope Chapel" } } end end
 end
 
@@ -113,6 +114,18 @@ return {
 			{ state = "lead", msg = "LF summon to Winterspring, can pay", source = "public", heardVia = "mia runner", replyIs = "live" },
 			{ heardVia = "nia walker" },
 		}, { to = 1 }) },
+		{ id = "by_hand", title = "invited by hand and never asked for a ride, far and here, one with a friend's row, beside a rider who asked", shows = { { "Options", part = true } }, data = queue({
+			{ source = "group" },
+			{ state = "arrived", walked = true, source = "group" },
+			{ state = "lead", helperOf = "Zep Ash", source = "group" },
+			{ source = "whisper" },
+		}) },
+		{ id = "by_hand_simple", title = "the same in Simple mode, where riders go to two places", views = { "folded" }, shows = { { "Options", part = true } }, data = queue({
+			{ source = "group", station = "Undercity" },
+			{ state = "arrived", walked = true, source = "group", station = "Light's Hope Chapel" },
+			{ state = "lead", helperOf = "Zep Ash", source = "group" },
+			{ source = "whisper", station = "Undercity" },
+		}, { simple = true, stations = true }) },
 		{ id = "again", title = "seen before and no Wuber: the row grows by a line, and the next one starts under it", shows = { { "Options", part = true } }, data = queue({
 			{ rides = 1, wuberAsk = "ok", price = 125000 },
 			{ rides = 11, wuberAsk = "ok", station = "Light's Hope Chapel" },

@@ -1510,6 +1510,7 @@ local SNAP = { "key", "name", "state", "source", "order", "paid", "price", "trie
 	"greeted", "thanked", "reminded", "walked", "wuberRide", "wuberBuyer", "wuberLabel", "wuberPrice", "dest", "station", "wuberVer", "prepaid",
 	"paidAt", "gifted", "guildGift",
 	"giftTell", -- (3.0.4) the rider has still to be told of their gift
+	"wished", "byCrew", -- (3.0.4) they asked for a ride here, or in another window of the crew: no clicker by one click (DR.CanBeClicker)
 	"crewRide", -- (2.7.0) one of the crew being summoned
 	"crewOnly", -- (3.0.0) only the crew heard them: after those who asked here
 	"booked", "mate", "spared", -- (3.0.0) booked through Wuber; what the game said of the rider's guild (Drive.Book)

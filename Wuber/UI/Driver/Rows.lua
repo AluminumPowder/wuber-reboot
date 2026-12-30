@@ -4,7 +4,7 @@
 -- API: D.STATE, D.Describe, D.RowTip, D.RowAction, D.RowClick, D.CopyName, D.OpenMenu, D.RaidAction,
 --   D.RaidRowClick, D.DescribeRaid, D.RaidTip, D.Row, D.FlatRow, D.LayRow, D.RideCount, D.HookAgainTip,
 --   D.PaintRaidRow, D.PaintRow, D.RowArcane, Mod.NewRow, Mod.Paint (3.0.0: the same row in a T.List), D.Passphrase, D.ToggleGetApp,
---   Mod.Data (views "row" "raid" "queue" "raids"), Mod.FIELDS, Mod.Acts, Mod.Rider (3.0.0: the rows as plain data and named acts),
+--   Mod.Data (views "row" "raid" "queue" "raids"), Mod.FIELDS, Mod.Acts, Mod.Rider (3.0.0: the rows as plain data and named acts), D.TakeClicker (3.0.4: "Clicker" on the row of who never asked for a ride),
 --   D.GiftPop (3.0.0: the row's answer to a gift), D.CanAddRider, D.AddRider (the "Add rider" pill on a "came with Dan?" row: the menu's first choice in one click)
 -- Internals: Mod.Paint writes what changed, choose picks the words that fit, fitRow places everything and says the height (a row grows for
 --   what finds no room beside its words), the "Get Wuber" button only takes back a whisper that waits (the big button's next click sends it),
@@ -285,6 +285,26 @@ function D.AddRider(c)
 	end
 	addedAt = t
 	return D.RowAction(c, "invite")
+end
+
+-- (3.0.4) "Clicker": they came to click the portal. Off the list and into the crew with one click, and the note about it has Undo.
+-- The list moves up after it, as after "Add rider".
+function D.TakeClicker(c)
+	local t = now()
+	if addedAt and t >= addedAt and t - addedAt < ADD_GAP then return false end
+	local done = call(DR.MakeClicker, c) == true
+	if done then
+		addedAt = t
+		if W.UI and type(W.UI.Toast) == "function" then
+			call(W.UI.Toast, W.Lf("%s added as a clicker", short(c.name)), "info", nil, true, { label = W.L["Undo"], tip = W.L["Takes them out of your crew and puts them back on your list."],
+				fn = function()
+					call(DR.UndoClicker, c)
+					D.Refresh(true)
+				end })
+		end
+	end
+	D.Refresh(true) -- (not done: they asked, paid or left meanwhile, and the row says so)
+	return done
 end
 
 local copyFrame
@@ -573,12 +593,12 @@ end
 --   give    the Gift button's offer, for every rider whose ride can be given away; glow: they are worth a gift (DR.GiftDue)
 --   given   this ride is the driver's gift: the picture stays where the button was; struck: right is the fare that went
 --   final   (3.0.4) it can't be taken back any more: the whole row says so
---   add, reply, invite   offers (the small buttons), their acts take the rider's key; does: what a click does ("invite" "next" "menu")
+--   add, clicker, reply, invite   offers (the small buttons), their acts take the rider's key; does: what a click does ("invite" "next" "menu")
 -- Mod.FIELDS is all of it for T.Changed and T.List.
 ---------------------------------------------------------------------------
 
 Mod.FIELDS = { "id", "key", "raid", "name", "title", "state", "words", "heard", "inline", "tone", "right", "rightTone", "mark", "dim",
-	"app", "pioneer", "note", "gift", "notes", "give", "glow", "given", "final", "struck", "add", "reply", "invite", "does" }
+	"app", "pioneer", "note", "gift", "notes", "give", "glow", "given", "final", "struck", "add", "clicker", "reply", "invite", "does" }
 
 local popAt = {} -- [rider's key] = when their ride was given away in this window: the picture on their row jumps up once
 function D.GiftPop(key) popAt[key or ""] = now() end
@@ -642,6 +662,8 @@ local function offersOf(it, c)
 	local key, name = it.key, short(c.name)
 	local addTip = W.L["They want a summon too: puts them in your queue."]
 	it.add = D.CanAddRider(c) and setOffer(it.add, W.L["Add rider"], "add", key, addTip) or nil
+	local clickTip = W.L["They came to click the portal: off your rider list, nothing to pay, and in your crew. Wrong player? Click Undo, or Remove on the Crew page."]
+	it.clicker = dr("CanBeClicker", c) == true and setOffer(it.clicker, W.L["Clicker"], "clicker", key, clickTip) or nil
 	local state, tip = dr("ManualReplyState", c)
 	-- (a reply that can't go now has no words for why in two cases: then it is only dim)
 	it.reply = (state == "live" or state == "grey") and setOffer(it.reply, W.L["Reply"], "reply", key, S(tip), state == "grey" and (S(tip) or true) or nil) or nil
@@ -724,6 +746,7 @@ local function raidRow(it, row, t)
 	it.pioneer = pioneerOf(row.name)
 	it.does = S(row.claimedBy) and "menu" or "next"
 	it.heard, it.inline, it.dim, it.app, it.note, it.gift, it.notes, it.add, it.reply, it.invite = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
+	it.clicker = nil
 	it.give, it.glow, it.given, it.final, it.struck = nil, nil, nil, nil, nil
 	return it
 end
@@ -786,6 +809,12 @@ function Acts.add(key)
 	local c = Mod.Rider(key)
 	if not c then return gone() end
 	return D.AddRider(c)
+end
+-- they click the portal, and never pay: one click, with Undo for a moment
+function Acts.clicker(key)
+	local c = Mod.Rider(key)
+	if not c then return gone() end
+	return D.TakeClicker(c)
 end
 -- the ride is theirs for nothing: one click, with Undo for a moment (D.GiveRide)
 function Acts.give(key)
@@ -900,7 +929,7 @@ local function putNote(n, note, first)
 	return wide
 end
 
-local BUTTONS = { { "add", "addBtn" }, { "reply", "replyBtn" }, { "invite", "getapp" } }
+local BUTTONS = { { "add", "addBtn" }, { "clicker", "clickBtn" }, { "reply", "replyBtn" }, { "invite", "getapp" } }
 -- How wide a button's words are, asked once for all the rows drawn in one moment: twenty riders may ask at once, and their
 -- buttons say the same. Kept no longer than that moment, so another size, font or language is always measured anew.
 local needs = {}
@@ -1308,18 +1337,22 @@ local function fitRow(r, width)
 	local nameH = T.FitPart(r.name, up and rightW > 0 and room - rightW - LINE.gap or room)
 	local beforeOptions = room -- (the name's own line ends there, also when the line under it goes on to the row's end)
 	local lift, after = 0, 0 -- after: the words stand behind the name, this far in
-	if it.add and beside < #list then -- (long words: Options goes up beside the name, and the button has the line to the row's end)
+	if (it.add or it.clicker) and beside < #list then -- (long words: Options goes up beside the name, and the button has the line to the row's end)
 		local whole = width - x0 - LINE.pad
 		local text2, list2, beside2, less2 = choose(r, it, whole, true, not up and rightW + 2 or nil)
 		local nameW = math.ceil(T.FitWidth(r.name, it.title)) + LINE.least
 		local forms = formsOf(it.words)
-		local last, pill = forms[#forms], r.addBtn
+		local last, pills, pillsW = forms[#forms], {}, -LINE.least
+		for _, b in ipairs({ it.add and r.addBtn or r.clickBtn, it.add and it.clicker and r.clickBtn or nil }) do
+			pills[#pills + 1] = { part = b, w = math.ceil(b:flowNeed()), h = LINE.small }
+			pillsW = pillsW + LINE.least + pills[#pills].w
+		end
 		if beside2 == #list2 then
 			text, list, beside, less, room, lift = text2, list2, beside2, less2, whole, LINE.small / 2
-		elseif tight and base < LINE.tight and not placeOf(it) and nameW <= room and pill:flowNeed() <= whole then
+		elseif it.add and tight and (base < LINE.tight or it.clicker) and not placeOf(it) and nameW <= room and pillsW <= whole then
 			local fits = nameW + T.FitWidth(r.what, last) <= room
-			text, beside, lift, after = fits and last or "", 1, LINE.small / 2, nameW -- (no room at all: the tooltip says it)
-			list = { { part = pill, w = math.ceil(pill:flowNeed()), h = LINE.small } }
+			text, beside, lift, after = fits and last or "", #pills, LINE.small / 2, nameW -- (no room at all: the tooltip says it)
+			list = pills
 			less = { invite = true, rides = true, whispered = true, pass = true, words = not fits and last or nil }
 		end
 	elseif it.invite and not tight and beside < #list then -- (the invite saves its own line the same way, where everything the row says fits)
@@ -1333,9 +1366,10 @@ local function fitRow(r, width)
 	end
 	-- (on the page the buttons stand at the row's right edge, under Options, so that those of a list make one column)
 	local page = base >= LINE.tight
-	if page then
+	local column = page or it.clicker ~= nil -- (3.0.4: "Clicker" in the small console too: beside the words it would lie against the gift)
+	if column then
 		for i = 1, beside do if isButton(r, list[i]) then lift = LINE.small / 2 end end
-		if lift > 0 and not tight then base = math.max(base, LINE.withTwo) end -- (two buttons over each other keep clear of the card's edge)
+		if page and lift > 0 and not tight then base = math.max(base, LINE.withTwo) end -- (two buttons over each other keep clear of the card's edge)
 	end
 	r.less = less
 	say(r.what, text)
@@ -1373,7 +1407,7 @@ local function fitRow(r, width)
 	for i = 1, beside do
 		local e = list[i]
 		x = x + (e.note and not e.note.icon and 1 or LINE.least)
-		if page and isButton(r, e) then x = math.max(x, buttonsFrom(r, list, i, beside, width)) end
+		if column and isButton(r, e) then x = math.max(x, buttonsFrom(r, list, i, beside, width)) end
 		-- (a button keeps clear of the row's middle: a click there is the row's)
 		T.PlaceOnce(e.part, "LEFT", r, "TOPLEFT", x, -(e.note and low or math.max(low, mid + 1 + spread + e.h / 2)))
 		x = x + e.w
@@ -1396,7 +1430,7 @@ local function fitRow(r, width)
 				local e = list[k]
 				if e.note then e.w = putNote(e.part, e.note, k == i) end
 				if k > i and e.note and not e.note.icon then at = at - LINE.least + 1 end -- (its dot is the space)
-				if page and isButton(r, e) then at = math.max(at, buttonsFrom(r, list, k, last, width)) end
+				if column and isButton(r, e) then at = math.max(at, buttonsFrom(r, list, k, last, width)) end
 				T.PlaceOnce(e.part, "LEFT", r, "TOPLEFT", at, -(y + high / 2))
 				at = at + e.w + LINE.least
 			end
