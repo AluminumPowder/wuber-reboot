@@ -1179,7 +1179,7 @@ end
 local function closeTip()
 	if RaidMode() then return W.L["Stop raid summons. Nobody new is queued; your Warlocks' buttons go quiet."] end
 	local busyMins = D.Role() == "driver" and N(dr("BusySoon")) or nil
-	local t = W.L["Stop taking riders. You vanish from the map."]
+	local t = W.L["Nobody new can join. You can still summon riders in your group, or who have paid. You vanish from the map."]
 	local by = S(dr("OpenedBy")) -- (2.9.6)
 	if by then t = W.Lf("%s pressed Open, so you are open too.", by) .. " " .. t end
 	return busyMins and W.Lf("Busy hour in %d min", busyMins) .. ". " .. t or t
