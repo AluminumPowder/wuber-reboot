@@ -9,4 +9,4 @@
 
 ### Changed
 - **One group, one turn:** drivers who are in the same group now take one turn between them when prices are close.
-- **The place itself comes first:** when you ask for a city or a zone, Wuber now asks the drivers in that place first. A driver at a dungeon entrance in or near it is asked only when nobody in the place itself can take you, and the button then says where you will land.
+- **The place itself comes first:** when you ask for a city or a zone, Wuber now asks the drivers in that place first. A driver at a dungeon entrance in or near it is asked after them, unless that ride is free for you, or it is cheaper and everyone in the place asks more than 10g. The button always says where the first driver it asks will take you.

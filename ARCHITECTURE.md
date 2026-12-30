@@ -71,15 +71,15 @@ not the folder.
 |---|---|---|
 | `Wuber/Core/` | 16 | 9348 |
 | `Wuber/Locales/` | 9 | 48965 |
-| `Wuber/Net/` | 42 | 35444 |
+| `Wuber/Net/` | 42 | 35456 |
 | `Wuber/Theme/` | 7 | 13236 |
 | `Wuber/Theme/Skins/` | 10 | 1145 |
 | `Wuber/FX/` | 4 | 7437 |
 | `Wuber/FX/Living/` | 2 | 5600 |
-| `Wuber/UI/` | 25 | 20457 |
+| `Wuber/UI/` | 25 | 20452 |
 | `Wuber/UI/Rider/` | 17 | 16419 |
 | `Wuber/UI/Settings/` | 5 | 6916 |
-| `Wuber/UI/Map/` | 4 | 3124 |
+| `Wuber/UI/Map/` | 4 | 3127 |
 | `Wuber/Drive/` | 30 | 33357 |
 | `Wuber/UI/Driver/` | 19 | 22010 |
 | `Wuber/Eats/` | 11 | 4957 |
@@ -87,7 +87,7 @@ not the folder.
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1827 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 234733 |
+| total | 218 | 234743 |
 
 ### Features
 
@@ -364,7 +364,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/beacons_test.lua,` (not written yet); standalone: no
 
 #### 34. Net.DriverList
-`Wuber/Net/DriverList.lua`, 1222 lines. the data side of the rider's driver list: the driver's note (D field 23, opt-in), the rider's sorted and filtered roster (price, ready now, best, offer, free only), the open drivers' prices for the driver's price sheet (PriceRange, 2.6.0) and the per-place counts of drivers seen in the last 48 hours (from this PC's own seenDrivers; nothing is sent or asked for).
+`Wuber/Net/DriverList.lua`, 1234 lines. the data side of the rider's driver list: the driver's note (D field 23, opt-in), the rider's sorted and filtered roster (price, ready now, best, offer, free only), the open drivers' prices for the driver's price sheet (PriceRange, 2.6.0) and the per-place counts of drivers seen in the last 48 hours (from this PC's own seenDrivers; nothing is sent or asked for).
 
 - API: W.DriverList, W.DriverList.NOTE_MAX, W.DriverList.CleanNote, W.DriverList.Note, W.DriverList.NoteWire, W.DriverList.Full, W.DriverList.Heard, W.DriverList.Sorted, W.DriverList.FreeOnly, W.DriverList.OpenFor, W.DriverList.RecentPlaces, W.DriverList.SeenToday, W.DriverList.PriceRange, W.DriverList.PlaceSummary, W.DriverList.AtFlightMaster (2.7.0), W.DriverList.PlaceGroups, W.DriverList.MANY_THRESHOLD, W.DriverList.Quiet, W.DriverList.QuietLast, W.DriverList.Needs, W.DriverList.Lacks, W.DriverList.WithinPurse, W.DriverList.CloseTo (3.0.0), W.DriverList.GROUP, W.DriverList.OneGroup (3.0.4: the drivers of one group take one turn)
 - Uses: Net.Base, Net.Beacons; Later: Net.Rides (W.LetDown, W.SeenWaiting, W.GroupKeys), UI.Rider.ListBar (Build B), Settings (Build C), Net.BusyZones (HourByPlace), Net.Bounty (Demand)
@@ -820,7 +820,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/toasts_test.lua` (not written yet); standalone: no
 
 #### 91. UI.Secure
-`Wuber/UI/Secure.lua`, 2141 lines. The secure Request/Cancel macro buttons, the advert/go overlays and the share overlay (WuberShareButton): macros, overlay placement, UI.SyncSecure, combat lock handling. (2.6.0) A third advert overlay, WuberEatsAdvertButton (which = "eats"), over the Mage's "Advertise deliveries" pill (W.Eats, guarded: made only when Wuber Eats is built in, never shown in combat; the line is set only in the click itself from Eats.AdvertPlan). (2.9.2) WuberEatsTargetButton (which = "eatsTarget") over the Mage's "Target <buyer>" pill: "/target <buyer>" from Eats.TargetMacro, set only in the click, out of combat. (3.0.0) Slots: a page says which button it drew for an act that asks, spends, casts or posts, and what that button shows (UI.Slot). Every way in then goes by what was shown (UI.StillTrue): the whisper made before the click, the request sent after it, an invisible button stuck in a fight, and the drawn button itself. UI.Cover says what lies over the page. (2.9.6) A driver who asks more than the page opened with is said once before anybody is asked (agree, refuse), and the second half of that double-click does nothing (held). (3.0.0) A driver whom the rider's purse can't pay is not asked ("purse": W.DriverList.Lacks). (2.9.9) A place's button asks at most a price it has shown long enough to be read (placePrice).
+`Wuber/UI/Secure.lua`, 2136 lines. The secure Request/Cancel macro buttons, the advert/go overlays and the share overlay (WuberShareButton): macros, overlay placement, UI.SyncSecure, combat lock handling. (2.6.0) A third advert overlay, WuberEatsAdvertButton (which = "eats"), over the Mage's "Advertise deliveries" pill (W.Eats, guarded: made only when Wuber Eats is built in, never shown in combat; the line is set only in the click itself from Eats.AdvertPlan). (2.9.2) WuberEatsTargetButton (which = "eatsTarget") over the Mage's "Target <buyer>" pill: "/target <buyer>" from Eats.TargetMacro, set only in the click, out of combat. (3.0.0) Slots: a page says which button it drew for an act that asks, spends, casts or posts, and what that button shows (UI.Slot). Every way in then goes by what was shown (UI.StillTrue): the whisper made before the click, the request sent after it, an invisible button stuck in a fight, and the drawn button itself. UI.Cover says what lies over the page. (2.9.6) A driver who asks more than the page opened with is said once before anybody is asked (agree, refuse), and the second half of that double-click does nothing (held). (3.0.0) A driver whom the rider's purse can't pay is not asked ("purse": W.DriverList.Lacks). (2.9.9) A place's button asks at most a price it has shown long enough to be read (placePrice).
 
 - API: UI.SyncSecure, UI.Slot, UI.Picked, UI.StillTrue, UI.Cover, UI.Covered, UI.SlotButtons, UI.HoldSlots, UI.ReleaseSlots, UI.ArmPlaceRequest, UI.RequestButtonState, UI.RequestButtonLine, UI.RequestMissed
 - Uses: UI.Kit; Later: UI.Share (Target, Macro, Shared: the share pill under WuberShareButton), UI.Rider.HeardRows (UI.HeardBlock.Target, Key: the Whisper pill under WuberHeardButton), Net.Heard (W.Heard.Whisper, Whispered)
@@ -1164,7 +1164,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/map/route_test.lua` (not written yet); standalone: no
 
 #### 134. UI.Map.Map
-`Wuber/UI/Map/Map.lua`, 1165 lines. Pin pool layout (Release, HideAll, PinLevel, Layout), book-from-the-map hover and clicks (M.PlaceUnderCursor, M.BookPlace), M.Refresh, the tick, OpenMap setup, M.Open (the one map opener), M.ShowDriver and wiring.
+`Wuber/UI/Map/Map.lua`, 1168 lines. Pin pool layout (Release, HideAll, PinLevel, Layout), book-from-the-map hover and clicks (M.PlaceUnderCursor, M.BookPlace), M.Refresh, the tick, OpenMap setup, M.Open (the one map opener), M.ShowDriver and wiring.
 
 - API: M.PlaceUnderCursor, M.DriversTo, M.TagText, M.BookPlace, M.UpdateHover, M.Refresh, M.SetShown, M.ShowDriver, M.Open, M.OpenFor, M.Veil, M.OnlyPill, M.redraws, M.RedrawSoon; (2.9.5) the nearest driver on OpenMap's dungeon card and the right-click on Wuber's button there (both given to OpenMap's own API, nothing hooked on the map)
 - Uses: UI.Map.Base, UI.Map.Pins, UI.Map.Route; Later: (none)

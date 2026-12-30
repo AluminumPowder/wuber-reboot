@@ -97,15 +97,10 @@ end
 
 -- The most a place's button may come to: 10g, or, where every open driver asks more, the fare of the cheapest of them (3.0.0: no setting and
 -- no dead end; the button says that fare, and nobody is asked above what it said: clickBlock). No place: 10g.
-local USUAL_MOST = 100000
--- (3.0.4) The cheapest of those asked first: one at an entrance does not count while somebody in the place itself is open.
+local USUAL_MOST = W.DriverList.USUAL_MOST
 local function placeMaxCopper(place)
-	local least, entrance
-	for _, d in ipairs(place and W.DriverList.OpenFor(place) or {}) do
-		local there = W.AtEntrance(d.dest, place)
-		if entrance == nil then entrance = there elseif entrance ~= there then break end
-		least = math.min(least or math.huge, N(d.price) or 0)
-	end
+	local least
+	for _, d in ipairs(place and W.DriverList.OpenFor(place) or {}) do least = math.min(least or math.huge, N(d.price) or 0) end
 	return math.max(USUAL_MOST, least or 0)
 end
 

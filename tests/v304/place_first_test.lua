@@ -28,7 +28,7 @@ end
 local function hear(w, r, name, p, door, price, state)
 	if not w:player(name) then w:addBot(name, { class = "WARLOCK" }) end
 	local s = door and p.gate or p.at
-	w:inject(name, ("D~1~%s~%d~%d~%d~%d~~%s~1~0~~%s~~~~Stormrage"):format(p.place, s[1], s[2], s[3], price, state or "open", r.W.VERSION), "WHISPER", r)
+	w:inject(name, ("D~1~%s~%d~%d~%d~%d~~%s~1~2~~%s~~~~Stormrage"):format(p.place, s[1], s[2], s[3], price, state or "open", r.W.VERSION), "WHISPER", r)
 	eq(r.W.drivers[r.W.Key(name)].dest, door and p.door or p.place, "control: where " .. name .. " stands")
 end
 local function names(list)
@@ -141,14 +141,99 @@ test("v304 place first: a driver in the place who let this rider down comes afte
 	T.clean(w)
 end)
 
-test("v304 place first: over 10g in the place, and what the purse can't pay", function()
+-- the button of "Where to?", the plan, the place's page, its list and a click all say and ask the same one
+local function agree(w, r, p, who, lands, words, pays)
+	local W, UI = r.W, r.W.UI
+	local max = W.Mod("UI.Secure").placeMaxCopper(p.place)
+	eq(W.Booking.Plan(p.place, max, max).drivers[1].name, who, "the plan")
+	eq(names(W.DriverList.OpenFor(p.place)):find(who, 1, true), 1, "first of those open there")
+	UI.Show("place", p.place) w:advance(1)
+	local d = W.Mod("UI.Rider.Confirm").Data({ view = "place", place = p.place })
+	eq(d.goes, "To " .. lands, "the page's place")
+	eq(d.ask.label, "Summon me \194\183 " .. words, "the page's price")
+	eq(foot(pick(w, r, p.place)), ("to %s \194\183 %s"):format(lands, words), "Where to?")
+	press(w, r)
+	eq(W.ride and W.ride.driver, who, "the click asks")
+	eq(W.ride.dest, lands, "the ride goes to")
+	ok(W.Booking.State().maxCopper == pays, "and nobody dearer than " .. pays .. ": " .. tostring(W.Booking.State().maxCopper))
+end
+
+test("v304 place first: over 10g in the place while the entrance is cheaper: the entrance, and nobody is asked for more than 10g", function()
 	local w, r = world()
 	hear(w, r, IN, UC, false, 12 * G)
 	hear(w, r, DOOR, UC, true, 1 * G)
-	eq(foot(pick(w, r, "Undercity")), "to Undercity \194\183 up to 12g", "the one in the place, at the true price")
+	agree(w, r, UC, DOOR, UC.door, "1g", 1 * G)
+	no(w, r, DOOR)
+	ok(not r.W.ride or r.W.ride.driver ~= IN, "the dear one is not asked by itself")
 	T.clean(w)
-	w, r = world({ money = 5 * G })
+end)
+
+test("v304 place first: at 10g the place still goes first; over 10g only when nobody there or at the entrance is cheaper", function()
+	local w, r = world()
+	hear(w, r, IN, UC, false, 10 * G)
+	hear(w, r, DOOR, UC, true, 1 * G)
+	agree(w, r, UC, IN, "Undercity", "up to 10g", 10 * G)
+	T.clean(w)
+	w, r = world()
 	hear(w, r, IN, UC, false, 12 * G)
+	hear(w, r, DOOR, UC, true, 13 * G)
+	agree(w, r, UC, IN, "Undercity", "12g", 12 * G)
+	T.clean(w)
+	w, r = world()
+	hear(w, r, IN, UC, false, 12 * G)
+	hear(w, r, IN2, UC, false, 3 * G)
+	hear(w, r, DOOR, UC, true, 1 * G)
+	eq(names(r.W.DriverList.OpenFor("Undercity")), table.concat({ IN2, DOOR, IN }, ", "), "the dear one holds nobody back")
+	agree(w, r, UC, IN2, "Undercity", "up to 3g", 3 * G)
+	T.clean(w)
+end)
+
+test("v304 place first: the map names the fare that the place's page will", function()
+	local w, r = world()
+	local M = r.W.Mod("UI.Map.Map")
+	local to = M.DriversTo or r.W.UI.Map and r.W.UI.Map.DriversTo or r.W.Map and r.W.Map.DriversTo
+	hear(w, r, IN, UC, false, 3 * G)
+	hear(w, r, DOOR, UC, true, 1 * G)
+	eq(select(2, to({ name = "Undercity" })), 3 * G, "the place first")
+	hear(w, r, IN, UC, false, 12 * G)
+	w:advance(1)
+	eq(select(2, to({ name = "Undercity" })), 1 * G, "over 10g: the cheaper one at the entrance")
+	T.clean(w)
+end)
+
+-- these drivers give this rider a guild ride on the house
+local function house(r, ...)
+	local yes = {}
+	for _, n in ipairs({ ... }) do yes[r.W.Key(n)] = true end
+	r.W.GuildRideWith = function(d) return type(d) == "table" and yes[(type(d.raw) == "table" and d.raw or d).key] == true end
+end
+
+test("v304 place first: a guild ride on the house at the entrance before a fare in the place", function()
+	local w, r = world()
+	hear(w, r, IN, ORG, false, 3 * G)
+	hear(w, r, DOOR, ORG, true, 3 * G)
+	eq(names(r.W.DriverList.OpenFor("Orgrimmar")), IN .. ", " .. DOOR, "control: at a fare the place goes first")
+	house(r, DOOR)
+	agree(w, r, ORG, DOOR, ORG.door, "Free, or up to 3g", 3 * G)
+	T.clean(w)
+	w, r = world()
+	hear(w, r, IN, ORG, false, 3 * G)
+	hear(w, r, IN2, ORG, false, 4 * G)
+	hear(w, r, DOOR, ORG, true, 3 * G)
+	hear(w, r, "Eve Arch", ORG, true, 1 * G)
+	house(r, DOOR)
+	eq(names(r.W.DriverList.OpenFor("Orgrimmar")), table.concat({ DOOR, IN, IN2, "Eve Arch" }, ", "), "the other one at the entrance waits as ever")
+	r.W.UI.Show("confirm", r.W.Key(IN)) w:advance(1)
+	press(w, r)
+	no(w, r, IN)
+	eq((r.W.Mod("UI.Rider.Done").Data({ view = "sorry" }).next or {}).key, r.W.Key(DOOR), "the next best after a no")
+	T.clean(w)
+end)
+
+test("v304 place first: what the purse can't pay in the place, the entrance can take", function()
+	local w, r
+	w, r = world({ money = 5 * G })
+	hear(w, r, IN, UC, false, 9 * G)
 	hear(w, r, DOOR, UC, true, 1 * G)
 	eq(foot(pick(w, r, "Undercity")), "to Ruins of Lordaeron \194\183 1g", "nobody who found a driver finds none now")
 	T.clean(w)
@@ -159,11 +244,10 @@ test("v304 place first: \"up to\" leaves out the fare of a guild ride that this 
 	hear(w, r, IN, UC, false, 3 * G)
 	hear(w, r, DOOR, UC, true, 5 * G)
 	eq(foot(pick(w, r, "Undercity")), "to Undercity \194\183 up to 5g", "control: both fares count")
-	local with = r.W.GuildRideWith
-	r.W.GuildRideWith = function(d) return d ~= nil and d.key == r.W.Key(DOOR) or with(d) end
+	r.W.IsFav = function(key) return key == r.W.Key(IN) end -- (a favourite goes before a guild ride)
+	house(r, DOOR)
 	eq(foot(pick(w, r, "Undercity")), "to Undercity \194\183 3g", "the most this rider pays")
 	eq(names(r.W.Booking.Plan("Undercity", 3 * G, 10 * G).drivers), IN .. ", " .. DOOR, "the guild ride is still asked next")
-	r.W.GuildRideWith = with
 	T.clean(w)
 end)
 

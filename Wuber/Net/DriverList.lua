@@ -549,12 +549,17 @@ function DL.Sorted(order, filter)
 	return list
 end
 
+-- The most a place's button comes to while somebody there asks less (UI.Secure placeMaxCopper): 10g
+DL.USUAL_MOST = 100000
+
 -- (3.0.4) A list of drivers (W.drivers entries, the screens' rows of them, or { d = } around one) for who asks for `place`: the ones at a
 -- dungeon entrance in or near it (W.AtEntrance: their riders land there) come after every driver in the place itself whom this rider could
--- ask now, so not after one who is busy or paused, let this rider down (no answer, a refusal) or is only told of by others. Nobody leaves the list, and the order
--- inside each of the two sets stays. -> the list as given, or a new one when somebody moved.
+-- ask now, so not after one who is busy or paused, let this rider down (no answer, a refusal), is only told of by others, or asks more than
+-- DL.USUAL_MOST while somebody open asks less. Who gives this rider the ride on the house keeps their turn, wherever they stand. Nobody
+-- leaves the list, and the order inside each of the two sets stays. -> the list as given, or a new one when somebody moved.
 function DL.PlaceFirst(list, place)
-	local entrance, serves, first, last = {}, {}, nil, 0 -- ([a driver's place]: asked once each)
+	local entrance, serves, first, least = {}, {}, nil, nil -- ([a driver's place]: asked once each)
+	local function waits(d) return d.dest ~= nil and entrance[d.dest] and not W.GuildRideWith(d) end
 	for i, e in ipairs(list) do
 		local d = type(e.d) == "table" and e.d or e
 		local dest = d.dest
@@ -562,15 +567,22 @@ function DL.PlaceFirst(list, place)
 			entrance[dest] = W.AtEntrance(dest, place) == true
 			serves[dest] = not entrance[dest] and (W.GoesTo(dest, place) or W.InZone(dest, place)) or false
 		end
-		if dest and entrance[dest] then first = first or i
-		elseif dest and serves[dest] and d.state == "open" and d.key ~= W.myKey and (type(d.raw) == "table" and d.raw or d).told ~= true
-			and not W.LetDown(d.key) and not W.Unchecked(d.key) then last = i end
+		if not first and waits(d) then first = i end
+		if dest and (entrance[dest] or serves[dest]) and d.state == "open" and d.key ~= W.myKey and (type(d.raw) == "table" and d.raw or d).told ~= true then
+			least = math.min(least or math.huge, num(d.price) or 0)
+		end
 	end
-	if not first or first > last then return list end
-	local out, doors = {}, {}
+	if not first then return list end
+	local most, last = math.max(DL.USUAL_MOST, least or 0), 0
 	for i, e in ipairs(list) do
 		local d = type(e.d) == "table" and e.d or e
-		if i < last and d.dest and entrance[d.dest] then doors[#doors + 1] = e else out[#out + 1] = e end
+		if d.dest and serves[d.dest] and d.state == "open" and d.key ~= W.myKey and (type(d.raw) == "table" and d.raw or d).told ~= true
+			and (num(d.price) or 0) <= most and not W.LetDown(d.key) and not W.Unchecked(d.key) then last = i end
+	end
+	if first > last then return list end
+	local out, doors = {}, {}
+	for i, e in ipairs(list) do
+		if i < last and waits(type(e.d) == "table" and e.d or e) then doors[#doors + 1] = e else out[#out + 1] = e end
 		if i == last then for _, x in ipairs(doors) do out[#out + 1] = x end end
 	end
 	return out

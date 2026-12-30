@@ -183,7 +183,7 @@ local function nextBest(rv)
 	end
 	for _, d in ipairs(W.DriverList.PlaceFirst(list, rv.dest)) do
 		if low and low.state == "open" and not W.LetDown(low.key) and not W.Unchecked(low.key) and W.AtEntrance(d.dest, rv.dest)
-			and not W.AtEntrance(low.dest, rv.dest) then return low end
+			and not W.GuildRideWith(d) and not W.AtEntrance(low.dest, rv.dest) then return low end
 		if not (quiet and call(quiet, W.drivers[d.key]) == true) and not W.Unchecked(d.key) then return d end
 		low = low or d
 	end

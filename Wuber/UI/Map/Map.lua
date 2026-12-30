@@ -316,13 +316,16 @@ local function DriversTo(place)
 			local price = not Quiet(d) and W.Num(d.price) or nil
 			if price then
 				if W.LowerFare(d, cheapest) then cheapest = d end
-				if d.state == "open" and W.AtEntrance(d.dest, place.name) then -- (3.0.4) asked after who is in the place itself
+				if d.state == "open" and W.AtEntrance(d.dest, place.name) and not W.GuildRideWith(d) then -- (3.0.4) asked after who is in the place itself
 					if W.LowerFare(d, entrance) then entrance = d end
 				elseif d.state == "open" and W.LowerFare(d, cheapestOpen) then cheapestOpen = d end
 			end
 		end
 	end
-	local named = cheapestOpen and not (entrance and W.LetDown(cheapestOpen.key)) and cheapestOpen or entrance or cheapestOpen or cheapest
+	-- (as W.DriverList.PlaceFirst: not after one who let this player down, or asks over 10g while the entrance is cheaper)
+	local behind = entrance and cheapestOpen and (W.LetDown(cheapestOpen.key)
+		or (W.Num(cheapestOpen.price) or 0) > math.max(W.DriverList.USUAL_MOST, W.Num(entrance.price) or 0))
+	local named = not behind and cheapestOpen or entrance or cheapestOpen or cheapest
 	return n, named and W.Num(named.price)
 end
 
