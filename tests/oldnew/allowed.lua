@@ -32,13 +32,6 @@ local function crewed(list, script, captain, casts)
 		why = "no main caster: every Warlock of the crew may summon" }
 end
 local PAID_EARLY = "captain elsewhere: a crew member in town takes the fare early, then the rider is summoned"
--- (3.0.0) a rider who asks again after a paid ride whispers and presses Request in one click. The whisper alone is understood now
--- (DR.AsksAgain), so the invite goes out a tenth of a second sooner, and "busy" on the channel with it. The answer to the rider's window
--- (A, S) leaves in the same moment as before. On a first ride main itself sends "busy" before the answer, as here.
-local function sooner(script)
-	return { script = script, side = "new", road = "Anita Lift, addon messages", words = "^.*CHANNEL | .*D~1~Ratchet~.*~1~1$", behind = "S~1~%w+~invited$",
-		why = "the whisper before the request is understood by itself, so the driver is busy a moment sooner" }
-end
 -- (3.0.0) with the summon box up the rider's way out is Decline in it, and the driver hears that it was a no ("n": tests/nopay/said_no_test.lua; an
 -- older driver reads a cancel). The ride is over on the driver's side in the same moment: their crew is told, nobody is told again that the
 -- summon was sent, and the driver's row goes out for that and for the seat that is free later. The rest of the ride is the same bytes.
@@ -59,6 +52,8 @@ local allowed = {
 		words = "^.*E~1~e1~a~H$", why = "the ask of the press, left out on both sides" },
 	{ script = "Wuber Eats: an order made with the buttons of the buyer's card, accepted by the Mage's button", side = "old", road = "Bea Jones, addon messages",
 		words = "~5350x1~", to = "~5350x2~", why = "an order starts with one stack, so the script's one press on + makes two" },
+	{ script = "Wuber Eats: an order made with the buttons of the buyer's card, accepted by the Mage's button", side = "old", road = "Bea Jones, addon messages",
+		words = "^.*WHISPER | to Ana Smith |.*Q~1~1~.*$", why = "main asks a Mage it heard whether whispers reach her before its card comes up by itself; there is no such card here" },
 	{ script = "Wuber Eats: ordered, accepted, handed over; a no; one taken back; the Mage stops", side = "old", road = "Bea Jones, addon messages",
 		words = "^.*E~1~e1~a~H$", why = "a Mage was listed before the ask found its quiet moment, so it had no purpose; the order still goes out in the same second" },
 	{ script = "Wuber Eats: an order made with the buttons of the buyer's card, accepted by the Mage's button", side = "new", road = "Ana Smith, addon messages",
@@ -111,17 +106,15 @@ local allowed = {
 	rated("the driver's big button in a fight: three clicks do nothing, after it the ride goes on"),
 	rated("a paid ride and a cancelled one in German"),
 	rated("a paid ride and a cancelled one in Russian"),
-	sooner("a paid ride and a cancelled one in German"),
-	sooner("a paid ride and a cancelled one in Russian"),
-	sooner("the driver's window open on Drive, with room to unfold: Open and the ride by the docked button, then a ride from another tab"),
 	rated("the driver's window open on Drive, with room to unfold: Open and the ride by the docked button, then a ride from another tab"),
 }
 atBox(allowed, "new", "Wuber TestCharacter", "^(.* C~1~%w+)~n$", "a cancel at the summon box is a no to the summon, and says so", "%1")
-atBox(allowed, "new", "Anita Lift", "^.*DROP~1~Wuber TestCharacter$", "the no takes the rider off the crew's lists at once")
 atBox(allowed, "old", "Anita Lift", "^.*END~1~Wuber TestCharacter~1~~r$", "the summon's end is said again two seconds later only while its rider is on the list")
-atBox(allowed, "new", "Anita Lift", "^.*CHANNEL .*~open~3~6~.*~%d%d%d+~1$", "the driver's row, sooner: the ride is over at the no")
-atBox(allowed, "new", "Anita Lift", "^.*CHANNEL .*~open~3~7~.*~%d%d%d+~1$", "the driver's row with the seat that is free again, after the one above it")
-atBox(allowed, "old", "Anita Lift", "^.*CHANNEL .*~open~3~7~.*~%d%d%d+~1$", "main's only row of that moment")
+for _, side in ipairs({ "old", "new" }) do
+	atBox(allowed, side, "Anita Lift", "^.*DROP~1~Wuber TestCharacter$", "the no takes the rider off the crew's lists at once, main's a second later")
+	atBox(allowed, side, "Anita Lift", "^.*CHANNEL .*~open~3~[67]~.*~%d%d%d+~1$", "the driver's rows after it, a second sooner as well: one place free, then the next")
+end
+atBox(allowed, "old", "Anita Lift", "^.*ST~1~Wuber TestCharacter~waiting~anita lift~0~~%a-x%a*~.*$", "called off with the box up: here the no takes the rider off the lists instead (DROP)")
 crewed(allowed, "a crew in WUBER HOUR: the settings carry field 17, the rider pays 67s, a crew window reloads during the ride", "Anita Lift", "Anita Lift")
 crewed(allowed, "a crew whose Warlock has no Wuber: the leader's button asks, the cast and its end are told to the crew", "Mia Stone", "Pat Lock~Pat Lock")
 crewed(allowed, early.script, "Anita Lift", "Anita Lift")
@@ -255,10 +248,4 @@ for _, side in ipairs({ "old", "new" }) do
 	allowed[#allowed + 1] = { script = "the driver's window open on Drive, with room to unfold: Open and the ride by the docked button, then a ride from another tab",
 		side = side, road = "Wuber TestCharacter, addon messages", words = "^.*| L~1~bKTQqk$", why = "the same word a moment sooner" }
 end
--- (3.0.0, as 2.9.31) called off as the summon was on its way: the crew's other windows are told (ST flag x). And a ride that only ran out of
--- time says so with its cancel ("t"); an older driver reads the ride's id alone.
-allowed[#allowed + 1] = { script = "the rider cancels in the group, during the cast, at the portal", side = "new", road = "Anita Lift, addon messages",
-	words = "^.*| ST~1~Wuber TestCharacter~summoning~anita lift~0~~%a-x%a*~.*$", why = "the crew hears that the rider called it off" }
-allowed[#allowed + 1] = { script = "an invite said no to and asked again too soon, a rider who walks out, a summon box that ran out and asked again, a driver who closes",
-	side = "old", road = "Eve Moss, addon messages", words = "^(.*| C~1~%w+)$", to = "%1~t", why = "out of time, nobody called it off" }
 return allowed

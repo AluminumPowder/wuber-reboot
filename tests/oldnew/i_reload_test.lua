@@ -61,7 +61,8 @@ X.same("the driver reloads with a rider in the group and one in the queue, and a
 	d = reload(w, d, 8)
 	P.oneRide(d)
 	d.clickers = clickers
-	P.pay(w, d, r1, 10000)
+	-- (by hand: with a second rider ready the big button summons first in 3.0.0, and offers the gold as soon as the cast runs)
+	P.pay(w, d, r1, 10000, true)
 	P.stars(w, r1, 5)
 	eq(r1.player.money, 490000, "paid once")
 	eq(P.rowState(d, P.RIDER), "paid", "the driver knows")

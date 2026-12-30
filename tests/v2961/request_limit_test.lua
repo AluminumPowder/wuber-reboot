@@ -41,6 +41,7 @@ local function minutes(w, d, secs, say)
 		end
 		w:advance(1)
 	end
+	w:advance(3) -- (the last of them asked in the last second: their answer may still be on its way)
 	local answered = 0
 	for _, who in ipairs(askers) do if #told(w, who, "D") > 0 then answered = answered + 1 end end
 	return #w:messages("D", ANITA, "CHANNEL") - d0, answered, #askers

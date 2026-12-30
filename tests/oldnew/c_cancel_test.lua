@@ -53,8 +53,8 @@ X.same("the rider cancels before the driver answers, in the queue, with the invi
 	r.env.DeclineGroup()
 	P.over(w, d, r)
 end, "R 3, C 3, A 2, P, S:invited", nil, {
-	{ "from 3.0.0 on no driver hears a cancel", "Net/Rides.lua", 'W.SendTo(r.addr, "C", r.id)\n\treturn finish(r, "cancelled")',
-		'if not W.VerAtLeast(W.VERSION, "3.0.0") then W.SendTo(r.addr, "C", r.id) end\n\treturn finish(r, "cancelled")' },
+	{ "from 3.0.0 on no driver hears a cancel", "Net/Rides.lua", 'W.SendTo(r.addr, "C", r.id)\n\tlocal begun',
+		'if not W.VerAtLeast(W.VERSION, "3.0.0") then W.SendTo(r.addr, "C", r.id) end\n\tlocal begun' },
 })
 
 X.same("the rider cancels in the group, during the cast, at the portal", function(w)

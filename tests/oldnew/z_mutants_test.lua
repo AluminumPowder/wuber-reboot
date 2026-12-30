@@ -32,7 +32,7 @@ local BROKEN = {
 	{ "a name fewer in the crew the rider may pay", "Net/Requests.lua", 'if n and n ~= "" and #args < 9 then', 'if n and n ~= "" and #args < 4 then', "| S~1~" },
 	{ "the rider's landing is not told", "Net/Rides.lua", 'W.SendTo(r.addr, "L", r.id)', "local _ = r.id", "| L~1~" },
 	{ "a star less", "Net/Rides.lua", 'W.SendTo(r.addr, "T", r.id, stars)', 'W.SendTo(r.addr, "T", r.id, stars - 1)', "| T~1~" },
-	{ "a cancel nobody hears", "Net/Rides.lua", 'W.SendTo(r.addr, "C", r.id)\n\treturn finish(r, "cancelled")', 'return finish(r, "cancelled")', "| C~1~" },
+	{ "a cancel nobody hears", "Net/Rides.lua", 'W.SendTo(r.addr, "C", r.id)\n\tlocal begun', 'local begun', "| C~1~" },
 	{ "the crew is not told the fare", "Drive/Trade.lua", 'call("Do", "PAID", c.name, amount)', 'call("Apply", "PAID", W.myKey, c.name, amount)', "| PAID~1~" },
 	{ "the summon's end said twice", "Drive/Cast.lua", 'if cast.name then call("Do", "END", cast.name, ok and 1 or 0) end',
 		'if cast.name then call("Do", "END", cast.name, ok and 1 or 0) call("Do", "END", cast.name, ok and 1 or 0) end', "| END~1~" },
