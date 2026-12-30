@@ -1,0 +1,18 @@
+# Wuber 3.0.4 (CurseForge changelog box)
+
+Paste everything below the line into the CurseForge changelog box for version 3.0.4.
+
+---
+
+# Wuber 3.0.4
+
+### Better
+- **Gifted riders are told:** when you give a ride away, a rider who asked you by whisper now gets a message that there is nothing to pay. It goes out by itself once you can no longer undo the gift. Riders who booked through Wuber still see the gift on their own screen.
+- **You can see that you gave it:** the rider's row turns gold with a gift on it, and your chat says that the gift was given and whether the rider has been told.
+
+### Changed
+- **One group, one turn:** drivers who are in the same group now take one turn between them when prices are close.
+
+Coming from a version older than 3.0.0? Close the game completely and start it again once after updating.
+
+More guides and details are on [wuber.io](https://wuber.io/) · [Get Wuber on CurseForge](https://www.curseforge.com/wow/addons/wuber)

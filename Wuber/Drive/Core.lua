@@ -1508,6 +1508,7 @@ end
 local SNAP = { "key", "name", "state", "source", "order", "paid", "price", "tries", "caster", "cashier",
 	"greeted", "thanked", "reminded", "walked", "wuberRide", "wuberBuyer", "wuberLabel", "wuberPrice", "dest", "station", "wuberVer", "prepaid",
 	"paidAt", "gifted", "guildGift",
+	"giftTell", -- (3.0.4) the rider has still to be told of their gift
 	"crewRide", -- (2.7.0) one of the crew being summoned
 	"crewOnly", -- (3.0.0) only the crew heard them: after those who asked here
 	"booked", "mate", "spared", -- (3.0.0) booked through Wuber; what the game said of the rider's guild (Drive.Book)
@@ -1683,7 +1684,7 @@ DR.RestoreQueue = restore
 
 W.On("PLAYER_LOGOUT", function()
 	for _, c in pairs(DR.customers or {}) do
-		if c.giftHeld and DR.GiftSettle then W.Safe("gift", DR.GiftSettle, c) end -- (3.0.0) nobody can take it back after this
+		if c.giftHeld and DR.GiftSettle then W.Safe("gift", DR.GiftSettle, c, "later") end -- (3.0.0) nobody can take it back after this
 	end
 	snapshot()
 end)

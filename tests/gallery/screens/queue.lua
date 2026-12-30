@@ -81,16 +81,16 @@ return {
 			{ state = "waiting", since = 5 },
 			{ state = "joined" },
 		}) },
-		{ id = "gift", title = "one worth a gift, two just given, one like any other", shows = { { "ready to summon", part = true } }, data = queue({
+		{ id = "gift", title = "one worth a gift, one just given (Undo is still there), one whose gift is final, one like any other", shows = { { "ready to summon", part = true } }, data = queue({
 			{ source = "wuber", glows = 12, rides = 12, station = "Light's Hope Chapel" },
 			{ gifted = true, giftHeld = {}, price = 30000 },
-			{ state = "arrived", gifted = true, giftHeld = {}, price = 125000 },
+			{ state = "arrived", gifted = true, price = 125000 },
 			{ state = "arrived", price = 25000 },
 		}, { stations = true }) },
 		{ id = "gift_simple", title = "the same in Simple mode", views = { "folded" }, shows = { { "ready to summon", part = true } }, data = queue({
 			{ source = "wuber", glows = 12, rides = 12 },
 			{ gifted = true, giftHeld = {}, price = 30000 },
-			{ state = "arrived", gifted = true, giftHeld = {}, price = 125000 },
+			{ state = "arrived", gifted = true, price = 125000 },
 			{ state = "arrived", price = 25000 },
 		}, { simple = true }) },
 		{ id = "landed", title = "landed, owing and paid", shows = { { "landed", part = true } }, data = queue({

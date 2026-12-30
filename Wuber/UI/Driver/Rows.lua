@@ -572,12 +572,13 @@ end
 --   notes   small words under the row, as chips { id, text, icon, tone }: guildie, whispered, station, rides, pass
 --   give    the Gift button's offer, for every rider whose ride can be given away; glow: they are worth a gift (DR.GiftDue)
 --   given   this ride is the driver's gift: the picture stays where the button was; struck: right is the fare that went
+--   final   (3.0.4) it can't be taken back any more: the whole row says so
 --   add, reply, invite   offers (the small buttons), their acts take the rider's key; does: what a click does ("invite" "next" "menu")
 -- Mod.FIELDS is all of it for T.Changed and T.List.
 ---------------------------------------------------------------------------
 
 Mod.FIELDS = { "id", "key", "raid", "name", "title", "state", "words", "heard", "inline", "tone", "right", "rightTone", "mark", "dim",
-	"app", "pioneer", "note", "gift", "notes", "give", "glow", "given", "struck", "add", "reply", "invite", "does" }
+	"app", "pioneer", "note", "gift", "notes", "give", "glow", "given", "final", "struck", "add", "reply", "invite", "does" }
 
 local popAt = {} -- [rider's key] = when their ride was given away in this window: the picture on their row jumps up once
 function D.GiftPop(key) popAt[key or ""] = now() end
@@ -654,6 +655,7 @@ end
 -- which fare went: beside a clock only while the click can still be taken back.
 local function giftOf(it, c)
 	it.given = c.gifted and not c.guildHouse and not c.guildGift and not c.crewRide and c.state ~= "done" and c.state ~= "paid" and true or nil -- (paid all the same: the row says so)
+	it.final = it.given and not c.giftHeld and true or nil
 	local fare = it.given and N(c.price) or 0
 	it.struck = fare > 0 and (c.giftHeld or not it.right) and true or nil
 	if it.struck then it.right, it.rightTone = money(fare), "quiet" end
@@ -722,7 +724,7 @@ local function raidRow(it, row, t)
 	it.pioneer = pioneerOf(row.name)
 	it.does = S(row.claimedBy) and "menu" or "next"
 	it.heard, it.inline, it.dim, it.app, it.note, it.gift, it.notes, it.add, it.reply, it.invite = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
-	it.give, it.glow, it.given, it.struck = nil, nil, nil, nil
+	it.give, it.glow, it.given, it.final, it.struck = nil, nil, nil, nil, nil
 	return it
 end
 
@@ -982,7 +984,7 @@ local function paintMark(r, it)
 		r.live = wash(r, "accent", 1)
 	end
 	if r.live then
-		r.live:SetShown(mark == "portal")
+		r.live:SetShown(mark == "portal" and not it.final) -- (a gift's own light is there then: gold over violet is grey)
 		r.live:SetColor("accent", 0.12)
 	end
 end
@@ -1036,8 +1038,8 @@ local function readActs(r)
 end
 
 -- The Gift button stands left of Options, a picture in a ring: there is no room for its word in nine languages. For a rider worth a gift the
--- ring and the picture are gold, and a warm light behind them comes and goes (still with Reduce motion). Once given there is no ring: a pale
--- gift with a tick on it.
+-- ring and the picture are gold, and a warm light behind them comes and goes (still with Reduce motion). Once given there is no ring: a
+-- golden gift with a tick on it, and (3.0.4) as soon as the gift is final a golden light over the whole row.
 local function lightOf(b)
 	local t = b:CreateTexture(nil, "BACKGROUND", nil, -1)
 	t:SetTexture(T.MEDIA .. "glow")
@@ -1074,9 +1076,8 @@ local function givenAt(r)
 	g = CreateFrame("Frame", nil, r)
 	g:SetSize(LINE.gift, LINE.gift)
 	T.Try(g, "EnableMouse", false)
-	g.icon = T.Icon(g, "gift", 14, "quiet", "ARTWORK")
+	g.icon = T.Icon(g, "gift", 16, "gold", "ARTWORK")
 	g.icon:SetPoint("CENTER", g, "CENTER", -2, 1)
-	g.icon:SetAlpha(0.6)
 	g.tick = T.Icon(g, "check", 13, "good", "OVERLAY")
 	g.tick:SetPoint("CENTER", g, "CENTER", 6, -5)
 	local ag = g:CreateAnimationGroup()
@@ -1113,6 +1114,12 @@ local function paintGift(r, it)
 		r.give:Hide()
 	end
 	if it.given or r.given then setShown(givenAt(r), it.given == true) end
+	if it.given then r.given.icon:SetVertexColor(T.RGB("gold")) end
+	if it.final and not r.gold then r.gold = wash(r, "gold", 1) end
+	if r.gold then
+		r.gold:SetShown(it.final == true)
+		r.gold:SetColor("gold", 0.16)
+	end
 	local at = it.given and popAt[it.key]
 	if at then
 		popAt[it.key] = nil
