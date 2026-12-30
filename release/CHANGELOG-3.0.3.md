@@ -7,4 +7,5 @@
 ### Fixed
 - **More drivers, sooner:** when many drivers are open, Wuber also asks for the ones at the place you are looking at, so that list fills up faster.
 - **Closed means closed:** when a driver closes, pauses or runs out of Soul Shards, riders see it much sooner and stop asking for a ride.
+- **Stop means stop:** press it and you are closed at once, with no question. Riders in your group, and riders who have paid, still get their summon. Riders who were only waiting are told that you closed.
 - **Places without accents:** type "bahia del botin" and Wuber finds Bahía del Botín. It works in every language.
