@@ -3448,10 +3448,11 @@ function DR.QueueTick(now, underWay)
 		if sell then askTurn(now) end -- (3.0.3) closed: the riders in the group are still summoned (Drive.Plan)
 		for key, c in pairs(DR.customers) do
 			local again = sell and c.state == "joined" and (c.tries or 0) > 0 and not c.cancelled -- (that summon was taken for lost, and may have brought them)
-				and DR.units[key] and DR.ArrivedAt(c, DR.units[key])
+				and DR.units[key] and DR.Online(DR.units[key]) ~= false and DR.ArrivedAt(c, DR.units[key])
 			local unit = (c.state == "summoning" or c.state == "waiting" or again) and DR.units[key]
-			if unit and DR.Online(unit) ~= false then
-				if DR.ArrivedAt(c, unit) then
+			if unit then
+				-- (3.0.3) the two times below run out for a rider who has lost the connection as well: such a summon stayed under way for good
+				if DR.Online(unit) ~= false and DR.ArrivedAt(c, unit) then
 					c.hereSince, c.arrivedAt = nil, now
 					DR.SetState(c, "arrived")
 					if c.prepaid then

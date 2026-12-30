@@ -80,14 +80,14 @@ not the folder.
 | `Wuber/UI/Rider/` | 17 | 16391 |
 | `Wuber/UI/Settings/` | 5 | 6912 |
 | `Wuber/UI/Map/` | 4 | 3122 |
-| `Wuber/Drive/` | 30 | 33127 |
+| `Wuber/Drive/` | 30 | 33153 |
 | `Wuber/UI/Driver/` | 19 | 22002 |
 | `Wuber/Eats/` | 11 | 4957 |
 | `Wuber/UI/Eats/` | 6 | 3408 |
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1827 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 234171 |
+| total | 218 | 234197 |
 
 ### Features
 
@@ -1212,7 +1212,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/drive/team_test.lua` (not written yet); standalone: no
 
 #### 140. Drive.Queue
-`Wuber/Drive/Queue.lua`, 3599 lines. Riders and their states (was Drive_Queue.lua).
+`Wuber/Drive/Queue.lua`, 3600 lines. Riders and their states (was Drive_Queue.lua).
 
 - API: W.Drive, DR.customers, DR.units, DR.ignored, DR.helpers, DR.session, DR.requestFilters, DR.RANK, DR.Rank, DR.LEAD_TTL, DR.QUEUE_TTL, DR.WAIT_TTL, DR.CAST_TTL, DR.AWAY_AFTER, DR.ResolveKey, DR.Find, DR.CleanName, DR.Create, DR.SetState, DR.Remove, DR.Sorted, DR.Count, DR.Due, DR.NeverRider, DR.WuberLine, DR.Classify, DR.Wanted, DR.ResetRide, DR.Lead, DR.Request, DR.Invite, DR.ClickInvites (r30: whisper invites off, a queued rider's row click invites when the timer would), DR.SetPriority, DR.MarkPaid, DR.NotRider, DR.Market, DR.PublicLine, DR.Busy, DR.LeaderOf, DR.CanInvite, DR.LeadTarget, DR.HandLead, DR.LeadFix, DR.NextWaiting, DR.PumpInvites, DR.owing, DR.OWING_GRACE, DR.recentLeft, DR.LEFT_KEEP (riders who left in the last 120 s: a late PAID still counts), DR.leftEarly, DR.LEFT_EARLY_KEEP (riders who left or declined before the summon: a Block row for 30 minutes), DR.STOP_KEEP, DR.StopWaiting, DR.StopBack, DR.StopSave, DR.StopLoad, DR.StayedNext (3.0.3: the driver pressed Stop: who only waits goes, who has paid stays), DR.DecidesNonPayer, DR.PaidRow, DR.LeftOwing, DR.OwingTick, DR.SyncRoster, DR.LockPrice, DR.AppDeal, DR.OFFER_GAP, DR.offerRefused, DR.Apply, DR.QueueTick, DR.PLACE_SETTLE, DR.BACK_AFTER, DR.MOVED_TTL, DR.moved, DR.ServedPlaces, DR.PlaceOK, DR.WhyNoInvite, DR.PlaceStale, DR.PlaceSweep, DR.Travelling (a request's place; riders for a place the driver left), DR.AskedFor, DR.AskOK (a request naming a place we don't serve is a lead, never invited), DR.WantsElsewhere (3.0.0: the place a rider on the list has named since, where we do not go: no summon is offered for them), DR.DEAL_KEEP, DR.AgreedPrice (accept lower price: a public asker's own price, kept on their record), DR.FareFor (2.9.15: what a player is charged when they ask now, for the whisper back), DR.KeepEarly, DR.EarlyPaid, DR.TakeEarly, DR.GaveBack (3.0.0: gold paid before a summon that never brought them, W.db.drive.paidEarly), DR.SamePlace (2.9.2 A1: same place, or a town and the zone it stands in), DR.missed, DR.MISS_KEEP, DR.MISS_HOLD, DR.InviteHeld (2.9.6: two of Wuber's own invites unanswered: a lead for ten minutes), DR.CREW_ASKS (2.9.8: riders a minute that one crew window hears and this one invites by itself), DR.AskOrder, DR.Later, DR.CREW_INVITES, DR.CREW_TURN (3.0.0: riders who asked you themselves come first; how often one the crew heard is invited; after how many seconds behind them one gets a turn), DR.HeldForPrice, DR.FareHeard (3.0.0: a lead who offered less than the ride costs hears the price before any invite), DR.LedByOther (3.0.0: who leads the group while nobody of us can invite), DR.FriendAway (3.0.0: who came along with a rider and is far away, for the big button to offer), DR.AnswerZero (3.0.0: a whisper "for 0g" from before the game had the guild list)
 - Uses: Drive.Careful, Drive.AutoReply; Later: Drive.Trade (DR.JustTraded, DR.GiftTrade), Drive.Service (DR.SendConfig, DR.Summoners: a Warlock who left a typed place), Drive.Chat (DR.PlacesText), Drive.Book (DR.ServeHold: a held rider's request is a lead, never queued by itself; DR.GiftSettle: a gift that can no longer be taken back; DR.GiftPaid: gold for a ride given away), Drive.Log (DR.CountRide: the lifetime count of a fare paid just after the rider left), Drive.Leads (RaidJoinSound)
@@ -1292,9 +1292,9 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/drive/cast_test.lua` (not written yet); standalone: no
 
 #### 150. Drive.Plan
-`Wuber/Drive/Plan.lua`, 1135 lines. What the big button's next click does: DR.Plan and its steps.
+`Wuber/Drive/Plan.lua`, 1159 lines. What the big button's next click does: DR.Plan and its steps.
 
-- API: DR.Plan, DR.OnlyClicks (3.0.0: this window clicks portals for its captain and does nothing else), DR.PortalWhyLine, DR.WHY_IDS (the words for DR.PortalWhy, Drive.Cast)
+- API: DR.Plan, DR.ClosedClick, DR.CLOSED_REST (3.0.3), DR.OnlyClicks (3.0.0: this window clicks portals for its captain and does nothing else), DR.PortalWhyLine, DR.WHY_IDS (the words for DR.PortalWhy, Drive.Cast)
 - Uses: Drive.Cast; Later: Drive.AutoLines (DR.LineTakes at run time: a greeting that goes by itself is not offered by the click)
 - Events: (none)
 - Test: `tests/drive/plan_test.lua`; standalone: no
@@ -1308,7 +1308,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/dec/dec_r_lines_test.lua`; standalone: no
 
 #### 152. Drive.Button
-`Wuber/Drive/Button.lua`, 2018 lines. The secure WuberDriveButton: size, place, key binding, dock/float, paint, clicks, skin, DR.BuildButton, Skip, start-up.
+`Wuber/Drive/Button.lua`, 2019 lines. The secure WuberDriveButton: size, place, key binding, dock/float, paint, clicks, skin, DR.BuildButton, Skip, start-up.
 
 - API: DR.AutoScale, DR.Scale, DR.SetScale, DR.ResetPosition, DR.ApplyBinding, DR.SetKey, B.Place, B.Dock, B.Floating, B.Docked, B.Solo, B.MiniRows, B.SetShown, B.SetLocked, B.Locked, B.CanMove, B.StartDrag, B.StopDrag, B.KeepClosed, B.PlacedBox, B.Refresh, B.Clicked, DR.BuildButton, DR.SkipTarget, DR.SkipList (3.0.0), DR.CanSkip, DR.Skip
 - Uses: Drive.Cast, Drive.Plan; Later: UI.Driver.Mini (D.MiniSize: how large the console under the button is), UI.Driver.Console (D.Slot, D.SheetOpen: whether the slot is still free)

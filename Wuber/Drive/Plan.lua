@@ -1,6 +1,6 @@
 -- Module: Drive.Plan
 -- Purpose: What the big button's next click does: DR.Plan and its steps.
--- API: DR.Plan, DR.OnlyClicks (3.0.0: this window clicks portals for its captain and does nothing else), DR.PortalWhyLine, DR.WHY_IDS (the words for DR.PortalWhy, Drive.Cast)
+-- API: DR.Plan, DR.ClosedClick, DR.CLOSED_REST (3.0.3), DR.OnlyClicks (3.0.0: this window clicks portals for its captain and does nothing else), DR.PortalWhyLine, DR.WHY_IDS (the words for DR.PortalWhy, Drive.Cast)
 -- Internals: hook
 -- Uses: Drive.Cast
 -- Later: Drive.AutoLines (DR.LineTakes at run time: a greeting that goes by itself is not offered by the click)
@@ -69,9 +69,9 @@ end
 -- (3.0.0) The card itself opens or resumes (plan.turnOn: "open" or "resume"; Drive.Button, a mouse click only). There is no secure
 -- action in such a plan, so the click that opens casts, invites and whispers nothing. words: the ones that ask for that click.
 -- Not in the first moments after a rider's trade window has closed: the second click of a double click on the trade lands here.
-local function turnsOn(plan, what, words)
+local function turnsOn(plan, what, words, resting)
 	local t = DR.lastTrade
-	local rest = t and t.rider and now() - (t.closedAt or -100) < DR.TRADE_REST
+	local rest = resting or t and t.rider and now() - (t.closedAt or -100) < DR.TRADE_REST
 	plan.sub = words and (rest and "" or words) or plan.sub
 	if call("Role") == "driver" and not rest then plan.turnOn = what end
 end
@@ -147,11 +147,33 @@ local function refusedWhy(raid)
 	return not W.IsWarlock() and #(call("Summoners") or {}) == 0 and words.summoner or nil
 end
 
+-- (3.0.3) Closed, and the button has just served the last rider: whoever clicks on through a ride must not open with the click after it. For
+-- CLOSED_REST s, counted anew from every click on it, "Closed" offers nothing; the Open buttons work at once. serving: the plan before this
+-- one had somebody to serve (kept through a fight, in which the button is empty: the rest begins after it).
+DR.CLOSED_REST = 3
+local serving, restTill
+local function restAnew()
+	restTill = now() + DR.CLOSED_REST
+	W.After(DR.CLOSED_REST + 0.05, function() if restTill and now() >= restTill then restTill = nil call("Changed") end end)
+end
+local function restsNow()
+	if serving and W.InCombat() then return true end
+	if serving then
+		serving = nil
+		restAnew()
+	end
+	return restTill ~= nil and now() < restTill
+end
+function DR.ClosedClick() -- (Drive.Button: a click on the big button, before its plan is made afresh)
+	if restTill and now() < restTill then restAnew() end
+end
+
 -- "Closed": the click opens (raid: starts), when Open would not be refused.
 local function closedPlan(plan, raid)
+	plan.nobody = true
 	plan.color, plan.title = "off", raid and W.L["Raid summons stopped"] or W.L["Closed"]
 	plan.sub = refusedWhy(raid)
-	turnsOn(plan, "open", not plan.sub and (raid and W.L["Click here to start raid summons"] or W.L["Click here to start taking riders"]) or nil)
+	turnsOn(plan, "open", not plan.sub and (raid and W.L["Click here to start raid summons"] or W.L["Click here to start taking riders"]) or nil, not raid and restsNow())
 	if DR.OnlyClicks() then plan.title, plan.sub = W.L["Wait here"], W.L["your driver is closed right now"] end
 	local _, driver = DR.WantedBy()
 	if driver then -- (their Yes stands right under it, UI.Driver.Mini: nothing here opens anything)
@@ -897,6 +919,7 @@ local function build(yields, restFirst)
 	end
 	local raid = mode() == "raid"
 	local shut = not call("IsOpen")
+	if not shut or raid then serving, restTill = nil, nil end
 	plan.rest = shut and not raid and restHere() or nil
 	if shut and not plan.rest then
 		-- (3.0.0) closed with a rider's trade open: the trade, as while open, and nothing that opens
@@ -1118,6 +1141,7 @@ end
 
 function DR.Plan()
 	local plan, trade = build(false)
+	if plan.rest and not plan.nobody then serving = true end
 	if plan.left and plan.summon and not goesNow(plan) then plan = build(false, true) DR.turnLine = nil return plan end
 	if trade and tradeYields() then
 		local first = build(true)

@@ -460,3 +460,180 @@ test("stop serves 303: open and paused is as it was, and raid summons, another a
 	ok(has(s.DR.Plan().title, "Summon"), "control: back in the sale")
 	T.clean(s.w)
 end)
+
+---------------------------------------------------------------------------
+-- The rest after the last closed step: nobody opens with one click too many
+---------------------------------------------------------------------------
+
+-- Closed, with the last step for the last rider on the button
+local function lastStep(o)
+	local s = scene(o)
+	s.DR.Button.KeepClosed(true)
+	stop(s)
+	press(s.a)
+	rides(s, GUS)
+	pays(s, GUS)
+	s.w:advance(4)
+	eq(s.DR.button.plan.type, "macro", "control: the last step: " .. title(s.a))
+	return s
+end
+local function rests(s, when)
+	eq(title(s.a), "Closed", when) eq(sub(s.a), "", when .. ": asks for no click") eq(s.DR.button.plan.turnOn, nil, when .. ": opens nothing")
+end
+
+test("stop serves 303: a second click after the last step opens nothing, and three seconds after the last click the button opens again by itself", function()
+	for _, dt in ipairs({ 0.2, 0.5, 0.7, 1, 1.5, 2.8 }) do
+		local s = lastStep()
+		s.a:clickOn(button(s.a))
+		s.w:advance(dt)
+		s.a:clickOn(button(s.a))
+		s.w:advance(0.5)
+		eq(s.DR.IsOpen(), false, "closed after a click " .. dt .. " s later")
+		rests(s, "0.5 s after it")
+		s.w:advance(2)
+		rests(s, "2.5 s after it")
+		s.w:advance(1.5)
+		eq(s.DR.button.plan.turnOn, "open", "4 s after the last click it is on offer") eq(sub(s.a), "Click here to start taking riders", "and says so")
+		s.a:clickOn(button(s.a))
+		s.w:advance(1)
+		eq(s.DR.IsOpen(), true, "one click opens")
+		T.clean(s.w)
+	end
+end)
+
+test("stop serves 303: a click every second through two whole rides and on never opens", function()
+	local s = scene({ riders = { GUS, HAL } })
+	local w = s.w
+	s.DR.Button.KeepClosed(true)
+	stop(s)
+	local rode = {}
+	for i = 1, 60 do
+		s.a:clickOn(button(s.a))
+		w:advance(1)
+		eq(s.DR.IsOpen(), false, "closed after click " .. i .. ": " .. title(s.a))
+		local r = w.rituals and w.rituals[ANA]
+		if r and not r.done then for _, n in ipairs(s.clickers) do w:clickPortal(n) end end
+		for _, n in ipairs({ GUS, HAL }) do
+			if w:player(n).pendingSummon then w:answerSummon(n, true) rode[n] = true end
+			if state(s.a, n) == "arrived" and not s.a.player.trade and not w:player(n).trade then offers(s, n, s.a) end
+		end
+	end
+	ok(rode[GUS] and rode[HAL], "control: both had their ride")
+	rests(s, "still clicking")
+	T.clean(w)
+end)
+
+test("stop serves 303: the last rider leaves by themselves, also in a fight: a click right after it opens nothing", function()
+	for _, fight in ipairs({ false, true }) do
+		local s = scene()
+		s.DR.Button.KeepClosed(true)
+		stop(s)
+		if fight then s.w:enterCombat(s.a) end
+		s.w:advance(1)
+		s.w:leave(GUS)
+		s.w:advance(fight and 6 or 0.7)
+		if fight then s.w:leaveCombat(s.a) s.w:advance(0.7) end
+		rests(s, "gone")
+		s.a:clickOn(button(s.a))
+		s.w:advance(1)
+		eq(s.DR.IsOpen(), false, "closed after the click")
+		s.w:advance(3)
+		eq(s.DR.button.plan.turnOn, "open", "and then on offer")
+		T.clean(s.w)
+	end
+end)
+
+test("stop serves 303: in that rest the Open buttons work at once, and a Stop with nobody left has no rest", function()
+	for _, tab in ipairs({ true, false }) do
+		local s = lastStep()
+		local b = openIn(s, tab)
+		s.a:clickOn(button(s.a))
+		s.w:advance(1)
+		rests(s, "control")
+		if tab then ok(b:IsShown(), "the button in the tab") end
+		s.a:clickOn(tab and b or s.a.env.WuberDriveMini.close)
+		s.w:advance(0.3)
+		eq(s.DR.IsOpen(), true, "open at once: " .. (tab and "the Drive tab" or "the floating bar"))
+		s.w:advance(1)
+		stop(s)
+		eq(s.DR.button.plan.turnOn, "open", "nobody was left at this Stop")
+		press(s.a)
+		eq(s.DR.IsOpen(), true, "the first click opens")
+		T.clean(s.w)
+	end
+end)
+
+test("stop serves 303: a /reload with nobody left: the first click opens, as at a login", function()
+	local s = lastStep()
+	s.a:clickOn(button(s.a))
+	s.w:advance(2)
+	rests(s, "control")
+	s.a = s.w:reload(s.a)
+	s.DR = s.a.W.Drive
+	s.w:advance(2)
+	eq(title(s.a), "Closed", "closed") eq(s.DR.button.plan.turnOn, "open", "and on offer")
+	press(s.a)
+	eq(s.DR.IsOpen(), true, "opened")
+	T.clean(s.w)
+end)
+
+---------------------------------------------------------------------------
+-- A rider who loses the connection in the middle of a summon
+---------------------------------------------------------------------------
+
+-- How far the summon gets before Gus goes; prepaid: the fare was paid before it
+local function lost(up, prepaid)
+	local s = scene()
+	local w, gus = s.w, s.w:player(GUS)
+	s.DR.Button.KeepClosed(true)
+	gus.acceptsSummon = false
+	if prepaid then -- (in a trade an hour ago, say, before they joined)
+		s.a.W.db.drive.paidEarly = { [k(GUS)] = { paid = FARE, at = s.a.env.time() } }
+		w:advance(3)
+		eq(row(s.a, GUS).paid, FARE, "control: paid") eq(s.DR.Due(row(s.a, GUS)), 0, "control: nothing due") eq(row(s.a, GUS).prepaid, true, "control: before the summon")
+	end
+	stop(s)
+	press(s.a)
+	ok(w.rituals and w.rituals[ANA], "control: the summon runs")
+	if up then for _, n in ipairs(s.clickers) do w:clickPortal(n) end w:advance(3) end
+	eq(state(s.a, GUS), up and "waiting" or "summoning", "control: how far")
+	gus.online = false
+	w:advance(20)
+	eq(state(s.a, GUS), up and "waiting" or "summoning", "not at once") eq(s.DR.button.plan.turnOn, nil, "and the button waits")
+	w:advance((up and s.DR.WAIT_TTL or s.DR.CAST_TTL) - 10)
+	eq(state(s.a, GUS), "joined", "that summon is over")
+	w:advance((s.DR.OFFLINE_GRACE or 60) + 10)
+	eq(title(s.a), "Closed", "offline for a minute more: nobody to wait for") eq(s.DR.button.plan.turnOn, "open", "and the button opens")
+	eq(s.DR.IsOpen(), false, "still closed")
+	return s, gus
+end
+
+for _, up in ipairs({ true, false }) do
+	test("stop serves 303: a rider who loses the connection " .. (up and "with the summon box up" or "during the cast") .. " holds the button for minutes, not for good, and is served when they are back", function()
+		local s, gus = lost(up)
+		gus.online, gus.acceptsSummon = true, nil
+		s.w:advance(6)
+		ok(has(title(s.a), "Summon Gus"), "back: " .. title(s.a))
+		press(s.a)
+		rides(s, GUS)
+		pays(s, GUS)
+		T.clean(s.w)
+	end)
+end
+
+test("stop serves 303: the same for a rider who had paid: the fare stays paid, and the ride is still theirs", function()
+	for _, up in ipairs({ true, false }) do
+		local s, gus = lost(up, true)
+		local c = row(s.a, GUS)
+		ok(c and c.prepaid and s.DR.Due(c) == 0, "on the list, paid, owes nothing")
+		eq(c.paid, FARE, "the whole fare")
+		gus.online, gus.acceptsSummon = true, nil
+		s.w:advance(6)
+		ok(has(title(s.a), "Summon Gus"), "back: " .. title(s.a))
+		press(s.a)
+		rides(s, GUS)
+		eq(row(s.a, GUS).state == "paid" or row(s.a, GUS).state == "done", true, "landed, and nothing is asked for")
+		never(s, "all along", true)
+		T.clean(s.w)
+	end
+end)

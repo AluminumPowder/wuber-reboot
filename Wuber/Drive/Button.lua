@@ -1497,6 +1497,7 @@ local function noteTradeClick(p)
 end
 
 local function preClick(self)
+	call("ClosedClick")
 	-- (2.4) out of combat the plan is made afresh for this click, after one more look at what the game says about
 	-- each waiting rider's summon (DR.SummonLook): a rider who got a summon this second is not cast on. In combat
 	-- the button was emptied when the fight began and nothing is changed here.
