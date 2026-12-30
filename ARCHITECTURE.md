@@ -77,7 +77,7 @@ not the folder.
 | `Wuber/FX/` | 4 | 7437 |
 | `Wuber/FX/Living/` | 2 | 5600 |
 | `Wuber/UI/` | 25 | 20441 |
-| `Wuber/UI/Rider/` | 17 | 16391 |
+| `Wuber/UI/Rider/` | 17 | 16417 |
 | `Wuber/UI/Settings/` | 5 | 6916 |
 | `Wuber/UI/Map/` | 4 | 3122 |
 | `Wuber/Drive/` | 30 | 33351 |
@@ -87,7 +87,7 @@ not the folder.
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1827 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 234641 |
+| total | 218 | 234667 |
 
 ### Features
 
@@ -916,7 +916,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/rider/booking_test.lua`; standalone: no
 
 #### 103. UI.Rider.Confirm
-`Wuber/UI/Rider/Confirm.lua`, 1703 lines. every page that asks for a summon: a driver's page, a place's page, Ride home's "Where to?" and "Ask for a summon" (a wish pinned for a place nobody goes to), the answer to that wish, the raid's own summons, and the wish pinned by itself after a ride nobody took.
+`Wuber/UI/Rider/Confirm.lua`, 1729 lines. every page that asks for a summon: a driver's page, a place's page, Ride home's "Where to?" and "Ask for a summon" (a wish pinned for a place nobody goes to), the answer to that wish, the raid's own summons, and the wish pinned by itself after a ride nobody took.
 
 - API: UI.HelpingTip, UI.BOUNTY_PICKS, UI.BOUNTY_NOTE, UI.BountyMine, UI.BountyPlace, UI.PinBounty, UI.CancelBounty
 - Uses: UI.Kit, UI.Secure, UI.Rider.HomeMap, UI.Rider.Cards, UI.Rider.Home, UI.Rider.Booking; Later: UI.Rider.Ride (buildPage, buildDriver, paintDriver: the page both screens are made of), UI.Rider.Pay (wordsOf), UI.Fold (Register: the wide "confirm" page), UI.Rider.WorldMap (Build, Show, Wanted), UI.Rider.ListBar

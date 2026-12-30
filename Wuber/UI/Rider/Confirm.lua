@@ -197,6 +197,7 @@ function Mod.Forget() seen.key, seen.driver = nil, nil end
 --   fav, rank, glow, again, note, hour, danger, dial, about: what else there is to say, each nil without it
 --   block             "Block driver", or the way back once that is done (UI.Rider.Cards ToBlock); nil during a ride
 --   pay               how it is paid; stop: what is in the way instead, and the button that helps ({ text, offer })
+--   goes              "To Ratchet", on the button (or right over it) while a click on it asks for that ride (3.0.4)
 --   ask, slot, why    the button; what the slot is told, nil when it asks nobody; the reason's code (BLOCK_TEXT)
 function Views.driver(arg, out)
 	local key = S(arg.key)
@@ -322,7 +323,7 @@ function Views.driver(arg, out)
 	end
 	out.ask = askButton(label, why and label, ask)
 	if blocked then out.ask = allOffer() end
-	if not why then out.slot = { key = d.key, price = d.price, place = d.dest, house = house } end
+	if not why then out.slot, out.goes = { key = d.key, price = d.price, place = d.dest, house = house }, W.Lf("To %s", W.PlaceLabel(d.dest)) end
 end
 
 -- how many drivers are open there, whether they can be asked now or not; and how many go there but are busy
@@ -440,6 +441,7 @@ function Views.place(arg, out)
 		words = free and W.Lf("Summon me · %s", W.L["On the house"]) or both and W.Lf("Summon me · %s", houseTo(hi))
 			or lo == hi and W.Lf("Summon me · %s", money(hi)) or W.Lf("Summon me · up to %s", money(hi))
 		out.slot = free and houseSlot(free, place) or { place = place, max = hi }
+		out.goes = W.Lf("To %s", label)
 	end
 	if why ~= "nobody" and why ~= "here" then
 		out.pay = { text = free and W.L["On the house (guild): nothing to pay, no trade."] or W.L["Pay by trade after you arrive"],
@@ -1158,9 +1160,32 @@ local function buildConfirm(body)
 	s.stop = c:Foot(wordsOf(c.foot, "sub", "waiting", "CENTER", "medium"))
 	s.help = c:Foot(T.Pill(c.foot, "", "dark", nil, 34), { gap = "gap.usual" })
 	s.pay = c:Foot(wordsOf(c.foot, "sub", "quiet", "CENTER", "medium", function() return d.pay and d.pay.tipTitle end, function() return d.pay and d.pay.tip end))
+	s.goes = c:Foot(wordsOf(c.foot, "heading", "white", "CENTER", "bold"), { gap = "gap.small" }) -- (3.0.4: the place, where the button has no line for it)
 	s.request = c:Foot(ownClick(T.MainButton(c.foot, W.L["Summon me"])), { gap = "gap.usual" })
 	-- (room for two lines from the start: in a fight it says more, and the invisible button over it can't follow a taller one)
 	s.request:SetHeight(math.max(T.MAIN.h, math.ceil(T.TextHeight(s.request.label, 2)) + 16))
+	-- (3.0.4) the place is the button's second line, and the larger one: where to is read before the click. Its words "Summon me" and the
+	-- fare move up for it. When they need both lines, or the place is too long for one, it stands right over the button instead.
+	local go, lift = s.request, nil
+	go.place = T.Text(go, "heading", "ink", "CENTER", "bold")
+	local function tall(fs) return math.ceil(math.max(T.TextHeight(fs, 1), N(fs:GetStringHeight()) or 0)) end
+	local function goesTo(place)
+		go.place:SetText(place or "")
+		local inside = place ~= nil and T.FitWidth(go.place, place) <= INNER - 24 and not d.ask.label:find("\n", 1, true)
+			and T.FitWidth(go.label, d.ask.label) <= INNER - T.MAIN.h
+		-- (each as tall as its letters are in this language, the two in the middle of the button)
+		local above, below = tall(go.label), tall(go.place)
+		inside = inside and above + below <= go:GetHeight() - 4
+		go.place:SetShown(inside)
+		s.goes:Say(not inside and place or nil)
+		go.place:SetPoint("CENTER", go, "CENTER", 0, -math.floor(above / 2))
+		local up = inside and math.ceil(below / 2) or 0
+		if lift ~= up then
+			lift = up
+			go.label:SetPoint("LEFT", go, "LEFT", T.MAIN.h / 2, up)
+			go.label:SetPoint("RIGHT", go, "RIGHT", -T.MAIN.h / 2, up)
+		end
+	end
 
 	-- (it starts with the least portal: this page is mostly too full for a big one, and would be laid out once more to shrink it)
 	s.spot:SetHeight(s.least)
@@ -1337,6 +1362,7 @@ local function buildConfirm(body)
 		-- what a click on Request agrees to is what these words say: UI.Slot is told the same driver, place and price
 		if d.ask and d.ask.label then d.ask.label = atPause(s.request.label, d.ask.label, INNER - T.MAIN.h) end
 		s.request:Offer(d.ask, Mod)
+		goesTo(d.goes)
 		if d.look and not s.looks then
 			s.looks = true
 			W.After(d.look + 0.1, function()
@@ -1524,7 +1550,7 @@ local function buildWhere(s, sheet)
 	go.label:Hide()
 	go.title = words(go, "body", "ink", "CENTER", "bold", INNER - 24)
 	go.title:SetPoint("TOP", go, "TOP", 0, -8)
-	go.sub = words(go, "sub", "ink", "CENTER", "regular", INNER - 24)
+	go.sub = words(go, "heading", "ink", "CENTER", "bold", INNER - 24) -- (3.0.4: the place is the largest thing on the button)
 	go.sub:SetPoint("TOP", go.title, "BOTTOM", 0, -2)
 	ownClick(T.TakesOffers(go, GO))
 	w.pay1, w.pay2 = words(w, "sub", "quiet", "CENTER", "regular", INNER), words(w, "sub", "quiet", "CENTER", "regular", INNER)
