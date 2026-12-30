@@ -1110,7 +1110,7 @@ end
 -- When this rider's last ride was (DR.CustomerFacts' own .last), or nil: for a caller that asks it of many riders, no table is made.
 function DR.LastRideOf(name)
 	local k = keyOf(name)
-	local e = k and logIndex()[k]
+	local e = k and logEntry(k)
 	return e and e.last or nil
 end
 

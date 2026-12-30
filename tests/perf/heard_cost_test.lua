@@ -131,3 +131,17 @@ test("heard cost: counting forty riders who asked looks each up in the log witho
 	ok(kb / 20 < 8, "KB a count: " .. kb / 20)
 	T.clean(w)
 end)
+
+-- BusyZones asks it inside a pcall: a name that is gone would only count last week's customers as riders who still look.
+test("heard cost: the last ride of a rider is the one their customer facts have", function()
+	local w = T.newWorld()
+	local c = T.driver(w, T.ANITA, { spot = "Ratchet" })
+	T.settle(w)
+	local DR = c.W.Drive
+	DR.LogRide(20000, "Cy Lock", "t", 20000)
+	local last = DR.CustomerFacts("Cy Lock").last
+	ok(type(last) == "number", "the ride is in the log")
+	eq(DR.LastRideOf("Cy Lock"), last, "the same moment")
+	eq(DR.LastRideOf("Dan Miller"), nil, "a stranger has none")
+	T.clean(w)
+end)
