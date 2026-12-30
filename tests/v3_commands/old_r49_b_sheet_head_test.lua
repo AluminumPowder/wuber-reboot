@@ -115,7 +115,7 @@ end)
 -- the words never start inside them
 local function howWhole(c, f, what)
 	local last
-	for _, k in ipairs({ "step1", "step2", "other" }) do
+	for _, k in ipairs({ "step1", "step2" }) do
 		local tr = H.truncation(f[k], true)
 		ok(tr == nil, what .. ": " .. k .. " ends whole (" .. tostring(tr and (tr.lines .. " lines, room for " .. tostring(tr.max))) .. ")")
 		local r = H.rect(f[k])

@@ -23,7 +23,7 @@ Warlock summon service and summoning portals, plus Mage conjured food and water 
 
 **Never type "WTB summon" again.**
 
-WoW Forever · Command: `/wuber` · Click-gated: every cast and trade is yours · [Open source on GitHub](https://github.com/WuberAddon/wuber) · [Website and guides](https://wuber.io/) · [Discord](https://discord.gg/FH6d3977nS) · [Watch live](https://www.youtube.com/@WuberAddon/live) · [Support on Ko-fi](https://ko-fi.com/wuber)
+WoW Forever · Command: `/wuber` · Click-gated: every cast and trade is yours · [Open source on GitHub](https://github.com/WuberAddon/wuber) · [Website and guides](https://wuber.io/) · [Watch live](https://www.youtube.com/@WuberAddon/live) · [Support on Ko-fi](https://ko-fi.com/wuber)
 
 Wuber is a summoning service for WoW Forever: book a Warlock's summon like a ride, earn gold by selling summons, or deliver food & water to other players as a Mage.
 
@@ -44,7 +44,7 @@ Wuber is a summoning service for WoW Forever: book a Warlock's summon like a rid
 
 ## Wuber Eats: a Mage brings you food and water
 
-[Open source on GitHub](https://github.com/WuberAddon/wuber) · [Website and guides](https://wuber.io/) · [Discord](https://discord.gg/FH6d3977nS) · [Watch live](https://www.youtube.com/@WuberAddon/live) · [Support on Ko-fi](https://ko-fi.com/wuber)
+[Open source on GitHub](https://github.com/WuberAddon/wuber) · [Website and guides](https://wuber.io/) · [Watch live](https://www.youtube.com/@WuberAddon/live) · [Support on Ko-fi](https://ko-fi.com/wuber)
 
 Hungry or thirsty, and no Mage nearby? Open Wuber, press **Order water** or **Order food**, and a Mage comes to you with it. Our gnome courier is the face of Wuber Eats.
 
@@ -337,7 +337,7 @@ Wuber is open source under the GNU GPL-3.0 licence (releases before 2.4.4 were M
 - **Upgrading to 2.9.0:** replace the folder, then exit the game completely and start it again once. A `/reload` is not enough, because this update adds new addon files.
 - **Chat channels:** Wuber uses at most two free chat channel slots and never leaves a channel of yours. For the fastest updates, keep 3 free.
 - In a raid or boss fight the game can refuse Wuber's hidden messages, so Wuber holds them until after, and a driver can pop up a little late.
-- Found a bug? Settings, "Bug report", then paste it at wuber.io/bug or in #help on our Discord. Whisper Anita Lift in game if you see me about.
+- Found a bug? Settings, "Bug report", then paste it at wuber.io/bug. Whisper Anita Lift in game if you see me about.
 
 ---
 

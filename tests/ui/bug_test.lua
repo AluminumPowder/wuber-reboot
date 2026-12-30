@@ -149,7 +149,8 @@ test("ui.bug: /wuber bug opens it, the box holds the report, it says where to pa
 	local f = UI.Bug.frame
 	ok(f and H.visible(f), "the window shows")
 	ok(#r:findText("2. Paste it at " .. UI.Bug.PAGE, true, true) > 0, "it says where to paste it")
-	ok(#r:findText("Or in #help on our Discord: " .. UI.Bug.DISCORD, true, true) > 0, "and the one other place")
+	eq(UI.Bug.PAGE, "wuber.io/bug", "the one place")
+	ok(#r:findText("iscord", true, true) == 0, "and no other")
 	ok(has(f.copy:Text(), "Wuber " .. W.VERSION), "the copy box holds the report")
 	ok(f.copy.edit:HasFocus(), "the copy box has the focus (Ctrl+C)")
 	local all

@@ -9,7 +9,7 @@ Current version: {{version}}. Licence: GPL-3.0-only. Made by fans; not affiliate
 - Install guide: {{base}}download/
 - Press page (facts, pictures, links): {{base}}press/
 - Source code: {{github}}
-- Discord: {{discord}}
+- Bug reports: {{base}}bug/
 - Live stream (YouTube): {{live}}
 
 ## Commands

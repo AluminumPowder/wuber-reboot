@@ -173,7 +173,7 @@ Top-level app shell, handset frame, fold/unfold layout, toasts, secure rider but
 - `Wuber/UI/InFlight.lua` (`UI.InFlight`): Wuber Helper's web address to copy (`UI.ShowHelperCopy`), and the row on Ride home that asks for the server's type (the block home/realm). (3.0.0) No card of this file comes by itself any more.
 - `Wuber/UI/Tips.lua` (`UI.Tips`): one tip on a card beside the window, `WuberTipCard`, only when the player asks for it (`Mod.ShowNow`, `Mod.ShowAgain`, `Mod.Next`, `Mod.Spot`).
 - `Wuber/UI/Weekly.lua` (`UI.Weekly`): "Show my week" on the Trips tab: the card with this week so far (`Mod.Show`, `Mod.Lines`, `Mod.Note`). (3.0.0) It no longer comes by itself.
-- `Wuber/UI/Bug.lua` (`UI.Bug`): "Bug report", the first row of Settings: one sheet with the text of `UI.BugText` ready to copy (`UI.Bug.Open`, `Close`, `Report`; where it goes: `UI.Bug.PAGE`, `UI.Bug.DISCORD`), and Send feedback (`OpenFeedback`).
+- `Wuber/UI/Bug.lua` (`UI.Bug`): "Bug report", the first row of Settings: one sheet with the text of `UI.BugText` ready to copy (`UI.Bug.Open`, `Close`, `Report`; where it goes: `UI.Bug.PAGE`), and Send feedback (`OpenFeedback`).
 - `Wuber/UI/BugText.lua` (`UI.BugText`): (3.0.0) that text, made only when it is opened: verdicts, what is so now, the log, the network's figures. Labels instead of names.
 - `Wuber/UI/Commands.lua` (`UI.Commands`): `/wuber` and `/ride` slash commands (`W.SlashCommand`), keybinding labels, `/wuber why`, and `W.SelfTest`.
 

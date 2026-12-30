@@ -4376,7 +4376,6 @@ word comes from the client instead.
 | 1. Press Cmd+C | UI/Bug.lua:145 (+1) | label |  |  |  |
 | 1. Press Ctrl+C | UI/Bug.lua:145 (+1) | label |  |  |  |
 | 2. Paste it at %s | UI/Bug.lua:146 (+1) | format | s |  |  |
-| Or in #help on our Discord: %s | UI/Bug.lua:147 | format | s |  |  |
 | Press this once you have pasted it there. The Claim button goes away. | UI/Bug.lua:158 | sentence |  |  |  |
 | What would make Wuber better? | UI/Bug.lua:163 | sentence |  |  |  |
 | The Wuber Helper sends it after you log out or /reload. Only your words and your Wuber version are sent. | UI/Bug.lua:165 | sentence |  |  |  |

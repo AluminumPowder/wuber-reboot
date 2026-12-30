@@ -6,7 +6,7 @@
 
 **Never type "WTB summon" again.**
 
-WoW Forever · Command: `/wuber` · Click-gated: every cast and trade is yours · [Open source on GitHub](https://github.com/WuberAddon/wuber) · [Website and guides](https://wuber.io/) · [Discord](https://discord.gg/FH6d3977nS) · [Watch live](https://www.youtube.com/@WuberAddon/live) · [Support on Ko-fi](https://ko-fi.com/wuber)
+WoW Forever · Command: `/wuber` · Click-gated: every cast and trade is yours · [Open source on GitHub](https://github.com/WuberAddon/wuber) · [Website and guides](https://wuber.io/) · [Watch live](https://www.youtube.com/@WuberAddon/live) · [Support on Ko-fi](https://ko-fi.com/wuber)
 
 Wuber is a summoning service for WoW Forever: book a Warlock's summon like a ride, earn gold by selling summons, or deliver food & water to other players as a Mage.
 
@@ -27,7 +27,7 @@ Wuber is a summoning service for WoW Forever: book a Warlock's summon like a rid
 
 ## Wuber Eats: a Mage brings you food and water
 
-[Open source on GitHub](https://github.com/WuberAddon/wuber) · [Website and guides](https://wuber.io/) · [Discord](https://discord.gg/FH6d3977nS) · [Watch live](https://www.youtube.com/@WuberAddon/live) · [Support on Ko-fi](https://ko-fi.com/wuber)
+[Open source on GitHub](https://github.com/WuberAddon/wuber) · [Website and guides](https://wuber.io/) · [Watch live](https://www.youtube.com/@WuberAddon/live) · [Support on Ko-fi](https://ko-fi.com/wuber)
 
 Hungry or thirsty, and no Mage nearby? Open Wuber, press **Order water** or **Order food**, and a Mage comes to you with it. Our gnome courier is the face of Wuber Eats.
 

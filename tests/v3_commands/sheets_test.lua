@@ -27,12 +27,12 @@ end
 -- The data
 ---------------------------------------------------------------------------
 
-test("v3 sheets data: the bug report: two steps, one other place, the text; a tick once it was copied; the Mac has its own key", function()
+test("v3 sheets data: the bug report: two steps, the text; a tick once it was copied; the Mac has its own key", function()
 	local w, c, _, UI, Mod = start()
 	local d = Mod.Data({ mode = "bug", report = "the text" })
-	eq(d.title, "Bug report") eq(d.step1, "1. Press Ctrl+C") eq(d.step2, "2. Paste it at wuber.io/bug") eq(d.other, "Or in #help on our Discord: " .. UI.Bug.DISCORD)
+	eq(d.title, "Bug report") eq(d.step1, "1. Press Ctrl+C") eq(d.step2, "2. Paste it at wuber.io/bug")
 	eq(d.report, "the text") eq(d.copied, false)
-	for _, k in ipairs({ "ask", "askTitle", "askTip", "under", "sent", "main" }) do eq(d[k], nil, "nothing else is said: " .. k) end
+	for _, k in ipairs({ "other", "ask", "askTitle", "askTip", "under", "sent", "main" }) do eq(d[k], nil, "nothing else is said: " .. k) end
 	d = Mod.Data({ mode = "bug", report = "the text", copied = true }, d)
 	eq(d.copied, true)
 	c.env.IsMacClient = function() return true end
@@ -126,7 +126,7 @@ test("v3 sheets: every field of the data is drawn, and drawn again when it chang
 	end
 	local function read(f)
 		if f.copy then
-			return { title = f.title:GetText(), step1 = f.step1:GetText(), step2 = f.step2:GetText(), other = f.other:GetText(), report = f.copy:Text(),
+			return { title = f.title:GetText(), step1 = f.step1:GetText(), step2 = f.step2:GetText(), report = f.copy:Text(),
 				copied = f.tick:IsShown() and "Another copied" or "none", reportTitle = f.copy.edit.wuberTip.title(), reportTip = f.copy.edit.wuberTip.text() }
 		end
 		return {
@@ -145,7 +145,7 @@ test("v3 sheets: every field of the data is drawn, and drawn again when it chang
 			eq(read(f)[k], "Another " .. k, k)
 		end
 	end
-	check(UI.Bug.Open, function() return UI.Bug.frame end, { "title", "step1", "step2", "other", "report", "copied" })
+	check(UI.Bug.Open, function() return UI.Bug.frame end, { "title", "step1", "step2", "report", "copied" })
 	-- (the box's tooltip says the title and the first step)
 	over = { title = "Another title", step1 = "Another step1" }
 	UI.Bug.Open()
@@ -172,14 +172,14 @@ test("v3 sheets: the steps stand over the box with the report, which takes what 
 		local body = H.rect(f.body)
 		local k = body.h / f.body:GetHeight()
 		local last
-		for _, name in ipairs({ "step1", "step2", "other", "copy" }) do
+		for _, name in ipairs({ "step1", "step2", "copy" }) do
 			local r = H.rect(f[name])
 			ok(H.visible(f[name]), what .. ": " .. name .. " shows")
 			inside(f.body, f[name], what .. ": " .. name .. " stands inside the sheet")
 			if last then ok(r.b + r.h <= last.b + 0.6, what .. ": " .. name .. " stands under the one before") end
 			last = r
 		end
-		for _, name in ipairs({ "step1", "step2", "other" }) do ok(H.truncation(f[name], true) == nil, what .. ": " .. name .. " is whole") end
+		for _, name in ipairs({ "step1", "step2" }) do ok(H.truncation(f[name], true) == nil, what .. ": " .. name .. " is whole") end
 		ok(last.h / k >= 120, what .. ": the report has room: " .. last.h / k)
 		ok(math.abs(last.b - body.b - 16 * k) < 1.5, what .. ": it ends at the sheet's room: " .. (last.b - body.b) / k)
 	end
@@ -277,7 +277,7 @@ test("v3 sheets: title, label and words are three sizes, the boxes are no black 
 	eq(f.note.well, "raised")
 	f = UI.Bug.frame
 	eq(size(f.step1), size(f.step2), "the two steps are the same size")
-	ok(size(f.step1) >= size(f.title) and size(f.step1) > size(f.other), "the steps are large, the one other place is small: " .. size(f.title) .. " " .. size(f.step1) .. " " .. size(f.other))
+	ok(size(f.step1) >= size(f.title) and size(f.step1) > size(f.copy.edit), "the steps are large, the report is small: " .. size(f.title) .. " " .. size(f.step1) .. " " .. size(f.copy.edit))
 	eq(f.copy.well, "raised")
 	for id in pairs(Th.THEMES) do
 		Th.SetTheme(id) w:advance(0.1)

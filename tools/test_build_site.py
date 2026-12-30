@@ -568,7 +568,7 @@ class SiteTemplateAndAssets(unittest.TestCase):
         self.assertRegex(form, r'<button\b[^>]*id="bug-send"[^>]*\bdisabled\b')
         self.assertIn('id="bug-error" class="bug-error" role="alert"', form)
         # the one other way stands outside the form, so it is there before and after sending
-        self.assertIn('href="{{discord}}"', page[page.index('id="bug-done"'):])
+        self.assertIn('href="{{github}}/issues"', page[page.index('id="bug-done"'):])
 
     def test_bug_script_and_page_match_the_service(self):
         js = bs.read(os.path.join(bs.SITE, "assets", "bug.js"))

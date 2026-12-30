@@ -1,5 +1,5 @@
 -- The sheets of UI/Bug.lua: the bug report, the Pioneer Driver claim and Send feedback, each in every state.
-local PAGE, OTHER = "2. Paste it at %s", "Or in #help on our Discord: %s"
+local PAGE = "2. Paste it at %s"
 
 -- the words of a report are fixed English and hold the clock: the picture gets the same few lines each time
 local function some(g)
@@ -28,15 +28,15 @@ return {
 	end,
 	frame = function(g) return g.data.mode == "feedback" and g.UI.Bug.feedbackFrame or g.data.mode == "claim" and g.UI.Bug.claimFrame or g.UI.Bug.frame end,
 	states = {
-		{ id = "bug", title = "bug report", data = { mode = "bug" }, shows = { "Bug report", "1. Press Ctrl+C", PAGE, OTHER } },
-		{ id = "bug_copied", title = "bug report, copied", data = { mode = "bug" }, shows = { "1. Press Ctrl+C", PAGE, OTHER },
+		{ id = "bug", title = "bug report", data = { mode = "bug" }, shows = { "Bug report", "1. Press Ctrl+C", PAGE } },
+		{ id = "bug_copied", title = "bug report, copied", data = { mode = "bug" }, shows = { "1. Press Ctrl+C", PAGE },
 			after = function(g)
 				g.c.mods.ctrl = true
 				local eb = g.UI.Bug.frame.copy.edit
 				eb:GetScript("OnKeyDown")(eb, "C")
 				g.c.mods.ctrl = nil
 			end },
-		{ id = "bug_mac", title = "bug report on a Mac", data = { mode = "bug", mac = true }, shows = { "1. Press Cmd+C", PAGE, OTHER } },
+		{ id = "bug_mac", title = "bug report on a Mac", data = { mode = "bug", mac = true }, shows = { "1. Press Cmd+C", PAGE } },
 		{ id = "claim", title = "the Pioneer Driver claim", data = { mode = "claim" }, shows = { "Pioneer Driver", "1. Press Ctrl+C", PAGE, "Done" } },
 		{ id = "feedback", title = "feedback, nothing typed", data = { mode = "feedback" }, shows = { "Send feedback", "What would make Wuber better?", "Send" } },
 		{ id = "feedback_typed", title = "feedback, typed", data = { mode = "feedback" }, shows = { "Send feedback", "Send" },

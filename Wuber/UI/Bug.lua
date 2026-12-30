@@ -3,7 +3,7 @@
 --   the window (T.Sheet; the window opens first when it is closed): press Ctrl+C, paste it at Bug.PAGE; the text stands ready and selected (an
 --   addon cannot fill the clipboard by itself). Nothing is ever sent from here. And "Send feedback" (Help): a few words the Wuber Helper takes along.
 --   And the claim of a Pioneer Driver place (the Drive page): the same sheet with the claim's text (DR.ClaimText) and "Done".
--- API: UI.Bug, UI.Bug.Open, UI.Bug.Close, UI.Bug.Shown, UI.Bug.Report, UI.Bug.OpenClaim, UI.Bug.CloseClaim, UI.Bug.ClaimShown, UI.Bug.PAGE, UI.Bug.CLAIM_PAGE, UI.Bug.DISCORD, UI.Bug.NetReport, UI.Bug.MakeNameScrubber, UI.Bug.ScrubNames, UI.Bug.OpenImprove, UI.Bug.CloseImprove, UI.Bug.ImproveShown, UI.Bug.OpenNetReport, UI.Bug.CloseNetReport, UI.Bug.NetReportShown, UI.Bug.OpenFeedback, UI.Bug.CloseFeedback, UI.Bug.FeedbackShown
+-- API: UI.Bug, UI.Bug.Open, UI.Bug.Close, UI.Bug.Shown, UI.Bug.Report, UI.Bug.OpenClaim, UI.Bug.CloseClaim, UI.Bug.ClaimShown, UI.Bug.PAGE, UI.Bug.CLAIM_PAGE, UI.Bug.NetReport, UI.Bug.MakeNameScrubber, UI.Bug.ScrubNames, UI.Bug.OpenImprove, UI.Bug.CloseImprove, UI.Bug.ImproveShown, UI.Bug.OpenNetReport, UI.Bug.CloseNetReport, UI.Bug.NetReportShown, UI.Bug.OpenFeedback, UI.Bug.CloseFeedback, UI.Bug.FeedbackShown
 -- Internals: Mod.Data, Mod.Acts
 -- Uses: UI.Kit
 -- Later: UI.BugText (Mod.text, Mod.netReport: the text), Core.Words (W.NameScrubber, W.ScrubNames), Drive.Button (DR.Button.Docked), Net.Counts (W.NetSample), Drive.Rank (DR.ClaimText, DR.ClaimMade)
@@ -12,7 +12,7 @@
 -- Test: tests/ui/bug_test.lua
 -- From: new in Wuber 2.3.2
 --
--- UI.Bug.Report() -> the whole text (UI.BugText). UI.Bug.frame: the sheet (f.step1, f.tick, f.step2, f.other, f.copy: T.Field, f.close: the x; f.holder:
+-- UI.Bug.Report() -> the whole text (UI.BugText). UI.Bug.frame: the sheet (f.step1, f.tick, f.step2, f.copy: T.Field, f.close: the x; f.holder:
 -- the frame WuberBug it sits in); UI.Bug.feedbackFrame: that of Send feedback (f.note, f.send, f.status; WuberFeedback); UI.Bug.claimFrame: the claim (as the report, and f.main; WuberClaim). Each is built on its first open.
 -- (3.0.0) What they say: Mod.Data (tests/v3_commands); what they do: Mod.Acts; both are drawn by one paint. The older reports (/wuber improve,
 -- /wuber netreport) are this same one: their names stay for whoever calls them.
@@ -28,10 +28,9 @@ local UI = W.UI
 local Bug = {}
 UI.Bug = Bug
 
--- Where a report goes, each in one place: another address needs no new translation. (The Discord's is the one of the site and the CurseForge page.)
+-- Where a report goes, each in one place: another address needs no new translation.
 Bug.PAGE = "wuber.io/bug"
 Bug.CLAIM_PAGE = "wuber.io/pioneer"
-Bug.DISCORD = "discord.gg/FH6d3977nS"
 
 -- Names leave a text by the engine's rule (W.NameScrubber, Core.Words); these two names of it stay for whoever uses them.
 function Bug.MakeNameScrubber(extra, extraSet) return W.NameScrubber(extra, extraSet) end
@@ -144,7 +143,6 @@ function SAY.bug(out, arg)
 	out.title = W.L["Bug report"]
 	out.step1 = onMac() and W.L["1. Press Cmd+C"] or W.L["1. Press Ctrl+C"]
 	out.step2 = W.Lf("2. Paste it at %s", Bug.PAGE)
-	out.other = W.Lf("Or in #help on our Discord: %s", Bug.DISCORD)
 	out.copied, out.report = arg.copied == true, arg.report
 end
 
@@ -171,10 +169,10 @@ function SAY.feedback(out, arg)
 	out.main.off = trimmed(arg.note) == "" and W.L["Type something first."] or nil
 end
 
--- Mod.Data({ mode =, report =, copied =, note =, sent = }, out) -> out. mode "bug": title, step1, step2, other (the lines), copied (a tick at the first),
+-- Mod.Data({ mode =, report =, copied =, note =, sent = }, out) -> out. mode "bug": title, step1, step2 (the lines), copied (a tick at the first),
 -- report (the text to copy). mode "feedback" (note: the words typed so far; sent: they were saved a moment ago): title, ask (over the box to type in)
--- with askTitle and askTip, under (the line below), sent, main (the button). mode "claim": as "bug" without other, and main.
-local WORDS = { "title", "step1", "step2", "other", "copied", "report", "ask", "askTitle", "askTip", "under", "sent" }
+-- with askTitle and askTip, under (the line below), sent, main (the button). mode "claim": as "bug", and main.
+local WORDS = { "title", "step1", "step2", "copied", "report", "ask", "askTitle", "askTip", "under", "sent" }
 function Mod.Data(arg, out)
 	out = out or {}
 	for _, k in ipairs(WORDS) do out[k] = nil end
@@ -329,7 +327,7 @@ local function words(fs, text)
 	fs:SetShown(text ~= nil)
 end
 
-local FIELDS = { "mode", "title", "step1", "step2", "other", "copied", "report", "ask", "askTitle", "askTip", "under", "sent", "main" }
+local FIELDS = { "mode", "title", "step1", "step2", "copied", "report", "ask", "askTitle", "askTip", "under", "sent", "main" }
 local function paint(f)
 	local d = Mod.Data(f.arg, f.data)
 	f.data = d
@@ -338,7 +336,6 @@ local function paint(f)
 		if f.copy then
 			words(f.step1, d.step1)
 			words(f.step2, d.step2)
-			words(f.other, d.other)
 			f.tick:SetShown(d.copied)
 			if f.copy.holds ~= d.report then
 				f.copy.holds = d.report
@@ -455,7 +452,7 @@ local function newSheet(name, whole)
 	return f
 end
 
--- the report: Bug.frame (.step1, .tick, .step2, .other, .copy, .close, .mode, .holder); and the claim, Bug.claimFrame, with .main too
+-- the report: Bug.frame (.step1, .tick, .step2, .copy, .close, .mode, .holder); and the claim, Bug.claimFrame, with .main too
 local REPORT_LEAST = 120 -- the least height of the box with the report; it takes what the page leaves
 local function reportSheet(claim)
 	local at = claim and "claimFrame" or "frame"
@@ -465,7 +462,7 @@ local function reportSheet(claim)
 	Bug[at] = f
 	if claim then f.main = f:MainButton("") end
 	local body = f.column.body
-	f.step1, f.step2, f.other = T.Text(body, "title", "white", "LEFT", "bold"), T.Text(body, "title", "white", "LEFT", "bold"), small(body)
+	f.step1, f.step2 = T.Text(body, "title", "white", "LEFT", "bold"), T.Text(body, "title", "white", "LEFT", "bold")
 	f.tick = T.Icon(body, "check", 20, "glow")
 	-- (its height is the page's, never the text's: a long log is not measured line by line)
 	f.copy = T.Field(body, 200, REPORT_LEAST, { multi = true, colour = "raised", size = "caption", max = 0,
@@ -515,7 +512,6 @@ local function reportSheet(claim)
 		return tall, full
 	end
 	c:Add(f.step2)
-	c:Add(f.other)
 	c:Add(f.copy, { fill = true, gap = "gap.big" })
 	return f
 end

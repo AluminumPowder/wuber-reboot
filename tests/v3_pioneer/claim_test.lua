@@ -61,7 +61,7 @@ test("v3 pioneer claim: the sheet has two steps, the whole text and Done; nothin
 	local before = sent(w)
 	local f = press(w, d)
 	eq(f.title:GetText(), "Pioneer Driver") eq(f.step1:GetText(), "1. Press Ctrl+C") eq(f.step2:GetText(), "2. Paste it at wuber.io/pioneer")
-	ok(not f.other:IsShown(), "no other way to read about")
+	ok(#d:findText("iscord", true, true) == 0, "no other way to read about")
 	eq(f.main.label:GetText(), "Done")
 	eq(f.copy:Text(), table.concat({ "Wuber Pioneer claim 1", "Name: " .. T.ANITA, "Realm type: EU-PvE", "Server: " .. tostring(W.ServerId() or "?"), "Confirmed summons: 431",
 		"First driving day: 2025-11-17", "Days driven: 3", "Paid rides: 4", "Wuber: " .. W.VERSION }, "\n"), "what is copied is what is shown")

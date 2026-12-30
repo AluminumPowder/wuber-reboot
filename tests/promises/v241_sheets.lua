@@ -125,7 +125,7 @@ return function(Hunt)
 			local H = ctx.H
 			local function whole(what)
 				local last
-				for _, k in ipairs({ "step1", "step2", "other" }) do
+				for _, k in ipairs({ "step1", "step2" }) do
 					local tr = H.truncation(f[k], true)
 					if tr then ctx:fail("The words on Bug report are cut short with dots (" .. what .. ").", tr.lines .. " lines, room for " .. tostring(tr.max)) end
 					local r = H.rect(f[k])
