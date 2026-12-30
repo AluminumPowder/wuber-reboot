@@ -1131,8 +1131,7 @@ W.CHAR_DEFAULTS = {
 	ruleset = nil,          -- the ruleset the game last named for this character (W.Ruleset; used only with no realm name)
 	realmAsked = nil,       -- 2.9.6: the server id on which this character saw UI.Bird's realm type question
 	rank = nil,             -- { n = verified summons, seen = { [riderKey] = day } }: made by Drive.Rank on first use
-	shiftMinutes = 0,       -- 2.6.3 part-time clock: 0 = until I close, else 15 / 30 / 60
-	shiftEndsAt = 0,        -- 2.6.3 part-time clock: wall-clock time() when the timed shift ends (0 = none)
+	shiftEndsAt = 0,        -- 2.6.3 raid end card: wall-clock time() when its 15 minutes end (0 = none)
 	raidCardDay = "",       -- 2.6.3 raid end card: server day ("%Y%m%d") the card last showed
 	forYouDismissed = {},   -- 2.6.3 05a: { ["kind:place"] = "YYYYMMDD" } hidden until next server day
 	pioneerRaceHidden = false, -- 2.6.4 04a: true once the driver clicks close on the Pioneer race line

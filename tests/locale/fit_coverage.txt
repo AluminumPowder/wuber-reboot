@@ -87,7 +87,6 @@ drawn	%d trips
 drawn	%d waiting
 drawn	%d%% tip
 drawn	%dg / hour
-drawn	%dm
 drawn	%dnd
 drawn	%drd
 drawn	%dst
@@ -369,7 +368,6 @@ drawn	Click again to leave
 drawn	Click again to reset
 drawn	Click portals for a Warlock. Agree on your share first.
 drawn	Click to add
-drawn	Click to cycle 15, 30, 60 minutes, or until you close. When time is up, Wuber turns on Last ride so waiting riders are still summoned.
 drawn	Click to see this driver.
 drawn	Click to see your month
 drawn	Click what you want Wuber to do.
@@ -837,8 +835,6 @@ drawn	Open a few hours to find your best ones
 drawn	Open a flight map here once and Wuber can compare flying with a summon.
 drawn	Open drivers in %s now (%d): lowest %s, middle %s, highest %s
 drawn	Open drivers now: lowest %s, middle %s, highest %s
-drawn	Open for %d minute
-drawn	Open for %d minutes
 drawn	Open for 15 minutes
 drawn	Open for a few hours and your best times light up here.
 drawn	Open for a while to see what you make an hour.
@@ -847,7 +843,6 @@ drawn	Open needs 2 others in your group to click the portal: invite them from Cr
 drawn	Open the Group Finder, go to List yourself, choose the Custom category, pick a Playstyle, click the Note box and type the note below by hand, then List me.
 drawn	Open the Helper from its icon by your clock, tick this character, then type /reload.
 drawn	Open trade
-drawn	Open until I close
 drawn	Open up
 drawn	Open with my crew on call
 drawn	Open · waiting for riders

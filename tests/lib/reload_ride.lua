@@ -286,6 +286,8 @@ local function raised(k, v, n, path) return k == "price" and path:find("%.chars%
 -- (3.0.0) twelve invites a minute: 8 was the default before, and no page ever offered another number
 local function moreInvites(k, v, n) return k == "inviteCap" and v == 8 and n == 12 end
 -- (3.0.0) "Remove riders after the thanks": the old default, "When full", is "At once" from the first login on; only once, and "Off" stays
+-- (3.0.2) the shift timer is gone: the minutes chosen on its button are cleared at login
+local function noTimer(k, n, path) return k == "shiftMinutes" and n == nil and path:find("%.chars%.[^%.]+$") ~= nil end
 local firstTime -- (what was saved comes from a Wuber that had not done that yet)
 local function atOnce(k, v, n, opts) return firstTime and k == "kickNow" and v == false and n == true and opts.kickAfter ~= false end
 local ONE_SESSION = { keepFreeSince = true } -- (Net/Base.lua: when this login first looked for a free channel number; a new login looks anew)
@@ -297,7 +299,7 @@ local function lostValues(was, now, path, out, gap)
 			local at = path .. "." .. tostring(k)
 			local n = type(now) == "table" and now[k] or nil
 			if type(v) == "table" then lostValues(v, n, at, out, gap)
-			elseif n ~= v and not (type(now) == "table" and now[k] == v) and not raised(k, v, n, path) and not moreInvites(k, v, n) and not atOnce(k, v, n, was) then out[#out + 1] = ("%s was %s and is %s"):format(at, tostring(v), tostring(n)) end
+			elseif n ~= v and not (type(now) == "table" and now[k] == v) and not raised(k, v, n, path) and not moreInvites(k, v, n) and not noTimer(k, n, path) and not atOnce(k, v, n, was) then out[#out + 1] = ("%s was %s and is %s"):format(at, tostring(v), tostring(n)) end
 		end
 	end
 	return out
