@@ -4893,6 +4893,16 @@ L["Button sounds"] = "Звуки кнопок"
 L["The pop when you click something in Wuber."] = "Щелчок при нажатии в Wuber."
 L["Off: buttons are silent. Every other sound still plays."] = "Выкл.: кнопки беззвучны. Остальные звуки остаются."
 
+L["Click to see every driver here."] = "Нажмите, чтобы увидеть всех водителей здесь."
+L["Looking for Clickers? They're on the Drive tab now: press \"%s\" to click for a Warlock. Warlocks who need clickers: \"%s\" is under Crew."] = "Ищете кликеров? Теперь они на вкладке «Вождение»: нажмите «%s», чтобы кликать для чернокнижника. Чернокнижникам, которым нужны кликеры: «%s» находится в разделе «Команда»."
+L["Danger warnings"] = "Предупреждения об опасности"
+L["A warning when enemy players were seen near the summon spot."] = "Предупреждение, если рядом с местом призыва замечены вражеские игроки."
+L["Off: no danger mark on drivers and none on your own Drive page. Wuber never stops a booking for it."] = "Выкл.: нет отметки опасности ни у водителей, ни на вашей странице «Вождение». Wuber никогда не запрещает из-за неё заказ."
+
+L["Regulars: rides needed"] = "Постоянные: нужно поездок"
+L["Regulars: percent off"] = "Постоянные: скидка в процентах"
+L["Your own windows share this rule: switch on My own window for each other on the Crew page."] = "Ваши окна используют это правило вместе: включите «Моё окно» в каждом из них для другого на странице «Команда»."
+L["Give a lower price to a rider who has already had enough rides from you. Set both numbers: how many rides they need (1 to 99) and how much off your price, in percent (1 to 50). Wuber counts the rides in your own earnings log and never goes under 1g. Empty: off."] = "Назначьте меньшую цену пассажиру, который уже достаточно ездил с вами. Задайте оба числа: сколько поездок ему нужно (от 1 до 99) и какая скидка от вашей цены в процентах (от 1 до 50). Wuber считает поездки по вашему журналу заработка и никогда не опускается ниже 1g. Пусто: выкл."
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["Your driver will wait until you're out."] = "Водитель подождёт, пока вы выйдете."
 -- L["worth %s of your time"] = "стоит %s вашего времени"
@@ -5518,8 +5528,6 @@ L["Off: buttons are silent. Every other sound still plays."] = "Выкл.: кн�
 -- L["nobody is summoned: tap Resume"] = "никого не призывают: нажмите «Продолжить»"
 -- L["Step %s of 5"] = "Шаг %s из 5"
 -- L["Give a lower price to a rider who has already had enough rides from you. Set both numbers: how many rides they need (1 to 99) and how much off your price, in percent (1 to 50). Wuber counts the rides in your own earnings log, never goes under 50s, and a lower price the rider typed and you accepted still wins. The rider gets no new line about it: the lower price simply appears in your normal price message. Empty: off."] = "Назначьте меньшую цену пассажиру, который уже достаточно ездил с вами. Задайте оба числа: сколько поездок ему нужно (от 1 до 99) и какая скидка от вашей цены в процентах (от 1 до 50). Wuber считает поездки по вашему журналу заработка, никогда не опускается ниже 50s, а более низкая цена, которую пассажир сам назвал и вы приняли, все равно главнее. Пассажир не получает об этом отдельной строки: меньшая цена просто появляется в вашем обычном сообщении с ценой. Пусто: выкл."
--- L["Regulars: rides needed"] = "Постоянные: нужно поездок"
--- L["Regulars: percent off"] = "Постоянные: скидка в процентах"
 -- L["You gave them a ride as a gift on %s. The stamp stops you gifting them twice."] = "Вы подарили ему поездку %s. Отметка не даст подарить дважды."
 -- L["Click when you give this rider a ride as a gift: it stamps today's date, so you never gift the same person twice. Your own accounts (marked on the Crew page) get the stamp too."] = "Нажмите, когда дарите этому пассажиру поездку: ставится сегодняшняя дата, чтобы вы не дарили одному и тому же дважды. Ваши собственные аккаунты (отмеченные на странице «Команда») тоже получают отметку."
 -- L["%s stamped gifted %s"] = "%s отмечен подарком %s"
@@ -5527,5 +5535,4 @@ L["Off: buttons are silent. Every other sound still plays."] = "Выкл.: кн�
 -- L["Click when you give this rider a ride as a gift: it stamps today's date, so you never gift the same person twice."] = "Нажмите, когда дарите этому пассажиру поездку: ставится сегодняшняя дата, чтобы вы не дарили одному и тому же дважды."
 -- L["A customer's note, rides and Gifted stamp show here."] = "Здесь видны заметка, поездки и отметка подарка клиента."
 -- L["Click: the note and the Gifted stamp."] = "Нажмите: заметка и отметка подарка."
--- L["Your own windows share this rule: switch on My own window for each other on the Crew page."] = "Ваши окна используют это правило вместе: включите «Моё окно» в каждом из них для другого на странице «Команда»."
 end

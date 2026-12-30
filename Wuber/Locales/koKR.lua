@@ -4791,6 +4791,16 @@ L["Button sounds"] = "버튼 소리"
 L["The pop when you click something in Wuber."] = "Wuber에서 무언가를 클릭할 때 나는 소리."
 L["Off: buttons are silent. Every other sound still plays."] = "끄면 버튼 소리가 나지 않습니다. 다른 소리는 그대로 재생됩니다."
 
+L["Click to see every driver here."] = "클릭하여 이곳의 모든 기사를 보세요."
+L["Looking for Clickers? They're on the Drive tab now: press \"%s\" to click for a Warlock. Warlocks who need clickers: \"%s\" is under Crew."] = "클리커를 찾으세요? 이제 운행 탭에 있습니다. 흑마법사를 위해 클릭하려면 \"%s\"를 누르세요. 클리커가 필요한 흑마법사: \"%s\"는 크루에 있습니다."
+L["Danger warnings"] = "위험 경고"
+L["A warning when enemy players were seen near the summon spot."] = "소환 지점 근처에서 적 플레이어가 목격되면 경고합니다."
+L["Off: no danger mark on drivers and none on your own Drive page. Wuber never stops a booking for it."] = "끄면 기사와 내 운행 페이지에 위험 표시가 나오지 않습니다. Wuber는 이 때문에 예약을 막지 않습니다."
+
+L["Regulars: rides needed"] = "단골: 필요한 탑승 횟수"
+L["Regulars: percent off"] = "단골: 할인율 (%)"
+L["Your own windows share this rule: switch on My own window for each other on the Crew page."] = "내 창끼리는 이 규칙을 함께 씁니다. 크루 페이지에서 서로 '내 창'을 켜세요."
+L["Give a lower price to a rider who has already had enough rides from you. Set both numbers: how many rides they need (1 to 99) and how much off your price, in percent (1 to 50). Wuber counts the rides in your own earnings log and never goes under 1g. Empty: off."] = "이미 충분히 탑승한 승객에게 더 낮은 가격을 줍니다. 두 숫자를 모두 정하세요: 필요한 탑승 횟수(1~99)와 내 가격에서 깎는 비율(%, 1~50). Wuber는 내 수입 기록에서 탑승 횟수를 세고, 1g 아래로는 내리지 않습니다. 비우면 꺼짐."
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["Your driver will wait until you're out."] = "나올 때까지 기사가 기다립니다."
 -- L["worth %s of your time"] = "내 시간으로 %s 가치"
@@ -5398,8 +5408,6 @@ L["Off: buttons are silent. Every other sound still plays."] = "끄면 버튼 �
 -- L["nobody is summoned: tap Resume"] = "아무도 소환되지 않음: 재개를 누르세요"
 -- L["Step %s of 5"] = "%s/5단계"
 -- L["Give a lower price to a rider who has already had enough rides from you. Set both numbers: how many rides they need (1 to 99) and how much off your price, in percent (1 to 50). Wuber counts the rides in your own earnings log, never goes under 50s, and a lower price the rider typed and you accepted still wins. The rider gets no new line about it: the lower price simply appears in your normal price message. Empty: off."] = "이미 충분히 탑승한 승객에게 더 낮은 가격을 줍니다. 두 숫자를 모두 정하세요: 필요한 탑승 횟수(1~99)와 내 가격에서 깎는 비율(%, 1~50). Wuber는 내 수입 기록에서 탑승 횟수를 세고, 50s 아래로는 내리지 않으며, 승객이 입력하고 내가 수락한 더 낮은 가격이 있으면 그것이 우선합니다. 승객에게는 이에 대한 새 줄이 가지 않고, 낮아진 가격이 평소 가격 메시지에 나타날 뿐입니다. 비우면 꺼짐."
--- L["Regulars: rides needed"] = "단골: 필요한 탑승 횟수"
--- L["Regulars: percent off"] = "단골: 할인율 (%)"
 -- L["You gave them a ride as a gift on %s. The stamp stops you gifting them twice."] = "%s에 이 승객에게 탑승을 선물했습니다. 도장이 있으면 같은 사람에게 두 번 선물하지 않습니다."
 -- L["Click when you give this rider a ride as a gift: it stamps today's date, so you never gift the same person twice. Your own accounts (marked on the Crew page) get the stamp too."] = "이 승객에게 탑승을 선물할 때 클릭하세요: 오늘 날짜가 찍혀 같은 사람에게 두 번 선물하지 않게 됩니다. 내 다른 계정(크루 페이지에서 표시한 계정)에도 도장이 찍힙니다."
 -- L["%s stamped gifted %s"] = "%s님에게 선물 도장을 찍었습니다: %s"
@@ -5407,5 +5415,4 @@ L["Off: buttons are silent. Every other sound still plays."] = "끄면 버튼 �
 -- L["Click when you give this rider a ride as a gift: it stamps today's date, so you never gift the same person twice."] = "이 승객에게 탑승을 선물할 때 클릭하세요: 오늘 날짜가 찍혀 같은 사람에게 두 번 선물하지 않게 됩니다."
 -- L["A customer's note, rides and Gifted stamp show here."] = "고객의 메모, 탑승 기록, 선물 도장이 여기에 표시됩니다."
 -- L["Click: the note and the Gifted stamp."] = "클릭: 메모와 선물 도장."
--- L["Your own windows share this rule: switch on My own window for each other on the Crew page."] = "내 창끼리는 이 규칙을 함께 씁니다. 크루 페이지에서 서로 '내 창'을 켜세요."
 end

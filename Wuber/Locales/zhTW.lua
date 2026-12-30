@@ -4791,6 +4791,16 @@ L["Button sounds"] = "按鈕音效"
 L["The pop when you click something in Wuber."] = "在 Wuber 中點擊時的提示音。"
 L["Off: buttons are silent. Every other sound still plays."] = "關閉：按鈕不再發聲，其他音效照常播放。"
 
+L["Click to see every driver here."] = "點擊查看這裡的所有司機。"
+L["Looking for Clickers? They're on the Drive tab now: press \"%s\" to click for a Warlock. Warlocks who need clickers: \"%s\" is under Crew."] = "在找點擊者嗎？現在在「駕駛」分頁：按「%s」為術士點擊。需要點擊者的術士：「%s」在「車隊」裡。"
+L["Danger warnings"] = "危險警告"
+L["A warning when enemy players were seen near the summon spot."] = "召喚點附近出現敵方玩家時發出警告。"
+L["Off: no danger mark on drivers and none on your own Drive page. Wuber never stops a booking for it."] = "關閉：司機和你自己的駕駛頁面都不顯示危險標記。Wuber 絕不會因此阻止預約。"
+
+L["Regulars: rides needed"] = "常客：所需行程數"
+L["Regulars: percent off"] = "常客：折扣百分比"
+L["Your own windows share this rule: switch on My own window for each other on the Crew page."] = "你自己的視窗共用這條規則：請在車隊頁面為彼此開啟「我自己的視窗」。"
+L["Give a lower price to a rider who has already had enough rides from you. Set both numbers: how many rides they need (1 to 99) and how much off your price, in percent (1 to 50). Wuber counts the rides in your own earnings log and never goes under 1g. Empty: off."] = "對已與你完成足夠多趟行程的乘客給予較低價格。請設定兩個數字：他們需要的行程趟數（1 到 99），以及你的價格折扣百分比（1 到 50）。Wuber 以你自己的收入紀錄計算行程，絕不低於 1g。留空：關閉。"
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["Your driver will wait until you're out."] = "你的司機會等你出來。"
 -- L["worth %s of your time"] = "值 %s 的時間"
@@ -5398,8 +5408,6 @@ L["Off: buttons are silent. Every other sound still plays."] = "關閉：按鈕�
 -- L["nobody is summoned: tap Resume"] = "沒有人被召喚：點「繼續」"
 -- L["Step %s of 5"] = "第 %s 步，共 5 步"
 -- L["Give a lower price to a rider who has already had enough rides from you. Set both numbers: how many rides they need (1 to 99) and how much off your price, in percent (1 to 50). Wuber counts the rides in your own earnings log, never goes under 50s, and a lower price the rider typed and you accepted still wins. The rider gets no new line about it: the lower price simply appears in your normal price message. Empty: off."] = "對已與你完成足夠多趟行程的乘客給予較低價格。請設定兩個數字：他們需要的行程趟數（1 到 99），以及你的價格折扣百分比（1 到 50）。Wuber 以你自己的收入紀錄計算行程，絕不低於 50s；乘客自行出價且你接受的更低價格仍然優先。乘客不會收到額外訊息：較低價格只會直接出現在你一般的報價訊息中。留空：關閉。"
--- L["Regulars: rides needed"] = "常客：所需行程數"
--- L["Regulars: percent off"] = "常客：折扣百分比"
 -- L["You gave them a ride as a gift on %s. The stamp stops you gifting them twice."] = "你在 %s 送了他們一趟行程。這個印記可避免你重複贈送。"
 -- L["Click when you give this rider a ride as a gift: it stamps today's date, so you never gift the same person twice. Your own accounts (marked on the Crew page) get the stamp too."] = "當你把行程當作禮物送給這位乘客時點擊：它會蓋上今天的日期，讓你不會送同一個人兩次。你自己的帳號（在車隊頁面標記）也會得到這個印記。"
 -- L["%s stamped gifted %s"] = "%s 已蓋上贈送印記 %s"
@@ -5407,5 +5415,4 @@ L["Off: buttons are silent. Every other sound still plays."] = "關閉：按鈕�
 -- L["Click when you give this rider a ride as a gift: it stamps today's date, so you never gift the same person twice."] = "當你把行程當作禮物送給這位乘客時點擊：它會蓋上今天的日期，讓你不會送同一個人兩次。"
 -- L["A customer's note, rides and Gifted stamp show here."] = "顧客的備註、行程與送禮印記會顯示在這裡。"
 -- L["Click: the note and the Gifted stamp."] = "點擊：備註與送禮印記。"
--- L["Your own windows share this rule: switch on My own window for each other on the Crew page."] = "你自己的視窗共用這條規則：請在車隊頁面為彼此開啟「我自己的視窗」。"
 end

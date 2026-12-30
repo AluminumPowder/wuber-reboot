@@ -4791,6 +4791,16 @@ L["Button sounds"] = "Sonidos de los botones"
 L["The pop when you click something in Wuber."] = "El «pop» al pulsar algo en Wuber."
 L["Off: buttons are silent. Every other sound still plays."] = "Desactivado: los botones no suenan. Los demás sonidos siguen."
 
+L["Click to see every driver here."] = "Haz clic para ver a todos los conductores de aquí."
+L["Looking for Clickers? They're on the Drive tab now: press \"%s\" to click for a Warlock. Warlocks who need clickers: \"%s\" is under Crew."] = "¿Buscas los clickers? Ahora están en la pestaña Conducir: pulsa «%s» para hacer clic para un brujo. Brujos que necesitan clickers: «%s» está en Equipo."
+L["Danger warnings"] = "Avisos de peligro"
+L["A warning when enemy players were seen near the summon spot."] = "Un aviso cuando se ha visto a jugadores enemigos cerca del lugar de invocación."
+L["Off: no danger mark on drivers and none on your own Drive page. Wuber never stops a booking for it."] = "No: sin marca de peligro en los conductores ni en tu propia página Conducir. Wuber nunca impide una reserva por eso."
+
+L["Regulars: rides needed"] = "Habituales: viajes necesarios"
+L["Regulars: percent off"] = "Habituales: porcentaje de descuento"
+L["Your own windows share this rule: switch on My own window for each other on the Crew page."] = "Tus propias ventanas comparten esta regla: activa \"Mi propia ventana\" en cada una para la otra en la página Equipo."
+L["Give a lower price to a rider who has already had enough rides from you. Set both numbers: how many rides they need (1 to 99) and how much off your price, in percent (1 to 50). Wuber counts the rides in your own earnings log and never goes under 1g. Empty: off."] = "Da un precio más bajo a un pasajero que ya ha hecho suficientes viajes contigo. Fija ambos números: cuántos viajes necesita (1 a 99) y cuánto descuento sobre tu precio, en porcentaje (1 a 50). Wuber cuenta los viajes en tu propio registro de ganancias y nunca baja de 1g. Vacío: desactivado."
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["Your driver will wait until you're out."] = "Tu conductor esperará a que salgas."
 -- L["worth %s of your time"] = "vale %s de tu tiempo"
@@ -5398,8 +5408,6 @@ L["Off: buttons are silent. Every other sound still plays."] = "Desactivado: los
 -- L["nobody is summoned: tap Resume"] = "no se invoca a nadie: pulsa Reanudar"
 -- L["Step %s of 5"] = "Paso %s de 5"
 -- L["Give a lower price to a rider who has already had enough rides from you. Set both numbers: how many rides they need (1 to 99) and how much off your price, in percent (1 to 50). Wuber counts the rides in your own earnings log, never goes under 50s, and a lower price the rider typed and you accepted still wins. The rider gets no new line about it: the lower price simply appears in your normal price message. Empty: off."] = "Da un precio más bajo a un pasajero que ya ha hecho suficientes viajes contigo. Fija ambos números: cuántos viajes necesita (1 a 99) y cuánto descuento sobre tu precio, en porcentaje (1 a 50). Wuber cuenta los viajes en tu propio registro de ganancias, nunca baja de 50s, y un precio más bajo que el pasajero escribió y tú aceptaste sigue mandando. El pasajero no recibe ninguna línea nueva sobre ello: el precio más bajo simplemente aparece en tu mensaje de precio normal. Vacío: desactivado."
--- L["Regulars: rides needed"] = "Habituales: viajes necesarios"
--- L["Regulars: percent off"] = "Habituales: porcentaje de descuento"
 -- L["You gave them a ride as a gift on %s. The stamp stops you gifting them twice."] = "Le hiciste un viaje de regalo el %s. El sello evita que le regales otro."
 -- L["Click when you give this rider a ride as a gift: it stamps today's date, so you never gift the same person twice. Your own accounts (marked on the Crew page) get the stamp too."] = "Haz clic cuando regales un viaje a este pasajero: se sella la fecha de hoy, así nunca regalas dos veces a la misma persona. Tus propias cuentas (marcadas en la página Equipo) también reciben el sello."
 -- L["%s stamped gifted %s"] = "%s marcado como regalado %s"
@@ -5407,5 +5415,4 @@ L["Off: buttons are silent. Every other sound still plays."] = "Desactivado: los
 -- L["Click when you give this rider a ride as a gift: it stamps today's date, so you never gift the same person twice."] = "Haz clic cuando regales un viaje a este pasajero: se sella la fecha de hoy, así nunca regalas dos veces a la misma persona."
 -- L["A customer's note, rides and Gifted stamp show here."] = "Aquí aparecen la nota, los viajes y el sello de Regalado de un cliente."
 -- L["Click: the note and the Gifted stamp."] = "Clic: la nota y el sello de Regalado."
--- L["Your own windows share this rule: switch on My own window for each other on the Crew page."] = "Tus propias ventanas comparten esta regla: activa \"Mi propia ventana\" en cada una para la otra en la página Equipo."
 end

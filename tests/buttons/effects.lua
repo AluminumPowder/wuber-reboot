@@ -1000,6 +1000,8 @@ E.settings = {
 	{ key = "drive.answerPortals", label = "Also answer portal requests", sec = "driving", adv = true, probe = "b2" },
 	{ key = "drive.skipLowOffers", label = "Skip requests that offer less than my price", sec = "driving", adv = true, probe = "b2" },
 	{ key = "drive.lowestPrice", label = "Lowest price I accept", sec = "driving", adv = true, probe = "b2" },
+	{ key = "drive.regularsAfter", label = "Regulars: rides needed", sec = "driving", adv = true, probe = "b2" },
+	{ key = "drive.regularsOff", label = "Regulars: percent off", sec = "driving", adv = true, probe = "b2" },
 	{ key = "drive.autoPause", label = "Pause driving when I am away, in an instance or on a flight", sec = "driving", adv = true, probe = "b2" },
 	{ key = "drive.clickersOffline", label = "Keep driving with clickers offline", sec = "driving", adv = true, probe = "b2" },
 	{ key = "drive.crewOnCall", label = "Open with my crew on call", sec = "driving", adv = true, probe = "b2" },
@@ -1061,6 +1063,7 @@ E.settings = {
 	{ key = "drive.shareNotes", label = "Sharing notes with your own accounts", sec = "driving", adv = true, probe = "b2" },
 
 	-- Map (Simple + Pioneer Advanced)
+	{ key = "dangerMarks", label = "Danger warnings", sec = "riding", adv = false, probe = "b2" },
 	{ key = "mapPins", label = "Drivers on the world map", sec = "map", adv = false, probe = "b2" },
 	{ key = "minimap", label = "Minimap button", sec = "map", adv = false, probe = "b2" },
 	{ key = "myEmblem", label = "Show my Pioneer emblem", sec = "map", adv = true, probe = "b20", optional = true,
