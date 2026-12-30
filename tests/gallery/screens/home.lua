@@ -168,7 +168,7 @@ return {
 		{ id = "guestsempty", title = "nobody online: the Group Finder and names heard in chat", data = { finder = true, heard = 3 }, after = look, shows = { NOBODY } },
 		{ id = "foryou", title = "a place Wuber proposes", data = { drivers = 6, foryou = true }, after = look, shows = { ONLINE } },
 		{ id = "simple", views = { "folded" }, title = "the plain page: the list, with a way back", data = { drivers = 4, simple = true, list = true }, after = look, shows = { ONLINE } },
-		{ id = "whereto", views = { "folded" }, title = "the plain page: Where to?", data = { drivers = 4, simple = true }, after = look, shows = { "Where to?", "Choose a place" } },
+		{ id = "whereto", views = { "folded" }, title = "the plain page: Where to?", data = { drivers = 4, simple = true }, after = look, shows = { "Where to?", "Summon me" } },
 		{ id = "whereto_tapped", views = { "folded" }, title = "Where to? with a town picked", data = { drivers = 4, simple = true, tap = 1 }, after = look, shows = { "Where to?", "Summon me" } },
 		{ id = "whereto_usual", views = { "folded" }, title = "Where to? of a player who has a usual place", data = { drivers = 4, simple = true, usual = true }, after = look, shows = { "Where to?", "Summon me" } },
 		{ id = "whereto_single", views = { "folded" }, title = "Where to? with a driver to one place only", data = { drivers = 1, simple = true }, after = look, shows = { "Where to?", "Summon me" } },

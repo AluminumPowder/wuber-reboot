@@ -210,6 +210,7 @@ flight places old peer: a 2.6.4 rider filtering Ashenvale gets the list of a 2.7
 flight places old peer: the same when her ring has narrowed to the new town
 fr m1 HUNT-127: the Skip the bird card is in a strata above the window, so a click in the window cannot cover it
 fx.hearthstone_tip: adds driver line on cooldown, once per build, skips non-hearth/ready/no-driver
+fx.nameplates: the tooltip line - founder, driver with price and destination, Pioneer, nothing
 gaps 300: a 2.6.4 driver whose own row came is not asked again after 30 seconds
 gaps 300: a 2.6.4 driver whose own row was lost is asked again by herself 30 seconds on
 gemini 10a: a cold rider with nobody to ask when her window opens asks the first 2.6.5 driver who answers her for the table at once, not 45 s later
