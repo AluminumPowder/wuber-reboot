@@ -36,6 +36,8 @@ slots-request place: driver, deDE, drawn: Request keeps its place when words cha
 slots-request place: driver, deDE, stuck: Request keeps its place when words change in a fight, and the first click works
 slots-request place: driver, ruRU, drawn: Request keeps its place when words change in a fight, and the first click works
 slots-request place: driver, ruRU, stuck: Request keeps its place when words change in a fight, and the first click works
+slots-request state: driver, a fight at the summon spot two minutes ago (danger)
+slots-request state: driver, enemies seen near the summon spot (seen)
 ui.driver.draw r19: folded with the PvP warning, no rider row is sliced by the bottom of the list
 ui.rider.cards: DangerOf clamps the level to 0..2 and reads strings and times; DangerLine words each level
 ui.rider.cards: Founder word and rank medal, the PvP shield and the avatar initial come and go with the driver

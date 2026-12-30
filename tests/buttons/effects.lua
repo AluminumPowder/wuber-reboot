@@ -624,6 +624,8 @@ G.settings1 = {
 	{ id = "Count a smaller payment as paid <Button> @Find.lua", action = "click", on = "settings_search_pay", expect = "changed" },
 	{ id = "Lowest price I accept <Button> @Find.lua", action = "click", on = "settings_search", expect = "changed" },
 	{ id = "What Wuber sends <Button> @Find.lua", action = "click", on = "settings_search", expect = "changed" },
+	{ id = "Regulars: rides needed <Button> @Find.lua", action = "click", on = "settings_search", expect = "changed" }, -- (3.0.2) "price" is in their words
+	{ id = "Regulars: percent off <Button> @Find.lua", action = "click", on = "settings_search", expect = "changed" },
 	{ id = "What riders see about you <Button> @Find.lua", action = "click", on = "settings_search", expect = "changed" },
 	{ id = "WUBER HOUR <Button> @Find.lua", action = "click", on = "settings_search", expect = "changed" },
 	{ id = "What would this line do? <Button> @Find.lua", action = "click", on = "settings_search", expect = "changed" },

@@ -79,7 +79,7 @@ not the folder.
 | `Wuber/UI/` | 25 | 20396 |
 | `Wuber/UI/Rider/` | 17 | 16375 |
 | `Wuber/UI/Settings/` | 5 | 6912 |
-| `Wuber/UI/Map/` | 4 | 3107 |
+| `Wuber/UI/Map/` | 4 | 3110 |
 | `Wuber/Drive/` | 30 | 32671 |
 | `Wuber/UI/Driver/` | 19 | 22000 |
 | `Wuber/Eats/` | 11 | 4957 |
@@ -87,7 +87,7 @@ not the folder.
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1826 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 233202 |
+| total | 218 | 233205 |
 
 ### Features
 
@@ -1148,7 +1148,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/map/base_test.lua` (not written yet); standalone: yes
 
 #### 132. UI.Map.Pins
-`Wuber/UI/Map/Pins.lua`, 983 lines. A driver's pin on the world map: what it shows (Mod.Data, Mod.Tip), what a click does (Mod.Acts), its drawing (a small portal that turns, a rim in the colour of its state and a sign for busy and paused, a ring with a light running round it, crown, medal, badge, heart), and the small price tag the flight map uses too. Both maps' clicks go by what the player has read (Says, Under, Press).
+`Wuber/UI/Map/Pins.lua`, 986 lines. A driver's pin on the world map: what it shows (Mod.Data, Mod.Tip), what a click does (Mod.Acts), its drawing (a small portal that turns, a rim in the colour of its state and a sign for busy and paused, a ring with a light running round it, crown, medal, badge, heart), and the small price tag the flight map uses too. Both maps' clicks go by what the player has read (Says, Under, Press).
 
 - API: (none)
 - Uses: UI.Map.Base; Later: (none)

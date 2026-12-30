@@ -200,6 +200,9 @@ end
 
 -- [acts]
 local Acts = {}
+
+-- several drivers of one place under one pin: the list of the place; true when it opened
+function Acts.crowd(place) return W.Map.BookPlace(place) end
 -- a click on a pin: Wuber opens on that driver (never a paused one, never yourself). The player picked them: the first click on the
 -- button of the page that opens counts at once. said: a driver's key, or what the card under the mouse says, { key =, price =, place = }:
 -- then nothing opens when the driver is dearer or goes elsewhere by now -> false, "price" or "place" (the rule of the slots).
@@ -576,7 +579,7 @@ local function OnPinClick(pin)
 	W.Safe("map pin", function()
 		if not pin.data then return end
 		if pin.hover and pin.crowd then -- (what its card says)
-			if W.Map.BookPlace(pin.crowd) then T.TipHide(pin) end
+			if Acts.crowd(pin.crowd) then T.TipHide(pin) end
 			return
 		end
 		if not pin.data.can then return end
