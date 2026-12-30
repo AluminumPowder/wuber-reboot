@@ -103,10 +103,11 @@ DR.OPT_DEFAULTS = {
 -- (3.0.0) takeNextRider, "Take the next rider while one is on the way", is no choice any more: always so (Drive.Service's DR.TakesNext;
 -- riders book ahead: Drive.Net). A value saved by an older Wuber stays unread. Nor is oneAtATime, "One at a time" (DR.InitDB).
 -- summonCallout: "Call out summons in group chat" (Drive.Cast's DR.SummonCalloutLine; off by default, never in instances/BGs)
+-- (3.0.4) thanksAlerts: "Thank-you alerts" (Drive.Bell's DR.ThanksOnly; on by default, each window's own)
 -- (2.9.12) summonMarker, "Mark the player being summoned", is gone: the client restricts raid markers. A value saved by 2.9.5 to 2.9.11 stays unread.
 DR.OPT_LATE = { cutRule = "clicks", cutCaster = 40, watchBounty = true, showPass = false, shareNotes = true, writeEnglish = false,
 	clickersOffline = false, crewOnCall = false, scrollProtection = true, allowScrollHop = false, scrollHopFee = 5000,
-	guildHouse = false, takeTurns = false, chooseCaster = false, summonCallout = false,
+	guildHouse = false, takeTurns = false, chooseCaster = false, summonCallout = false, thanksAlerts = true,
 	-- (2.8.2) who gets the "Already in a group" whisper and the "You can still pay by mail" whisper:
 	-- "all" (every rider, as before), "wuber" (only a rider Wuber knows runs Wuber: DR.HasWuber) or "none".
 	-- Only the whisper is filtered (Drive.Chat's DR.WhisperAllowed); the ride, the payment and the mail list are not.

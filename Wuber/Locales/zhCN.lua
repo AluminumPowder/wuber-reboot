@@ -4798,6 +4798,10 @@ L["Give a lower price to a rider who has already had enough rides from you. Set 
 L["This trip is on me, %s - nothing to pay. Enjoy!"] = "%s，这趟我请客，不用付钱。玩得开心！"
 L["Gift given: %s pays nothing for this ride, and has been told."] = "礼物已送出：%s这趟行程不用付钱，并且已经收到通知。"
 L["Gift given: %s pays nothing for this ride."] = "礼物已送出：%s这趟行程不用付钱。"
+L["Thank-you alerts"] = "感谢提醒"
+L["When a rider only says thank you."] = "当乘客只是说谢谢时。"
+L["Off: no sound, banner or glow when a rider only says thank you, or when the big button only has a thank-you left to send. Requests, payments, summons and problems still alert you. Set it in the window you drive with."] = "关闭：乘客只是说谢谢，或大按钮只剩一句感谢要发送时，没有声音、横幅或发光。请求、付款、召唤和问题仍会提醒你。请在你用来驾驶的窗口中设置。"
+L["thank you thanks thx alert alerts sound banner glow bell quiet mute"] = "谢谢 感谢 多谢 提醒 声音 横幅 发光 铃声 安静 静音 thank alert"
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["Stop taking riders. If riders are still with you, Wuber asks first. You vanish from the map."] = "停止接客。如果还有乘客和你在一起，Wuber会先询问。你会从地图上消失。"
 -- L["%dm"] = "%d分"

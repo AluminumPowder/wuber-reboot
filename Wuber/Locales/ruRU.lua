@@ -4899,6 +4899,10 @@ L["Give a lower price to a rider who has already had enough rides from you. Set 
 L["This trip is on me, %s - nothing to pay. Enjoy!"] = "Эта поездка за мой счёт, %s - платить ничего не нужно. Приятной игры!"
 L["Gift given: %s pays nothing for this ride, and has been told."] = "Подарок вручён: %s ничего не платит за эту поездку и уже знает об этом."
 L["Gift given: %s pays nothing for this ride."] = "Подарок вручён: %s ничего не платит за эту поездку."
+L["Thank-you alerts"] = "Оповещения о «спасибо»"
+L["When a rider only says thank you."] = "Когда пассажир просто говорит спасибо."
+L["Off: no sound, banner or glow when a rider only says thank you, or when the big button only has a thank-you left to send. Requests, payments, summons and problems still alert you. Set it in the window you drive with."] = "Выкл.: ни звука, ни баннера, ни свечения, когда пассажир просто говорит спасибо или когда большой кнопке осталось только отправить благодарность. О запросах, оплате, призывах и проблемах вы узнаете как прежде. Меняйте в том окне, из которого возите."
+L["thank you thanks thx alert alerts sound banner glow bell quiet mute"] = "спасибо благодарность благодарности оповещение оповещения звук баннер свечение звонок тихо без звука"
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["Stop taking riders. If riders are still with you, Wuber asks first. You vanish from the map."] = "Перестать брать пассажиров. Если пассажиры ещё с вами, Wuber сначала спросит. Вы исчезнете с карты."
 -- L["%dm"] = "%d мин"

@@ -9,6 +9,7 @@ Paste everything below the line into the CurseForge changelog box for version 3.
 ### Better
 - **Gifted riders are told:** when you give a ride away, a rider who asked you by whisper now gets a message that there is nothing to pay. It goes out by itself once you can no longer undo the gift. Riders who booked through Wuber still see the gift on their own screen.
 - **You can see that you gave it:** the rider's row turns gold with a gift on it, and your chat says that the gift was given and whether the rider has been told.
+- **Quiet thank-yous:** a new switch in Settings, Driving, Alerts turns off the alerts for riders who only say thank you. Requests, payments and problems still reach you.
 
 ### Changed
 - **One group, one turn:** drivers who are in the same group now take one turn between them when prices are close.

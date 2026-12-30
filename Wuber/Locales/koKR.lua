@@ -4798,6 +4798,10 @@ L["Give a lower price to a rider who has already had enough rides from you. Set 
 L["This trip is on me, %s - nothing to pay. Enjoy!"] = "%s님, 이번 탑승은 제가 드리는 선물이에요. 내실 돈은 없습니다. 즐거운 시간 되세요!"
 L["Gift given: %s pays nothing for this ride, and has been told."] = "선물 완료: %s님은 이번 탑승 요금을 내지 않으며, 안내도 전달되었습니다."
 L["Gift given: %s pays nothing for this ride."] = "선물 완료: %s님은 이번 탑승 요금을 내지 않습니다."
+L["Thank-you alerts"] = "감사 인사 알림"
+L["When a rider only says thank you."] = "승객이 고맙다는 말만 할 때입니다."
+L["Off: no sound, banner or glow when a rider only says thank you, or when the big button only has a thank-you left to send. Requests, payments, summons and problems still alert you. Set it in the window you drive with."] = "끔: 승객이 고맙다는 말만 하거나 큰 버튼에 보낼 감사 인사만 남았을 때 소리, 배너, 빛남이 없습니다. 요청, 결제, 소환, 문제는 계속 알려 줍니다. 운행하는 창에서 설정하세요."
+L["thank you thanks thx alert alerts sound banner glow bell quiet mute"] = "감사 고마워 감사합니다 알림 소리 배너 빛 종 조용히 음소거 thank alert"
 -- No longer in the code (its English changed or it went away): reuse or delete.
 -- L["Stop taking riders. If riders are still with you, Wuber asks first. You vanish from the map."] = "승객 받기를 중단합니다. 아직 승객이 있으면 Wuber가 먼저 묻습니다. 지도에서 사라집니다."
 -- L["%dm"] = "%d분"
