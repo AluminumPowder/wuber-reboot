@@ -2399,6 +2399,8 @@ for _, part in ipairs(H.live({ "core/registry_test", "core/base_test", "core/vig
 	"net/crowd_2917_test", -- 2.9.17: many riders at once: one driver answers on the name for all of them
 	"net/fewer_whispers_2918_test", -- 2.9.18: no whispers for what the channel says already
 	"net/lists_2923_test", -- 3.0.0: a listed driver stays listed until the driver says otherwise
+	"net/closed_303_test", -- 3.0.3: a driver who has closed is offered to nobody whom their own word reached
+	"net/paused_303_test", -- 3.0.3: a pause reaches riders by whisper too; nobody new after Close, Pause or the last Soul Shard
 	"drive/own_names_2925_test", "drive/back_again_2925_test", "drive/back_again_crew_300_test",
 	"net/other_worlds_2924_test", -- 2.9.24: players of other realm types go from the lists by themselves
 	"net/order_ahead_2921_test", -- 2.9.21: an order number far ahead of the clock is ignored

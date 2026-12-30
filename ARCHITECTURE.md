@@ -71,7 +71,7 @@ not the folder.
 |---|---|---|
 | `Wuber/Core/` | 16 | 9339 |
 | `Wuber/Locales/` | 9 | 48893 |
-| `Wuber/Net/` | 42 | 35047 |
+| `Wuber/Net/` | 42 | 35142 |
 | `Wuber/Theme/` | 7 | 13236 |
 | `Wuber/Theme/Skins/` | 10 | 1145 |
 | `Wuber/FX/` | 4 | 7437 |
@@ -87,7 +87,7 @@ not the folder.
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1827 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 233667 |
+| total | 218 | 233762 |
 
 ### Features
 
@@ -356,9 +356,9 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/transport_test.lua` (not written yet); standalone: no
 
 #### 33. Net.Beacons
-`Wuber/Net/Beacons.lua`, 2698 lines. D/X/Q both ways: drivers heard by riders (heardBeacon, W.DriversSorted, W.Prominence, W.Ping) and the driver side (provider/engine, W.SendBeacon, the whisper push to riders, Q answers, W.SetDriving).
+`Wuber/Net/Beacons.lua`, 2784 lines. D/X/Q both ways: drivers heard by riders (heardBeacon, W.DriversSorted, W.Prominence, W.Ping) and the driver side (provider/engine, W.SendBeacon, the whisper push to riders, Q answers, W.SetDriving).
 
-- API: W.hiddenDrivers, W.ExpireDrivers, W.HiddenByMe, W.IsHidden, W.HeardDriver, W.DriversChanged, W.DriversSorted, W.OwnWordFirst, W.LowerFare, W.OwnWordRows, W.RowStanding (2.9.6: a driver's own word counts before others'), W.VigStanding, W.PickBefore (2.9.8: who goes before the price is compared), NETK.{PLACE_FAR,PLACE_ZONE,PLACE_WINDOW,PLACE_RETURNS,PLACE_SETTLE,PLACE_MOVES,PLACE_NAMES} (2.9.9: a driver stays at one place), W.EvenNumber, W.TieRank (2.9.6: who comes first at one price), W.OrderPrice (2.9.6: a lowered price settles before it counts for the order), W.Prominence, CX.ping, W.Ping, W.provider, W.engine, W.DriverImpl, W.SetEngine, W.SetLocalDriver, W.Provider, W.DriverBeacon, W.BeaconFor, W.PriceOk, W.RealmHere, W.CleanRealm, CX.isolated, CX.beacon, CX.found, W.SendBeacon, W.RiderBooked, W.SetDriving, W.ChannelTestD (Net.Channels' test of a name: her unchanged D there), W.RealmClaimTag, W.HeardRealmClaim, W.RealmClaims, W.ResetRealmClaims (2.9.0: realm type learned from other players, D field 32, Q field 9), W.GlowTier, W.GlowOf (2.9.0 GLOW UP: a driver's tier as heard), W.Unchecked, NETK.{REACH_AGAIN,REACH_SETTLE,REACH_SILENT,REACH_SAVED}, Mod.bounced, Mod.reached, Mod.restoreReach (2.9.14: whom my whispers get to), Mod.list, Mod.waiting, Mod.waitsFor, Mod.takenBack, W.AskingDrivers, NETK.{REACH_GATE,REACH_HOLD,REACH_MOSTLY,REACH_TOLD,REACH_OPEN,REACH_QUEUE} (2.9.15: the one way onto the list), Mod.toldFirst, NETK.REACH_FIRST (2.9.21), Mod.checking (3.0.0), Mod.tooLow (3.0.1), W.InMyGuild, W.GuildRideWith (2.8.2: "Guild rides on the house", D field 31), NETK.{PRICE_SETTLE,PRICE_SLIP,PRICE_KEEP,RIDER_KEEP,PUSH_MAX,REPLY_QUIET,REPLY_CAP,STAGGER_MAX,BOOKED_FOR,DRIVER_TTL_WHISPER,PRICE_GRACE_WHISPER}
+- API: W.hiddenDrivers, W.ExpireDrivers, W.HiddenByMe, W.IsHidden, W.HeardDriver, W.DriversChanged, W.DriversSorted, W.OwnWordFirst, W.LowerFare, W.OwnWordRows, W.RowStanding (2.9.6: a driver's own word counts before others'), W.VigStanding, W.PickBefore (2.9.8: who goes before the price is compared), NETK.{PLACE_FAR,PLACE_ZONE,PLACE_WINDOW,PLACE_RETURNS,PLACE_SETTLE,PLACE_MOVES,PLACE_NAMES} (2.9.9: a driver stays at one place), W.EvenNumber, W.TieRank (2.9.6: who comes first at one price), W.OrderPrice (2.9.6: a lowered price settles before it counts for the order), W.Prominence, CX.ping, W.Ping, W.provider, W.engine, W.DriverImpl, W.SetEngine, W.SetLocalDriver, W.Provider, W.DriverBeacon, W.BeaconFor, W.PriceOk, W.RealmHere, W.CleanRealm, CX.isolated, CX.beacon, CX.found, W.SendBeacon, W.RiderBooked, W.SetDriving, W.ChannelTestD (Net.Channels' test of a name: her unchanged D there), W.RealmClaimTag, W.HeardRealmClaim, W.RealmClaims, W.ResetRealmClaims (2.9.0: realm type learned from other players, D field 32, Q field 9), W.GlowTier, W.GlowOf (2.9.0 GLOW UP: a driver's tier as heard), W.Unchecked, NETK.{REACH_AGAIN,REACH_SETTLE,REACH_SILENT,REACH_SAVED}, Mod.bounced, Mod.reached, Mod.restoreReach (2.9.14: whom my whispers get to), Mod.list, Mod.waiting, Mod.waitsFor, Mod.takenBack, W.AskingDrivers, NETK.{REACH_GATE,REACH_HOLD,REACH_MOSTLY,REACH_TOLD,REACH_OPEN,REACH_QUEUE} (2.9.15: the one way onto the list), Mod.toldFirst, NETK.REACH_FIRST (2.9.21), Mod.checking (3.0.0), Mod.tooLow (3.0.1), Mod.answeredClosed, Mod.sayClosed (3.0.3: "closed" as the answer to a request, heard and said), NETK.PAUSE_GAP, W.InMyGuild, W.GuildRideWith (2.8.2: "Guild rides on the house", D field 31), NETK.{PRICE_SETTLE,PRICE_SLIP,PRICE_KEEP,RIDER_KEEP,PUSH_MAX,REPLY_QUIET,REPLY_CAP,STAGGER_MAX,BOOKED_FOR,DRIVER_TTL_WHISPER,PRICE_GRACE_WHISPER}
 - Uses: Net.Base, Net.Community, Net.Transport; Later: Net.Counts (W.CountBelieved: D field 22), Net.Vig (fit: a D that takes a row), Net.DriverList (W.DriverList.Quiet), FX.Emblem (W.EmblemHeard: beacon D field 20, W.EmblemFlag: our D field 20 and Q field 2), Net.Channels (dirty, room, dirtySent: a dropped D goes once when one would pass)
 - Events: listens On PLAYER_GUILD_UPDATE, On GUILD_ROSTER_UPDATE (W.GuildRideWith's kept answers), Listen SETTINGS ("ruleset": the realm type was picked); fires ADVERT, DRIVERS, ENGINE, SETTINGS; sets Net.Base.onJoined
 - Test: `tests/net/beacons_test.lua,` (not written yet); standalone: no
@@ -372,7 +372,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/driverlist/a_roster_test.lua,` (not written yet); standalone: no
 
 #### 35. Net.Requests
-`Wuber/Net/Requests.lua`, 512 lines. Driver side of a ride: incoming R, accept/decline, stages, queue places, cancels and ratings (W.AcceptRequest, W.SendStage, W.SendQueue...).
+`Wuber/Net/Requests.lua`, 514 lines. Driver side of a ride: incoming R, accept/decline, stages, queue places, cancels and ratings (W.AcceptRequest, W.SendStage, W.SendQueue...).
 
 - API: W.RestoreFinished, W.RestoreIncoming, W.AcceptRequest, W.DeclineRequest, W.SendStage, W.SendGift, W.SendQueue
 - Uses: Net.Base, Net.Beacons; Later: Net.BusyZones (W.BusyZones.Heard: an R's place, run time), Drive.Queue (unheard: "no summon here", run time)
@@ -380,7 +380,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/requests_test.lua` (not written yet); standalone: no ride has the usual fare), and (offers in the app) field 8 = the rider's own offer in copper, kept as ride.offer; nothing sends it yet.
 
 #### 36. Net.Rides
-`Wuber/Net/Rides.lua`, 3107 lines. Rider side of a ride: W.RequestRide/CancelRide/Rate/EndRide, stage tracking, arrival, auto-accept of invites and summons, the fare and trade-window payment, restoring a ride after /reload.
+`Wuber/Net/Rides.lua`, 3109 lines. Rider side of a ride: W.RequestRide/CancelRide/Rate/EndRide, stage tracking, arrival, auto-accept of invites and summons, the fare and trade-window payment, restoring a ride after /reload.
 
 - API: W.RideActive, W.AlreadyAt, W.RequestRide, W.CancelRide, W.EndRide, W.Rate, W.ClearRide, W.RequestWhisper, W.RequestMacro, W.CancelWhisper, W.CancelMacro, W.CheckArrival, CX.autoEnd, CX.driverHeard, W.CheckRide, W.GroupKeys, W.AutoLeave, W.tradeOpen, W.FareSteps, W.PayFare, W.RideTrader, W.TradePartnerOK, W.OutsideRideGroup, W.SummonerMapOK, W.FareLeft, W.THANK_GAP, W.THANK_PER_HOUR, W.BALLER_TIP_WINDOW, W.ValidateThankText, W.ThankDriver, W.Booking, W.Booking.ON, W.Booking.Plan, W.Booking.Start, W.Booking.Cancel, W.Booking.State, W.LetDown (2.9.6), W.SeenWaiting (2.9.11), W.RidePlace (3.0.0), W.GlowForecast, W.GlowDriverRow, W.GlowForecastFor (2.9.0 GLOW UP)
 - Uses: Net.Base, Net.Community, Net.Transport; Later: Net.Bounty (W.Bounty.Mine/Cancel), Drive.Queue (DR.Classify), Net.Beacons (W.GlowTier), FX.Moments (FX.OnGlow, at run time)
@@ -484,7 +484,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/rings_inbox_test.lua`; standalone: no
 
 #### 49. Net.RingRider
-`Wuber/Net/RingRider.lua`, 1698 lines. The rider side of the rings build: who is asked first, the lighthouse and her told rows, and (2.6.5) asking in turn; all behind W.RINGS_ON, nothing at load but functions and K. Sections A, B, C: docs/MODULE-GUIDE.md "Net.RingRider".
+`Wuber/Net/RingRider.lua`, 1699 lines. The rider side of the rings build: who is asked first, the lighthouse and her told rows, and (2.6.5) asking in turn; all behind W.RINGS_ON, nothing at load but functions and K. Sections A, B, C: docs/MODULE-GUIDE.md "Net.RingRider".
 
 - API: Mod.on, Mod.tier, Mod.hold, Mod.stats, Mod.reset; section C: Mod.turnOn, Mod.turnStats; section B: Mod.listsOn, Mod.want, Mod.home, Mod.told, Mod.keepFacts, Mod.facts; for the hooks and Net.RingList: Mod.tick, Mod.skip, Mod.ttl, Mod.firstHand, Mod.heardM, Mod.expects (a list I asked for); the code list: Mod.syncField, Mod.syncTab, Mod.syncNote, Mod.syncHold and Mod.syncNext (an I that came early waits for the one before it); for Net.RingTurn (section C, its own file): Mod.L, Mod.inner
 - Uses: Core.Base; Later: Net.DriverList (W.DriverList.Quiet, run time)
@@ -500,7 +500,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/all_for_one_265_test.lua,` (not written yet); standalone: no
 
 #### 51. Net.RingList
-`Wuber/Net/RingList.lua`, 2046 lines. The list message (kind M) and the extra fields at the end of the question (kind Q) of the rings build, driver side: the codec (building, reading and cleaning them), the lighthouse (an open driver gives her ring's list to riders, pushes changes, gives a second opinion) and the driver-to-driver pull (what she does with pulled rows). Part of the rings build: all of it sits behind TWO switches in Core.Base (both off): W.RINGS_ON (the whole build) and W.RINGS_LISTS_ON (the list message and the new Q fields; needs W.RINGS_ON). It does nothing at load but define functions and its constants table. With either switch off an M is an unknown kind, as today.
+`Wuber/Net/RingList.lua`, 2050 lines. The list message (kind M) and the extra fields at the end of the question (kind Q) of the rings build, driver side: the codec (building, reading and cleaning them), the lighthouse (an open driver gives her ring's list to riders, pushes changes, gives a second opinion) and the driver-to-driver pull (what she does with pulled rows). Part of the rings build: all of it sits behind TWO switches in Core.Base (both off): W.RINGS_ON (the whole build) and W.RINGS_LISTS_ON (the list message and the new Q fields; needs W.RINGS_ON). It does nothing at load but define functions and its constants table. With either switch off an M is an unknown kind, as today.
 
 - API: Mod.on, Mod.ensure, Mod.code, Mod.codesOf, Mod.letter, Mod.encodeRow, Mod.decodeRow, Mod.buildM, Mod.parseM, Mod.qFields, Mod.parseQ, Mod.K; Mod.subscribers, Mod.subscribed, Mod.provisional, Mod.stats, Mod.HeldPoolSize; for the hooks: Mod.tick, Mod.asked, Mod.heard, Mod.checkFields, Mod.checkQ, Mod.provSlot; for the trust part: Mod.dropFrom; the packed list (2.6.5): Mod.packRow, Mod.unpackRow, Mod.buildZ, Mod.parseZ, Mod.verFor, Mod.heardZ; the code list (2.6.5): Mod.packCode, Mod.unpackCode, Mod.buildI, Mod.parseI, Mod.peekI, Mod.seqChar, Mod.codesOn, Mod.heardI
 - Uses: Core.Base; Later: Net.Inbox and Net.Beacons call in through one-line hooks (marked "-- rings"); Net.RingRider builds on the codec

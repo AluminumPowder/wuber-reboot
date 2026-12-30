@@ -1069,6 +1069,8 @@ local function heardDecline(key, f)
 	-- a driver who closes or pauses keeps the riders it has already invited or has in its group (closing tells only the
 	-- queue): "closed" or "paused" for a ride that far on is a late answer to a request, never the ride's end
 	if (reason == "closed" or reason == "paused") and ((RANK[r.state] or 0) >= RANK.invited or rideGroup(r)) then return end
+	-- (3.0.3) their own word: not offered or asked again until something newer is heard of them
+	if reason == "closed" then W.Mod("Net.Beacons").answeredClosed(key, r.addr or r.driver, r.changed or r.at) end
 	-- one this version does not know: the plain words, never another reason's
 	-- (3.0.0) nor "their price has just changed" to a ride asked again: its own fare was an old one, a rest, or none
 	if not (reason and REASONS[reason]) or reason == "price" and r.askedOver then reason = "other" end

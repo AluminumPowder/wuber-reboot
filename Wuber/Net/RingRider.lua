@@ -95,6 +95,7 @@ local K = {
 	ALONE_FOR = 60,                -- 2.9.21: ... in this many seconds after the window opened; then not at all until one comes ...
 	ALONE_END = 120,               -- 2.9.21: ... and never from this many seconds on: the turns alone go on, as in 2.9.20
 	OWN_ROOM = 5,                  -- 2.9.21: turns: so many table questions in 70 s go whatever plain questions have left (NETK.Q_CAP counts both)
+	X_REST = 300,                  -- ... nor, for this long, a saved name who said X since her last D (3.0.3: X_KEEP is longer than that now)
 	OPEN_SKIP = 45,                -- the opening never asks a driver asked this recently (drivers answer one question per rider in 45 s)
 	FAILOVER = 12,                 -- a table question with no answer this long after it left (or one that bounced): another driver at once
 	OLD_LOST = 30,                 -- a 2.6.4 driver's list came without her D (lost): her plain question again this long after (T1)

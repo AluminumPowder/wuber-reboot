@@ -162,7 +162,7 @@ function openCandidates(t, recentToo)
 		local resting = m ~= nil and m.prev ~= nil and t - m.last < K.UNKNOWN_GAP and (fb.answeredAt[key] or -1) < m.prev
 			and listedAny -- (only while another driver is listed: never the only one I could ask)
 		local xAt = listCodec().saidXAt and listCodec().saidXAt(key) -- (she said X since her last D: closed, not asked in turn)
-		if not have[key] and not L.old[key] and not resting and not (xAt and xAt > (fb.answeredAt[key] or -1)) and type(s) == "table"
+		if not have[key] and not L.old[key] and not resting and not (xAt and t - xAt < K.X_REST and xAt > (fb.answeredAt[key] or -1)) and type(s) == "table"
 			and s.name and usable(key, t) and W.SeenHere(s) then
 			out[#out + 1] = { key = key, name = s.name, addr = s.addr or s.name, at = tonumber(s.at) or 0, first = false }
 		end

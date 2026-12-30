@@ -160,6 +160,7 @@ local function sayClosed(addr, key, id)
 	closedReply[key] = now()
 	W.Log("ask.refused", "i-am-closed", key, "wuber")
 	W.SendTo(addr, "N", id, "closed")
+	BeaconsMod.sayClosed(addr, key) -- (3.0.3)
 end
 
 -- A's fields: rideId, price, eta, field 4 (up to 2.9 whether a raincheck was taken: none ever is), and (2.9.1) field 5 "1" when the ride is locked to WUBER HOUR (old riders ignore it).
@@ -350,6 +351,7 @@ function W.DeclineRequest(id, reason, buyer)
 	if not (reason and REASONS[reason]) then reason = "busy" end
 	lastN.id, lastN.reason = id, reason
 	local sent = W.SendTo(to, "N", id, reason)
+	if sent and reason == "closed" then BeaconsMod.sayClosed(to, W.Key(to)) end -- (3.0.3)
 	if r and removeIncoming(r) then W.Fire("REQUESTS", W.incoming) end
 	return sent
 end
