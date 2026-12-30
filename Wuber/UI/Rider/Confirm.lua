@@ -1044,12 +1044,12 @@ end
 local function gilded(words) return words and (words:gsub("\1", T.Code("gold")):gsub("\2", "|r")) or nil end
 
 -- Words on a button that are wider than its line: the second line starts where the words have a pause, at a bracket or a dot, and not
--- with whatever had no room on the first ("19g 34s" and "56c").
+-- with whatever had no room on the first ("19g 34s" and "56c"). Second: whether one line has room for them all.
 local function atPause(fs, words, room)
-	if T.FitWidth(fs, words) <= room then return words end
+	if T.FitWidth(fs, words) <= room then return words, true end
 	local cut, n = words:gsub(" %(", "\n(", 1)
 	if n == 0 then cut = words:gsub(" · ", " ·\n", 1) end
-	return cut
+	return cut, false
 end
 
 -- a place in a row for a picture that is made the first time it is wanted
@@ -1162,24 +1162,33 @@ local function buildConfirm(body)
 	s.request:SetHeight(math.max(T.MAIN.h, math.ceil(T.TextHeight(s.request.label, 2)) + 16))
 	-- (3.0.4) the place is the button's second line, and the larger one: where to is read before the click. Its words "Summon me" and the
 	-- fare move up for it. When they need both lines, or the place is too long for one, it stands right over the button instead.
-	local go, lift = s.request, nil
+	-- (most redraws change nothing here: as long as the words and their heights are the same, nothing is measured or placed again)
+	local go, lift, said, over, laid = s.request, nil, nil, nil, {}
 	go.place = T.Text(go, "heading", "ink", "CENTER", "bold")
 	local function tall(fs) return math.ceil(math.max(T.TextHeight(fs, 1), N(fs:GetStringHeight()) or 0)) end
-	local function goesTo(place)
-		go.place:SetText(place or "")
-		local inside = place ~= nil and T.FitWidth(go.place, place) <= INNER - 24 and not d.ask.label:find("\n", 1, true)
-			and T.FitWidth(go.label, d.ask.label) <= INNER - T.MAIN.h
+	-- oneLine: the button's own words need no second line (atPause)
+	local function goesTo(place, oneLine)
+		if said ~= (place or "") then
+			said = place or ""
+			go.place:SetText(said)
+		end
 		-- (each as tall as its letters are in this language, the two in the middle of the button, with the air they have on "Where to?")
-		local above, below = tall(go.label), tall(go.place)
-		inside = inside and above + 3 + below <= go:GetHeight() - 4
+		local above, below, high = tall(go.label), tall(go.place), go:GetHeight()
+		if laid.place == said and laid.oneLine == oneLine and laid.above == above and laid.below == below and laid.high == high then return end
+		laid.place, laid.oneLine, laid.above, laid.below, laid.high = said, oneLine, above, below, high
+		local inside = place ~= nil and oneLine and above + 3 + below <= high - 4 and T.FitWidth(go.place, place) <= INNER - 24
 		go.place:SetShown(inside)
-		s.goes:Say(not inside and place or nil)
+		local up = not inside and place or nil
+		if over ~= up then
+			over = up
+			s.goes:Say(up)
+		end
 		go.place:SetPoint("CENTER", go, "CENTER", 0, -math.floor(above / 2) - 2)
-		local up = inside and math.ceil(below / 2) + 1 or 0
-		if lift ~= up then
-			lift = up
-			go.label:SetPoint("LEFT", go, "LEFT", T.MAIN.h / 2, up)
-			go.label:SetPoint("RIGHT", go, "RIGHT", -T.MAIN.h / 2, up)
+		local by = inside and math.ceil(below / 2) + 1 or 0
+		if lift ~= by then
+			lift = by
+			go.label:SetPoint("LEFT", go, "LEFT", T.MAIN.h / 2, by)
+			go.label:SetPoint("RIGHT", go, "RIGHT", -T.MAIN.h / 2, by)
 		end
 	end
 
@@ -1356,9 +1365,10 @@ local function buildConfirm(body)
 		s.help:Offer(d.stop and d.stop.offer, Mod)
 		s.pay:Say(not d.stop and d.pay and d.pay.text or nil)
 		-- what a click on Request agrees to is what these words say: UI.Slot is told the same driver, place and price
-		if d.ask and d.ask.label then d.ask.label = atPause(s.request.label, d.ask.label, INNER - T.MAIN.h) end
+		local oneLine = true
+		if d.ask and d.ask.label then d.ask.label, oneLine = atPause(s.request.label, d.ask.label, INNER - T.MAIN.h) end
 		s.request:Offer(d.ask, Mod)
-		goesTo(d.goes)
+		goesTo(d.goes, oneLine)
 		if d.look and not s.looks then
 			s.looks = true
 			W.After(d.look + 0.1, function()
@@ -1471,7 +1481,7 @@ local function high(fs) return math.max(math.ceil(T.TextHeight(fs, 1)), math.cei
 local GO = {
 	words = function(b, title, foot)
 		b.title:SetText(title)
-		b.sub:SetText(atPause(b.sub, foot, INNER - 24))
+		b.sub:SetText((atPause(b.sub, foot, INNER - 24)))
 		b.sub:SetShown(foot ~= "")
 	end,
 	off = function(b) b:Repaint() end,

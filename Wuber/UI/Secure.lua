@@ -97,11 +97,10 @@ end
 
 -- The most a place's button may come to: 10g, or, where every open driver asks more, the fare of the cheapest of them (3.0.0: no setting and
 -- no dead end; the button says that fare, and nobody is asked above what it said: clickBlock). No place: 10g.
-local USUAL_MOST = W.DriverList.USUAL_MOST
 local function placeMaxCopper(place)
 	local least
 	for _, d in ipairs(place and W.DriverList.OpenFor(place) or {}) do least = math.min(least or math.huge, N(d.price) or 0) end
-	return math.max(USUAL_MOST, least or 0)
+	return math.max(W.USUAL_MOST, least or 0)
 end
 
 local function placePlan(place, cap)
@@ -160,7 +159,7 @@ local function clickBlock(place, max)
 	local why, plan = placeBlock(place)
 	local limit = placeMaxCopper(place)
 	if max then max = math.min(max, placePrice.Read(place) or max) end
-	max = max or USUAL_MOST
+	max = max or W.USUAL_MOST
 	if why == "nobody" then why = "driver" end
 	if why or max >= limit then return why, plan, limit end
 	plan = placePlan(place, max)

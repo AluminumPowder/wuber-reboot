@@ -324,7 +324,7 @@ local function DriversTo(place)
 	end
 	-- (as W.DriverList.PlaceFirst: not after one who let this player down, or asks over 10g while the entrance is cheaper)
 	local behind = entrance and cheapestOpen and (W.LetDown(cheapestOpen.key)
-		or (W.Num(cheapestOpen.price) or 0) > math.max(W.DriverList.USUAL_MOST, W.Num(entrance.price) or 0))
+		or (W.Num(cheapestOpen.price) or 0) > math.max(W.USUAL_MOST, W.Num(entrance.price) or 0))
 	local named = not behind and cheapestOpen or entrance or cheapestOpen or cheapest
 	return n, named and W.Num(named.price)
 end

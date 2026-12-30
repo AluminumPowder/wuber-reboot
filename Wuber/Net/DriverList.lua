@@ -549,13 +549,10 @@ function DL.Sorted(order, filter)
 	return list
 end
 
--- The most a place's button comes to while somebody there asks less (UI.Secure placeMaxCopper): 10g
-DL.USUAL_MOST = 100000
-
 -- (3.0.4) A list of drivers (W.drivers entries, the screens' rows of them, or { d = } around one) for who asks for `place`: the ones at a
 -- dungeon entrance in or near it (W.AtEntrance: their riders land there) come after every driver in the place itself whom this rider could
 -- ask now, so not after one who is busy or paused, let this rider down (no answer, a refusal), is only told of by others, or asks more than
--- DL.USUAL_MOST while somebody open asks less. Who gives this rider the ride on the house keeps their turn, wherever they stand. Nobody
+-- W.USUAL_MOST while somebody open asks less. Who gives this rider the ride on the house keeps their turn, wherever they stand. Nobody
 -- leaves the list, and the order inside each of the two sets stays. -> the list as given, or a new one when somebody moved.
 function DL.PlaceFirst(list, place)
 	local entrance, serves, first, least = {}, {}, nil, nil -- ([a driver's place]: asked once each)
@@ -573,7 +570,7 @@ function DL.PlaceFirst(list, place)
 		end
 	end
 	if not first then return list end
-	local most, last = math.max(DL.USUAL_MOST, least or 0), 0
+	local most, last = math.max(W.USUAL_MOST, least or 0), 0
 	for i, e in ipairs(list) do
 		local d = type(e.d) == "table" and e.d or e
 		if d.dest and serves[d.dest] and d.state == "open" and d.key ~= W.myKey and (type(d.raw) == "table" and d.raw or d).told ~= true

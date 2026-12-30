@@ -36,7 +36,7 @@ local function give(s) ok(s.d.W.Driver.GiveRide(G.row(s)), "the driver's click o
 local function press(s)
 	local b = s.d.env.WuberDriveButton
 	ok(b and H.visible(b), "the big button is there")
-	s.d:click(b)
+	s.d:clickOn(b)
 	s.w:advance(1)
 end
 -- (a T.Wash is no frame: its middle)
@@ -66,6 +66,19 @@ test("v304 gift told: a rider who whispered, without Wuber: one whisper once Und
 	eq(gifts(s), 1, "never again on this ride")
 	eq(s.said(), TOLD, "one line")
 	G.free(s, "a gift")
+	clean(s)
+end)
+
+test("v304 gift told: with Hide names on the whisper has the rider's own name", function()
+	local s = scene()
+	s.d.W.db.streamHide = true
+	ok(s.d.W.StreamOn(), "control: Hide names is on")
+	G.join(s)
+	s.w:advance(5)
+	give(s)
+	s.w:advance(6)
+	ok(not s.d.W.ShowName(DAN, "rider"):find("Dan", 1, true), "control: the screen says a number")
+	eq(gifts(s), 1, "their name, not a number")
 	clean(s)
 end)
 
