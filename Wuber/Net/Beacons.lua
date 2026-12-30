@@ -1346,33 +1346,69 @@ end
 
 -- All known drivers in one order: whose own word was heard, then WUBER HOUR, the price (as W.OrderPrice has it), then W.TieRank
 -- (the tables themselves: read only); drivers known only from others' tables last. Hidden drivers are never in the list.
-function W.DriversSorted()
+-- (3.0.3, the memory and CPU hotfix) Every screen asks for it at every news of a driver, and little has moved since: so the list is
+-- laid out in the order of the last answer and only what no longer fits is moved. What a comparison reads is looked up once a driver,
+-- in tables kept from call to call; the list itself is a new one each time (the callers keep it).
+local stand, fare, tie, lastOrder = {}, {}, {}, {}
+local function sortedBefore(a, b)
+	local sa, sb = stand[a], stand[b]
+	if sa ~= sb then return sa < sb end
+	local pa, pb = fare[a], fare[b]
+	if pa ~= pb then return pa < pb end
+	local wa, wb = a.wuberHour == true, b.wuberHour == true
+	if wa ~= wb then return wa end
+	local ca, cb = a.creator == true, b.creator == true
+	if ca ~= cb then return ca end
+	local ta, tb = tie[a], tie[b]
+	if ta ~= tb then return ta < tb end
+	return tostring(a.key) < tostring(b.key)
+end
+-- table.sort's answer for an order with no two alike, cheap when the list is nearly in it already.
+local function sortNearly(list, before)
+	local n, moves = #list, 0
+	for i = 2, n do
+		local d, j = list[i], i - 1
+		while j >= 1 and before(d, list[j]) do
+			list[j + 1] = list[j]
+			j = j - 1
+		end
+		list[j + 1] = d
+		moves = moves + i - 1 - j
+		if moves > 4 * n then return table.sort(list, before) end
+	end
+end
+-- plain: the same drivers in no order, for a caller that sorts them by a rule of its own (Net.DriverList).
+function W.DriversSorted(plain)
 	-- stand: own word before told, then WUBER HOUR. (That and the fare are looked up once, not at every comparison)
-	local list, stand, fare = {}, {}, {}
+	local list = {}
+	for d in pairs(stand) do stand[d], fare[d], tie[d] = nil, nil, nil end
 	local anyHidden = maybeHidden() -- nobody hidden (the usual): no key needs looking up
 	local ours = type(W.RulesetSure) == "function" and W.RulesetSure() or nil -- (never a guess)
 	if ours == "" then ours = nil end
-	for key, d in pairs(W.drivers) do
+	local function take(key, d)
 		local drs = type(d) == "table" and d.ruleset or nil
 		if not (anyHidden and W.IsHidden(key)) and not cheap(key, d) and not (ours and drs and drs ~= "" and drs ~= ours) then
 			list[#list + 1] = d
+			if plain then return end
 			stand[d] = (d.told == true and 2 or 0) + (d.wuberHour == true and d.state == "open" and 0 or 1)
-			fare[d] = orderPrice(d)
+			fare[d], tie[d] = orderPrice(d), W.TieRank(d.key)
 		end
 	end
-	table.sort(list, function(a, b)
-		local sa, sb = stand[a], stand[b]
-		if sa ~= sb then return sa < sb end
-		local pa, pb = fare[a], fare[b]
-		if pa ~= pb then return pa < pb end
-		local wa, wb = a.wuberHour == true, b.wuberHour == true
-		if wa ~= wb then return wa end
-		local ca, cb = a.creator == true, b.creator == true
-		if ca ~= cb then return ca end
-		local ta, tb = W.TieRank(a.key), W.TieRank(b.key)
-		if ta ~= tb then return ta < tb end
-		return tostring(a.key) < tostring(b.key)
-	end)
+	local rows = W.drivers
+	if plain then
+		for key, d in pairs(rows) do take(key, d) end
+		return list
+	end
+	for i = 1, #lastOrder do
+		local key = lastOrder[i]
+		local d = rows[key]
+		if d ~= nil and not stand[d] then take(key, d) end
+	end
+	for key, d in pairs(rows) do
+		if not stand[d] then take(key, d) end
+	end
+	sortNearly(list, sortedBefore)
+	for i = 1, math.max(#list, #lastOrder) do lastOrder[i] = list[i] and list[i].key end
 	return list
 end
 
