@@ -10,7 +10,8 @@
 --   DR.CountRide (a full fare from a rider who left the group a moment ago: Drive.Queue's applyPaid),
 --   DR.LogGuildLanded (3.0.0: the 0g line of a guild ride known as one only after landing: Drive.Book),
 --   DR.LogRating, DR.RatingSummary, DR.MedalStats, DR.LogThankYou, DR.HearThank, DR.RecentThanks,
---   DR.MoreGold (3.0.0: the lines that hold more gold for a ride another line began), DR.RiderLines, DR.RiderKeys, DR.RidesCut (3.0.2),
+--   DR.MoreGold (3.0.0: the lines that hold more gold for a ride another line began), DR.RiderLines, DR.RiderKeys, DR.RidesCut,
+--   DR.LogRewritten (3.0.2),
 --   DR.RidesEdits (2.8.2: how many rides lines were rewritten in place, for Core.Wrapped's memory)
 -- Internals: (none)
 -- Uses: (none)
@@ -1060,7 +1061,7 @@ local function chained(which, list)
 	if not gone then s.prev, s.last = {}, {} end
 	for id = cut - (gone or 0) + 1, cut do s.prev[id] = nil end
 	for i = from, #list do
-		local who = tostring(list[i]):match("^[^,]*,[^,]*,([^,]*),")
+		local who = tostring(list[i]):match("^[^,]*,[^,]*,([^,]*)") -- (an old line may end with the name)
 		local k = who and who ~= "" and W.Key(who)
 		if k then s.prev[cut + i], s.last[k] = s.last[k] or 0, cut + i end
 	end
@@ -1721,6 +1722,12 @@ end
 -- DRIVE_LOG throws it away, and a log whose lists are other tables or another length is read again.
 local recentKept, recentRides, recentTeam, recentRideN, recentTeamN = {}, nil, nil, 0, 0
 W.Listen("DRIVE_LOG", function() recentKept = {} end)
+-- (3.0.2) The lines were put in another order or some went from the middle (Drive.Core merges the old addon's log): nothing kept holds. The
+-- ends of the lists do not always tell it: a doubled line that goes and an older one that comes leave length and last line as they were.
+function DR.LogRewritten()
+	ridesEdits, medalVer = ridesEdits + 1, medalVer + 1
+	recentKept = {}
+end
 
 function DR.RecentRides(name, limit)
 	local out = { total = 0, rides = {} }

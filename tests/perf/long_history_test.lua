@@ -1,7 +1,8 @@
 -- tests/perf/long_history_test.lua: a driver with thousands of rides in the log pays nothing for them at every payment, buyer's ask and
 -- minute's tick (3.0.2): the log's readers keep what they read and look at the new lines only.
 --   1. the garbage of one payment, and of one ask heard in chat, with 9,000 rides in the log (before: 7 MB and more each);
---   2. what the log's readers say after hundreds of random changes is what they say when they read all of it anew.
+--   2. what the log's readers say after hundreds of random changes is what they say when they read all of it anew;
+--   3. the same over one long session, with the old addon's log merged in too.
 local T = ...
 local H, test, eq, ok = T.H, T.test, T.eq, T.ok
 local allocKB = dofile(T.dir .. "/lib/alloc.lua")(H)
@@ -114,3 +115,97 @@ for seed = 1, 6 do
 		T.clean(w)
 	end)
 end
+
+-- 3. the same over one long session: the test above puts new lists in every few steps, so no reader there keeps much. Here one window
+--    keeps all it read from the first line to the last, and another window is given the same lines in new lists at every look.
+for seed = 1, 3 do
+	test("long history: a window that kept its answers all session says what a new one says " .. seed, function()
+		local s = seed * 104729 + 17
+		local function r(a, b) s = (s * 16807) % 2147483647 return a + s % (b - a + 1) end
+		local w, c, DR = driver(0)
+		local cold = w:addClient("Bea Jones", { spot = "Undercity", class = "WARLOCK" })
+		w:advance(3)
+		local clock = H.EPOCH + 1000
+		for _, x in ipairs({ c, cold }) do
+			x.env.time = function(t) if t then return os.time(t) end return clock end
+			x.env.GetServerTime = function() return clock end
+			x.env.date = function(f, t) return os.date(f, t or clock) end
+			x.W.Drive.LOG_MAX_LINES.rides, x.W.Drive.LOG_MAX_LINES.team = 60, 25
+		end
+		local names = { "Bo Ash", "Cy Bee", "Di Coe", "Ed Doe", "Fi Eve" }
+		local MARK = { "1", "0", "h", "0" } -- (and none)
+		local guild
+		local changes = {
+			function() DR.LogRide(r(0, 5) * 10000, names[r(1, 5)], r(1, 4) == 1 and "m" or "t", r(0, 3) * 10000, MARK[r(1, 5)]) end,
+			function() for _ = 1, 2 do DR.LogRide(20000, names[r(1, 2)], "t", 20000, "1") end end,
+			function() DR.LogRide(r(1, 5) * 5000, names[r(1, 3)], "t", 10000, "0") end,
+			function() DR.LogTeamRide(r(0, 5) * 10000, names[r(1, 5)], "bea jones", "bea jones", MARK[r(1, 5)]) end,
+			function() c.W.Fire("DRIVE_BACK", names[r(1, 5)]:lower(), r(1, 3) * 5000, r(1, 4) == 1 and "bea jones" or nil) end,
+			function() guild = { name = names[r(1, 5)], guildHouse = true } DR.LogGuildRide(guild, 0) end,
+			function() if guild then DR.LogGuildRide(guild, 5000) end end,
+			function() DR.Log().shift = { start = clock - r(0, 5000), stop = r(1, 2) == 1 and clock or nil } end,
+			function() clock = clock + r(1, 3) * 40000 end,
+			function() if r(1, 4) == 1 then DR.ResetEarnings() end end,
+			function() -- the old addon's log comes in
+				local rides = {}
+				for i = 1, r(1, 5) do rides[i] = ("%d,%d,%s,Undercity,t"):format(clock - r(1, 200000), r(1, 4) * 5000, names[r(1, 5)]) end
+				c.env.RitualRidesDB, DR.db.imported = { log = { rides = rides } }, { at = 1 }
+				ok(DR.MergeRetired(), "setup: merged")
+				c.env.RitualRidesDB = nil
+			end,
+		}
+		local function answers(D)
+			local l, out = D.Log(), {}
+			out[1], out[2] = { D.Streak() }, { D.RidersHelped() }
+			out[3], out[4] = D.TonightRides(), D.MedalStats()
+			local more = D.MoreGold()
+			out[5], out[6] = more[l.rides], more[l.team]
+			out[7], out[8] = D.LogTotals(D.LogSince("today")), D.LogTotals(D.LogSince(7), "crew")
+			for i, n in ipairs(names) do out[10 + i] = { D.CustomerFacts(n), D.RecentRides(n), (D.RideCount(n)) } end
+			out[20] = D.Customers()
+			return text(out)
+		end
+		for step = 1, 600 do
+			if r(1, 3) > 1 then clock = clock + r(1, 900) end
+			changes[r(1, #changes)]()
+			if r(1, 3) == 1 then
+				local from, to = DR.Log(), {}
+				for k, v in pairs(from) do
+					local copy = v
+					if type(v) == "table" then copy = {} for i, x in pairs(v) do copy[i] = x end end
+					to[k] = copy
+				end
+				cold.W.db.drive.log = to
+				eq(answers(DR), answers(cold.W.Drive), "step " .. step)
+			end
+		end
+		T.clean(w)
+	end)
+end
+
+test("long history: the old addon's log merged in is seen when a doubled line goes and the length and the last line stay", function()
+	local w, c, DR = driver(0)
+	local at = H.EPOCH - 5000
+	local l = DR.Log()
+	local bo, cy = at .. ",20000,Bo Ash,Undercity,t,20000,1", (at + 100) .. ",30000,Cy Bee,Undercity,t,30000,1"
+	l.rides[1], l.rides[2], l.rides[3] = bo, bo, cy
+	eq(DR.CustomerFacts("Di Coe").rides, 0, "setup: a stranger so far")
+	eq((DR.RidersHelped()), 3, "setup: three paid lines are read")
+	c.env.RitualRidesDB, DR.db.imported = { log = { rides = { (at - 90000) .. ",50000,Di Coe,Orgrimmar,t" } } }, { at = 1 }
+	ok(DR.MergeRetired(), "setup: merged")
+	eq(#l.rides, 3, "setup: as long as before")
+	eq(l.rides[3], cy, "setup: and the same last line")
+	eq(DR.CustomerFacts("Di Coe").rides, 1, "the merged rider's ride counts")
+	eq(DR.CustomerFacts("Bo Ash").rides, 1, "and the doubled line no more")
+	eq(DR.EarningsRecords().copper, 100000, "all gold of the merged log")
+	T.clean(w)
+end)
+
+test("long history: an old line that ends with the rider's name is one of that rider's lines", function()
+	local w, _, DR = driver(0)
+	local l, at = DR.Log(), H.EPOCH - 90000
+	l.rides[1], l.rides[2] = at .. ",20000,Bo Ash", (at + 7200) .. ",30000,Bo Ash"
+	eq(DR.RecentRides("Bo Ash").total, 2, "both rides are listed")
+	eq(DR.MedalStats().riders, 1, "and are one rider's")
+	T.clean(w)
+end)

@@ -1233,6 +1233,7 @@ local function mergeLog(rr, d)
 	local l = d.log
 	mergeLines(l.rides, rr.log.rides)
 	mergeLines(l.asks, rr.log.asks)
+	if DR.LogRewritten then DR.LogRewritten() end -- (3.0.2) lines may stand elsewhere now: Drive.Log reads them all again
 	for _, k in ipairs({ "open", "seen", "wreq", "wdec", "rivals" }) do mergeHours(l[k], rr.log[k]) end
 end
 
