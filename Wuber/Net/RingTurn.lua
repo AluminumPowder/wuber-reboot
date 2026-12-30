@@ -136,12 +136,6 @@ local function shuffleRank(key)
 	return r
 end
 
--- (Net/Vig.lua came with 2.9.6: a client that has only typed /reload since an older one has not loaded it, and nobody has a mark there)
-local function vig(name, a, b)
-	local f = W.Mod("Net.Vig")[name]
-	return f and f(a, b)
-end
-
 -- Whom the opening asks (spec A2 v2): first-hand open drivers of this version, favourites first, then those who answered HER by
 -- whisper (fb.answeredAt: a whispered D, the latest first), then the rest in a per-client random order; nothing a channel sets
 -- alike in every client (d.heard) ranks anybody. Then the names of my saved list (the latest seen first). recentToo: also those
@@ -153,7 +147,7 @@ function openCandidates(t, recentToo)
 		if updated(key, d) and d.state ~= "paused" and usable(key, t) then
 			local answered = fb.answeredAt[key] -- (a whispered D; d.whisperAt also counts her table's own row, a whispered answer)
 			if d.whisperAt and (not answered or d.whisperAt > answered) then answered = d.whisperAt end
-			local tier = (W.IsFav and W.IsFav(key)) and 0 or vig("says", key) and 3 or (answered and 1 or 2) -- (3.0.0: 3 as spared, below)
+			local tier = (W.IsFav and W.IsFav(key)) and 0 or (answered and 1 or 2)
 			out[#out + 1] = { key = key, name = d.name, addr = d.addr or d.name, at = answered or 0, first = true, tier = tier,
 				shuf = shuffleRank(key) }
 		end
@@ -234,15 +228,6 @@ local function farDriver(key, since)
 	return slots.farDriver ~= nil and slots.farDriver(key, since)
 end
 
--- (3.0.0) A driver with a mark is asked for their own word by nearly every rider, and one whisper a second leaves at most: some riders
--- waited a minute for it behind the tables of others, and every other driver has the same names. Of a list all but those who say
--- that they have a mark and whose own word I hold; the whole list when it has nobody else.
-local function spared(list)
-	local out = {}
-	for _, e in ipairs(list) do if e.told or not vig("says", e.key) then out[#out + 1] = e end end
-	return #out > 0 and out or list
-end
-
 -- The next driver of a turn (nil: nobody to ask).
 -- Second value: when the turn may ask again, when the only one left is the driver asked last under K.SAME_GAP s ago.
 local function pickNext(t, except)
@@ -279,7 +264,6 @@ local function pickNext(t, except)
 			-- once they had no table left to give)
 			for _, e in ipairs(list) do if farDriver(e.key, K.FAR_ASK) then far[#far + 1] = e end end
 		end
-		far = spared(far)
 		if #far > 0 then return far[math.random(1, #far)] end
 	end
 	if #told > 0 and not TT.lastTold then
@@ -315,7 +299,6 @@ local function pickNext(t, except)
 		if same and (#again > 0 or W.drivers[except]) then return nil, la.at + K.SAME_GAP end
 		return nil
 	end
-	pool = spared(pool)
 	return pool[math.random(1, #pool)]
 end
 
@@ -362,9 +345,7 @@ end
 
 -- (2.9.21) K.OWN_ROOM table questions in 70 s go whatever else has left: one brings up to 36 drivers, a plain one the driver asked, and
 -- the plain ones of an opening alone used up the room of the whole minute (NETK.Q_CAP counts both), so that a list stood still.
--- (3.0.0: askSaved's have a room of their own, Net.Vig savedRoom)
-local function ownRoom(t, why, key)
-	if why == "saved" then return vig("savedRoom", key, t) end
+local function ownRoom(t)
 	return W.Mod("Net.Discovery").capLeft(TT.tableQ, t, K.OWN_ROOM, 70) > 0
 end
 
@@ -385,7 +366,7 @@ local function askTurn(e, t, why)
 	if not D.mapMay() then return false end -- (3.0.0: the world map alone asks few)
 	local d = W.drivers[e.key]
 	local isTold = type(d) == "table" and d.told == true
-	local rec, own = {}, ownRoom(t, why, e.key)
+	local rec, own = {}, ownRoom(t)
 	if d == nil then
 		-- a saved name I hold no row of: her version is not known, and a 2.6.4 driver reads a table question as a list request
 		-- (a subscription of 260 s, one of her 20 places). She gets a plain question; her D says her version, and an updated
@@ -397,7 +378,6 @@ local function askTurn(e, t, why)
 		TT.tableQ[#TT.tableQ + 1] = t
 		D.mapMay(true)
 	end
-	if own and why == "saved" then vig("savedAsked", t) end
 	local tellers
 	if isTold and L.told[e.key] then
 		tellers = {}
@@ -526,21 +506,6 @@ local function failover(t, failed)
 	if e and e.key ~= failed and askTurn(e, t, "failover") then TT.failAt = t end
 end
 
--- (2.9.20) A driver I know from another's table only, whose proof I have saved (Net.Vig), is asked at once, not at one of the next
--- turns: only their own D brings the mark, the price and the place in the order that go with it. One a second, each once in K.OPEN_SKIP s.
-local function askSaved(t)
-	local best
-	for key, d in pairs(W.drivers) do
-		if d.told and L.told[key] and not L.old[key] and d.state ~= "paused" and (not best or key < best.key) then
-			local q = base().fb.qAt[key]
-			if not (q and t - q < K.OPEN_SKIP) and usable(key, t) and vig("saved", key) then
-				best = { key = key, name = d.name, addr = d.addr or d.name }
-			end
-		end
-	end
-	if best then askTurn(best, t, "saved") end
-end
-
 -- Every second while the window is open and turns are on.
 local function turnStep(t)
 	local fb = base().fb
@@ -623,7 +588,6 @@ local function turnStep(t)
 		TT.rest = nil
 	end
 	if TT.freshAt then fillSoon(t) end
-	askSaved(t)
 	if t >= TT.nextAt then
 		-- every K.UNKNOWN_EVERY-th turn asks a name of unknown version instead (and any turn with nobody else to ask); a
 		-- confirm turn is no such turn and is not counted: rows are waiting for a table

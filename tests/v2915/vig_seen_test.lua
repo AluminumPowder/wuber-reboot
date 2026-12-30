@@ -305,7 +305,8 @@ test("vig seen: a driver I asked for the proof is not one met on another channel
 	word.chat, word.price = "WHISPER", 7000
 	V.hear(w, r, GOLD, word)
 	w:advance(3)
-	eq(W.drivers[W.Key(GOLD)].via, "WHISPER", "the answer is their row")
+	eq(W.drivers[W.Key(GOLD)].price, 7000, "the answer is in their row")
+	eq(W.drivers[W.Key(GOLD)].via, "CHANNEL", "which stays the one heard on the channel (3.0.0)")
 	eq(spread.status().stats.found, 0, "met by my own question")
 	eq(spread.trouble(), false, "the first names are fine")
 	V.hear(w, r, SECOND, { chat = "WHISPER" })

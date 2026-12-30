@@ -15,7 +15,7 @@
 --   W.RealmClaimTag, W.HeardRealmClaim, W.RealmClaims, W.ResetRealmClaims (2.9.0: realm type learned from other players, D field 32, Q field 9),
 --   W.GlowTier, W.GlowOf (2.9.0 GLOW UP: a driver's tier as heard),
 --   W.Unchecked, NETK.{REACH_AGAIN,REACH_SETTLE,REACH_SILENT,REACH_SAVED}, Mod.bounced, Mod.reached, Mod.restoreReach (2.9.14: whom my whispers get to),
---   Mod.list, Mod.waiting, Mod.waitsFor, Mod.takenBack, W.AskingDrivers, NETK.{REACH_GATE,REACH_HOLD,REACH_MOSTLY,REACH_TOLD,REACH_OPEN,REACH_QUEUE} (2.9.15: the one way onto the list), Mod.toldFirst, NETK.REACH_FIRST (2.9.21),
+--   Mod.list, Mod.waiting, Mod.waitsFor, Mod.takenBack, W.AskingDrivers, NETK.{REACH_GATE,REACH_HOLD,REACH_MOSTLY,REACH_TOLD,REACH_OPEN,REACH_QUEUE} (2.9.15: the one way onto the list), Mod.toldFirst, NETK.REACH_FIRST (2.9.21), Mod.checking (3.0.0),
 --   W.InMyGuild, W.GuildRideWith (2.8.2: "Guild rides on the house", D field 31), NETK.{PRICE_SETTLE,PRICE_SLIP,PRICE_KEEP,RIDER_KEEP,PUSH_MAX,REPLY_QUIET,REPLY_CAP,STAGGER_MAX,BOOKED_FOR,DRIVER_TTL_WHISPER,PRICE_GRACE_WHISPER}
 -- Internals: glowRow, otherType, askerBooked, beaconFor, chanFlag, dangerLevel, heardBeacon, heardPing, heardWhisperPing, impl, tickBeacon,
 --   tickPass (the passphrase flag to whisper riders riding with us), whisperBeacon; hook slots noteOnline (set by Net.Favourites), noteDirectory (Net.Discovery),
@@ -664,7 +664,7 @@ end
 --   (2.9.24) a driver who says a type while mine is not known or in doubt
 --   for 30 minutes after a driver bounced who had just been heard (Reach.doubt): everybody listed whom nothing vouches for
 -- They are listed all the while; until that question went and brought no such line, the row stands behind the others in what Wuber
--- offers (W.Unchecked, Net.DriverList; never a driver with a proven mark or a favourite). A name that bounced is listed again when a whisper gets there:
+-- offers (W.Unchecked, Net.DriverList; never a favourite). A name that bounced is listed again when a whisper gets there:
 -- their next word on the channel gets them asked, it lists nobody by itself, also after a /reload (W.db.unreached). Who was only
 -- logged out answers at once; a driver of another type never does.
 -- (2.9.15) A driver I know from another driver's word alone (their table, or their D for the other channel name) says neither a
@@ -726,22 +726,20 @@ end
 function Reach.askTold(key, t)
 	if W.net.cantSend or (TransportMod.kRoom and not TransportMod.kRoom()) then return false end
 	if Reach.queued(key, t) then return true end
-	local V = W.Mod("Net.Vig")
-	-- (3.0.0: one whose proof I have saved goes in a room of its own; no Net.Vig after a /reload from before 2.9.6)
-	local own, n = V.savedRoom and V.savedRoom(key, t), 0
+	local n = 0
 	for k, row in pairs(Reach.wait) do if row.told and Reach.queued(k, t) then n = n + 1 end end
-	if n >= NETK.REACH_QUEUE and not own then return false end
+	if n >= NETK.REACH_QUEUE then return false end
 	local D, sent = W.Mod("Net.Discovery"), fb.toldSent
 	D.capLeft(sent, t, 0, 70) -- (drops the old ones, as below)
 	D.capLeft(fb.reachSent, t, 0, 70)
 	if D.mapOnly() and (not D.mapHolds() or D.mapListens() or Reach.mostly(t) or #sent >= NETK.REACH_MAP) then return false end
 	local left = math.min(D.capLeft(fb.qSent, t, NETK.Q_CAP, 70) - 4, NETK.REACH_TOLD) - #sent
-	if left <= 0 and not own and (t - D.round.lastOpen >= 60 or #fb.qSent + #fb.reachSent + #sent >= NETK.REACH_OPEN) then return false end
+	if left <= 0 and (t - D.round.lastOpen >= 60 or #fb.qSent + #fb.reachSent + #sent >= NETK.REACH_OPEN) then return false end
 	local addr = Reach.wait[key].addr
-	Reach.wait[key].first = own or #sent < NETK.REACH_FIRST and not Reach.mostly(t)
+	Reach.wait[key].first = #sent < NETK.REACH_FIRST and not Reach.mostly(t)
 	if not W.SendTo(addr, "Q", unpack(qArgs())) then return false end
 	fb.reachPingAt[key], fb.qAt[key], fb.qAddr[key] = t, t, addr
-	if own then V.savedAsked(t) else sent[#sent + 1] = t end
+	sent[#sent + 1] = t
 	return true
 end
 
@@ -757,22 +755,24 @@ function Mod.toldFirst(target, queue, at)
 	while at > 1 do
 		local it = queue[at - 1]
 		local key = it.kind == "Q" and it.chan == "WHISPER" and W.Key(it.target)
-		if not key or W.drivers[key] or Reach.wait[key] or W.IsVig(key) or W.IsFav(key) then break end
+		if not key or W.drivers[key] or Reach.wait[key] or W.IsFav(key) then break end
 		at = at - 1
 	end
 	return at
 end
 
--- Whether a whisper of mine went to key after the last bounce and was not answered "No player named" for `secs`.
+-- Whether a whisper of mine went to key after the last bounce and was not answered "No player named" for `secs`. (3.0.0) A question
+-- for a VIG proof alone (Net.Vig) is none: it vouches for nobody.
 function Reach.through(key, t, secs)
 	local out = fb.whispered[key]
+	if out and out == fb.proofOut[key] then out = fb.proofWas[key] end
 	return out ~= nil and out > (fb.bounceAt[key] or -1) and t - out >= secs
 end
 
 function Reach.tick()
 	Reach.on = false
 	local t = now()
-	local back, own, first, later, there = {}, {}, {}, {}, {} -- (who is back, a proven mark or a favourite, those nothing vouches for, the rest)
+	local back, own, first, later, there = {}, {}, {}, {}, {} -- (who is back, a favourite, those nothing vouches for, the rest)
 	local told, list, driving = {}, {}, Reach.driving() -- (passed on: to be asked; to be listed now)
 	for key, row in pairs(Reach.wait) do
 		local d, m = W.drivers[key], fb.unreached[key]
@@ -793,7 +793,7 @@ function Reach.tick()
 			elseif not Reach.through(key, t, 0) and t >= (row.due or 0) then back[#back + 1] = { key = key, addr = m.word[1], m = m } end
 		elseif not d or d.whisperAt or Reach.through(key, t, NETK.REACH_SETTLE) then Reach.wait[key] = nil
 		elseif not Reach.through(key, t, 0) then
-			local to = (W.IsVig(key) or W.IsFav(key)) and own or row.mark and first or later
+			local to = W.IsFav(key) and own or row.mark and first or later
 			to[#to + 1] = d
 		end
 	end
@@ -811,11 +811,8 @@ function Reach.tick()
 			local row = Reach.wait[key]
 			if not row.shown and (W.net.cantSend or not fb.unreached[key] and (open or t - row.at >= NETK.REACH_HOLD)) then row.shown, list[#list + 1] = true, key end
 		end
-		-- (one whose proof I have saved, a favourite, then in an order of each player's own, so that not everybody asks the same few)
-		local kept, Vig = {}, W.Mod("Net.Vig")
-		if Vig.saved then for _, key in ipairs(told) do kept[key] = Vig.saved(key) end end
+		-- (a favourite, then in an order of each player's own, so that not everybody asks the same few)
 		table.sort(told, function(a, b)
-			if kept[a] ~= kept[b] then return kept[a] end
 			if W.IsFav(a) ~= W.IsFav(b) then return W.IsFav(a) == true end
 			local ta, tb = W.TieRank(a), W.TieRank(b)
 			if ta ~= tb then return ta < tb end
@@ -935,6 +932,8 @@ function Mod.takenBack(key, from)
 	for i = #row.by, 1, -1 do if not from or row.by[i][1] == from then table.remove(row.by, i) end end
 	if #row.by == 0 and not row.shown then Reach.wait[key] = nil end
 end
+-- Whether a question to key is still to go or to settle (Net.Vig: no question for a proof until then).
+function Mod.checking(key) return Reach.wait[key] ~= nil end
 -- Whether drivers I was told of are being asked and not listed yet: an empty list is no "nobody" then.
 function W.AskingDrivers()
 	for _, row in pairs(Reach.wait) do if row.told and not row.shown then return true end end
@@ -1048,6 +1047,14 @@ function Mod.restoreReach()
 end
 
 function heardBeacon(addr, name, key, f, proto, via, viaComm)
+	-- (3.0.0) A D that only answers my question for their VIG proof: what it says of the offer counts, but it lists nobody and is no newer word
+	-- of theirs: a driver without a mark would not have been asked. since: the row's own times, put back below
+	local vig, since = W.Mod("Net.Vig"), nil
+	if via == "WHISPER" and vig.answers and vig.answers(key) then
+		since = W.HeardDriver(key)
+		if not since or since.told then return end
+		since = { heard = since.heard, via = since.via, viaComm = since.viaComm }
+	end
 	fb.unconfirmed[key] = nil -- the driver himself: confirmed (or filtered out below)
 	if via == "WHISPER" or fromMyServer(f[32]) then Reach.back(key)
 	elseif Reach.out(key, addr, { addr, name, key, f, proto, via, viaComm }) then W.LogState("driver.left-out", "whispers-to-them-bounce", key, nil, "out:" .. key) return end
@@ -1115,11 +1122,10 @@ function heardBeacon(addr, name, key, f, proto, via, viaComm)
 	d.viaComm = (d.via == "CHANNEL" and viaComm) and true or nil -- last heard over the Wuber community
 	if Mod.scaleHeard then Mod.scaleHeard(d, f, d.via) end -- (2.6.5 Net.ChannelScale: field 27, the row's channel life)
 	if d.via == "WHISPER" then
-		d.whisperAt = d.heard
-		fb.answeredAt[key] = d.heard
+		if not since then d.whisperAt, fb.answeredAt[key] = d.heard, d.heard end
 		if f[14] == "1" then fb.peerOnChanAt = d.heard end
 	end
-	fb.lastBeacon[key] = { state = d.state, dest = d.dest, at = d.heard, tag = f[32], hears = f[14] }
+	fb.lastBeacon[key] = { state = d.state, dest = d.dest, at = since and since.heard or d.heard, tag = f[32], hears = f[14] }
 	-- heard from the driver himself: may go in a K (only a client that says its version: a test
 	-- double or anything that doesn't is never passed on)
 	d.unlisted = f[16] == "0" or nil -- opted out of the starter list (Settings)
@@ -1160,6 +1166,7 @@ function heardBeacon(addr, name, key, f, proto, via, viaComm)
 	d.onCall = f[24] == "1" or nil
 	-- 2.6.3: field 25 "1" claims the VIG mark; 2.9.6: field 34 "1" says the driver holds the proof (Net.Vig)
 	if W.VigHeard then W.Safe("vig", W.VigHeard, key, f[25], d, f[34]) end
+	if since then d.heard, d.via, d.viaComm = since.heard, since.via, since.viaComm end
 	-- 2.9.0: field 30 = GLOW UP, one character ("1".."9" bars, "X" SUPERNOVA, "0" switched off); absent (an older driver,
 	-- nothing lit) or anything else: nil. The tier is worked out once here, not per repaint.
 	local glow = f[30]
@@ -1178,7 +1185,7 @@ function heardBeacon(addr, name, key, f, proto, via, viaComm)
 	Mod.standHeard(d, viaComm)
 	d.saidType = theirs -- (their own word alone)
 	d.ruleset = theirs or W.RulesetSure() -- (2.8.2: a guess is never saved beside a driver: the Helper sends these on)
-	if d.ver then
+	if d.ver and not since then
 		fb.direct[key] = { name = name, at = d.heard, ruleset = d.ruleset, said = theirs ~= nil or nil }
 		rememberSeen(key, name, addr, d.ruleset, d.unlisted, d.destOk and d.dest or nil, theirs ~= nil)
 		if d.state == "open" and W.HourLog then W.HourLog.HeardDriver(key) end
@@ -1194,7 +1201,6 @@ function heardBeacon(addr, name, key, f, proto, via, viaComm)
 	local ride = W.ride
 	if type(ride) == "table" and ride.driverKey == key then ride.showPass = d.showPass == true or nil end
 	-- (2.9.9: does it fit the version it names? Only a D that got this far is judged: it takes the row, W.IsHidden says which)
-	local vig = W.Mod("Net.Vig")
 	if vig.fit then W.Safe("vig", vig.fit, key, addr, f, viaComm) end
 	if W.IsHidden(key) then
 		-- kept aside: no card, pin, toast or nameplate badge

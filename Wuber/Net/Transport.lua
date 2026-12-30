@@ -12,7 +12,8 @@
 --   Mod.queuedFor(kind, key) (Net.Flights: is there room for a flight price, is one still waiting for this player),
 --   Mod.namesLeft(key, text) (set by Net.Discovery: called when a whispered K has left for that player), Mod.proofWanted(key, text)
 --   (set by Net.Vig: the text of a question to that player, which may ask for their proof as well), Mod.proofNow (set by
---   Net.Vig while it sends a proof that is an answer by itself) and Mod.proofWaits() (whether one of these is still here),
+--   Net.Vig while it sends a proof that is an answer by itself), Mod.proofAsk (3.0.0, the same while it asks for a proof alone: that
+--   question goes behind all the others and vouches for nobody) and Mod.proofWaits() (whether one of these is still here),
 --   Mod.hereNow(key) (Net.Base: a word from that player, so a remembered "offline" is over)
 -- Internals: COALESCE, ROUTE, transmitRoute, enqueue, hideInvitePopup, money, whisperKind, ASK / ask (the "can this player be whispered?"
 --   check before a hidden whisper; Mod.ASK holds its numbers, Mod.ask its state; counters W.net.notSent, W.net.askSilent),
@@ -507,6 +508,11 @@ local function transmit(item)
 		-- even a refused whisper may still bring "No player named" back
 		local key = W.Key(target)
 		if key then
+			if item.proof then -- (3.0.0: Net.Beacons Reach.through looks past it)
+				local was = fb.whispered[key]
+				if was ~= fb.proofOut[key] then fb.proofWas[key] = was end
+				fb.proofOut[key] = now()
+			end
 			fb.whispered[key] = now()
 			if ask.pendingTest[key] and ask.noteTest then ask.noteTest(key) end
 		end
@@ -520,7 +526,7 @@ local function transmit(item)
 			W.net.cantSend = false
 			W.Fire("NETWORK", W.OnNetwork())
 		end
-		if item.chan == "WHISPER" then noteOut(item) end
+		if item.chan == "WHISPER" then noteOut(item) elseif item.kind == "Q" then fb.askedAll = now() end
 		if orderKey then ORDER.out[orderKey] = { n = order, at = now() } end
 		if item.chan == "CHANNEL" and BaseMod.channelSent then BaseMod.channelSent(true, item.onName or W.CHANNEL, item.onName ~= nil, item.kind) end
 	else
@@ -730,6 +736,8 @@ local function enqueue(chan, target, kind, text, coalesce, done, urgent, route, 
 			if item.coalesce == coalesce and item.chan == chan then
 				if urgent and (item.prio or 3) > 2 then
 					stale = item
+				elseif item.proof and not Mod.proofAsk then
+					table.remove(queue, i) -- (3.0.0: an ordinary question takes the place it has without that one)
 				else
 					item.text, item.kind, item.target, item.tries = text, kind, target, 0
 					return true
@@ -754,8 +762,9 @@ local function enqueue(chan, target, kind, text, coalesce, done, urgent, route, 
 	if W.RINGS_ON then item.ord = W.Mod("Net.RingBudget").order(item) end -- rings
 	if kind == "VG" and Mod.proofNow then item.ord = prio end -- (2.9.15 Net.Vig: this proof is the answer, no D goes with it)
 	if Mod.callNow and prio == 2 then item.ord = prio - 0.5 end -- (3.0.0 Net.Call: who called waits for this one; the news for others goes behind it)
+	if kind == "Q" and Mod.proofAsk then item.proof, item.ord = true, prio + 0.5 end -- (3.0.0 Net.Vig: for a proof alone, behind every other question)
 	local ord = item.ord
-	local late = ord > prio -- (names for a peer: the first thing to wait and to give way)
+	local late = ord > prio -- (names for a peer, a question for a proof alone: the first thing to wait and to give way)
 	local first = isBeacon or chan == "CHANNEL" and kind == "Q" and prio == 2 -- (ahead of the whispers that wait)
 	if prio == 4 then
 		local low = 0
@@ -959,8 +968,10 @@ local function deliver(key, target, items, offline)
 		ask.pendingTest[key] = now() + ASK.TEST_KEEP
 	end
 	for i, it in ipairs(items) do
+		Mod.proofAsk = it.proof
 		if not enqueue("WHISPER", it.target, it.kind, it.text, it.coalesce) and i == 1 then ask.pendingTest[key] = nil end
 	end
+	Mod.proofAsk = nil
 end
 
 -- Our first whisper to a player the game called offline has gone out: the game's line must follow soon.
@@ -1074,11 +1085,11 @@ function W.SendTo(name, kind, ...)
 	if h then
 		for _, it in ipairs(h.items) do
 			if coalesce and it.coalesce == coalesce then
-				it.text, it.kind, it.target = text, kind, target
+				it.text, it.kind, it.target, it.proof = text, kind, target, Mod.proofAsk
 				return true
 			end
 		end
-		h.items[#h.items + 1] = { target = target, kind = kind, text = text, coalesce = coalesce }
+		h.items[#h.items + 1] = { target = target, kind = kind, text = text, coalesce = coalesce, proof = Mod.proofAsk }
 		ask.heldN = ask.heldN + 1
 		return true
 	end
@@ -1087,10 +1098,10 @@ function W.SendTo(name, kind, ...)
 	local f = ask.fresh[guid]
 	if f and now() - f.at <= ASK.KEEP then
 		if not f.offline then return enqueue("WHISPER", target, kind, text, coalesce) end
-		deliver(key, target, { { target = target, kind = kind, text = text, coalesce = coalesce } }, true)
+		deliver(key, target, { { target = target, kind = kind, text = text, coalesce = coalesce, proof = Mod.proofAsk } }, true)
 		return true
 	end
-	h = { guid = guid, target = target, items = { { target = target, kind = kind, text = text, coalesce = coalesce } } }
+	h = { guid = guid, target = target, items = { { target = target, kind = kind, text = text, coalesce = coalesce, proof = Mod.proofAsk } } }
 	ask.held[key] = h
 	ask.heldN = ask.heldN + 1
 	listen()

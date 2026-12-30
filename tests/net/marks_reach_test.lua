@@ -349,21 +349,22 @@ local function tableFrom(w, r, from, names)
 	w:inject(from, r.W.Encode("Z", unpack(fields)), "WHISPER", r)
 end
 
-test("marks kept: a driver known from a table only, whose proof is saved, is asked first and at once: gold within ten seconds, nothing on the table's word", function()
-	for seed = 1, 3 do
+-- (3.0.0: until then such a driver was asked first and at once)
+test("marks kept: a driver known from a table only, whose proof is saved, is asked in the same turn as without it; gold only on their own word, and at once then", function()
+	local function scene(seed, held)
 		local w = T.newWorld({ seed = seed })
 		local r = R.rider(w, ME, { rewrite = R.onLists, packed = true, turn = true })
 		V.use(r.W)
 		w:splitChannel(r, "lonely")
 		r.W.Mod("Net.Rings").K.MIN_VER = r.W.VERSION
-		r.W.db.vigKept = { [r.W.RulesetKnown()] = { [r.W.Key(GOLD)] = { p = (V.proof(GOLD)), by = GOLD, at = r.env.time() } } }
+		if held then r.W.db.vigKept = { [r.W.RulesetKnown()] = { [r.W.Key(GOLD)] = { p = (V.proof(GOLD)), by = GOLD, at = r.env.time() } } } end
 		T.settle(w)
 		local names, TELLER = { "Ann Told", "Bea Told", "Cyd Told", "Dot Told", GOLD, "Eve Told", "Fay Told" }, "Pop Teller"
 		for _, n in ipairs(names) do w:addBot(n, { spot = "Ratchet" }) end
 		w:addBot(TELLER, { spot = "Ratchet" })
 		V.hear(w, r, TELLER, { ver = r.W.VERSION, chat = "WHISPER" })
 		r.W.UI.Toggle(true)
-		local told, asked, others, gold = nil, nil, 0, nil
+		local told, asked, order, gold = nil, nil, {}, nil
 		local seen = #T.msgs(w, "Q", ME, "WHISPER")
 		for t = 1, 90 do
 			w:advance(1)
@@ -372,27 +373,32 @@ test("marks kept: a driver known from a table only, whose proof is saved, is ask
 				told = told or t
 				eq(r.W.IsVig(GOLD), false, "no gold on the table's word")
 			end
-			if told and not gold and r.W.IsVig(GOLD) then gold = t end
+			if asked and not gold and r.W.IsVig(GOLD) then gold = t end
 			local qs = T.msgs(w, "Q", ME, "WHISPER")
 			for i = seen + 1, #qs do
 				if qs[i].target == TELLER and not told then
 					tableFrom(w, r, TELLER, names)
-				elseif qs[i].target == GOLD then
-					asked = asked or t
-					V.hear(w, r, GOLD, { flag = "1", held = "1", chat = "WHISPER", ver = r.W.VERSION })
-				elseif told and not asked and qs[i].target ~= TELLER then
-					others = others + 1
+				elseif not asked then
+					order[#order + 1] = t .. " " .. qs[i].target
+					if qs[i].target == GOLD then
+						asked = t
+						if held then V.hear(w, r, GOLD, { flag = "1", held = "1", chat = "WHISPER", ver = r.W.VERSION }) end
+					end
 				end
 			end
 			seen = #qs
 			if gold then break end
 		end
-		local tag = "seed " .. seed .. ": "
-		ok(told, tag .. "setup: listed from the table")
-		ok(asked and asked - told <= 4, tag .. "asked " .. tostring(asked and asked - told) .. " s after the table")
-		eq(others, 0, tag .. "other told drivers asked before")
-		ok(gold and gold - told <= 10, tag .. "gold " .. tostring(gold and gold - told) .. " s after the table")
 		T.clean(w)
+		return told, asked, table.concat(order, ", "), gold
+	end
+	for seed = 1, 3 do
+		local tag = "seed " .. seed .. ": "
+		local _, _, plain = scene(seed, false)
+		local told, asked, order, gold = scene(seed, true)
+		ok(told and asked, tag .. "setup: listed from the table and asked")
+		eq(order, plain, tag .. "whom the rider asks until then, and when")
+		ok(gold and gold - asked <= 10, tag .. "gold " .. tostring(gold and gold - asked) .. " s after their own word")
 	end
 end)
 
@@ -425,44 +431,44 @@ local function busyOpening(held, names, secs, gate)
 		for i = from + 1, #qs do at[qs[i].target] = at[qs[i].target] or t end
 		from = #qs
 	end
-	for _, n in ipairs(names) do ok(r.W.drivers[r.W.Key(n)] and r.W.drivers[r.W.Key(n)].told, "setup: " .. n .. " is listed from the table") end
+	if not gate or secs > NETK.REACH_HOLD then for _, n in ipairs(names) do ok(r.W.drivers[r.W.Key(n)] and r.W.drivers[r.W.Key(n)].told, "setup: " .. n .. " is listed from the table") end end
 	T.clean(w)
 	return at
 end
 
--- (3.0.0) The questions of a busy opening use up the 16 of the shared room in 25 s; one to a driver whose proof is saved waited for them, until
--- 72 s after the opening, and so did the gold.
-test("marks kept: a driver whose proof is saved is asked at once also when the opening's questions have used up the minute", function()
+-- (3.0.0: until then they had a room of their own, three questions in 70 s)
+local function same(a, b, names, what)
+	for _, n in ipairs(names) do eq(a[n], b[n], what .. n .. " is asked at") end
+end
+test("marks kept: a driver whose proof is saved waits like the others when the opening's questions have used up the minute", function()
 	local names = { "Ann Told", "Bea Told", GOLD, "Dot Told", "Eve Told" }
 	for _, gate in ipairs({ true, false }) do
-		local at, how = busyOpening({ GOLD }, names, 45, gate), gate and "not listed yet: " or "listed: "
-		ok(at[GOLD] and at[GOLD] <= 4, how .. "asked " .. tostring(at[GOLD]) .. " s after the table")
-		for _, n in ipairs(names) do ok(n == GOLD or (at[n] or 99) > at[GOLD], how .. n .. " is asked before: " .. tostring(at[n])) end
+		local how = gate and "not listed yet: " or "listed: "
+		same(busyOpening({ GOLD }, names, 45, gate), busyOpening({}, names, 45, gate), names, how)
 	end
 end)
 
-test("marks kept: the room for drivers whose proof is saved is small: three questions in 70 s, however many are saved", function()
+test("marks kept: there is no room of its own for drivers whose proof is saved, however many are saved", function()
 	local held = { "Ann Told", "Bea Told", "Cyd Told", "Dot Told", "Eve Told", "Fay Told" }
 	for _, gate in ipairs({ true, false }) do
-		local n = 0
-		for _ in pairs(busyOpening(held, held, 8, gate)) do n = n + 1 end
-		eq(n, 3, (gate and "not listed yet" or "listed") .. ": asked at once")
+		local with, without = busyOpening(held, held, 8, gate), busyOpening({}, held, 8, gate)
+		same(with, without, held, gate and "not listed yet: " or "listed: ")
+		if gate then eq(next(with), nil, "the minute is used up: nobody is asked at once") end
 	end
 end)
 
--- (3.0.0) A driver with a mark is asked for their own word by nearly every rider: 24 of 100 of their whispers were tables for riders who had
--- their row, which any other driver could have sent, while others waited a minute for that row.
--- Whom `turns` table questions of a rider's go to who has heard `others` more drivers. told: the marked one is known from a table.
-local function tablesAsked(others, turns, told)
+-- Whom `turns` table questions of a rider's go to who has heard `others` more drivers. told: the marked one is known from a table. plain: they
+-- have no mark.
+local function tablesAsked(others, turns, told, plain)
 	local w = T.newWorld({ seed = 3 })
 	local r = R.rider(w, ME, { rewrite = R.onLists, packed = true, turn = true })
 	w:splitChannel(r, "lonely")
 	r.W.Mod("Net.Rings").K.MIN_VER = r.W.VERSION
 	T.settle(w)
-	V.hear(w, r, GOLD, { ver = r.W.VERSION, chat = "WHISPER", flag = "1", held = "1" })
+	V.hear(w, r, GOLD, { ver = r.W.VERSION, chat = "WHISPER", flag = plain and "" or "1", held = plain and "" or "1" })
 	for i = 1, others do V.hear(w, r, "Near " .. string.char(64 + i) .. "a", { ver = r.W.VERSION, chat = "WHISPER" }) end
 	local TT, key, fb = r.W.Mod("Net.RingTurn").TT, r.W.Key(GOLD), r.W.Mod("Net.Base").fb
-	ok(r.W.drivers[key] and r.W.Mod("Net.Vig").says(key), "setup: they say that they have a mark")
+	ok(r.W.drivers[key] and (marks(r)[key] ~= nil and marks(r)[key].held or false) == not plain, "setup: whether they say that they have a mark")
 	if told then r.W.drivers[key] = nil end
 	r.W.UI.Toggle(true)
 	w:advance(1)
@@ -491,14 +497,14 @@ local function tablesAsked(others, turns, told)
 	return n, gold
 end
 
-test("marks reach: a table is asked of the other drivers, not of the one with a mark whose own word I hold", function()
-	local n, gold = tablesAsked(4, 12)
-	ok(n >= 12, "setup: table questions went: " .. n)
-	eq(gold, 0, "to the one with a mark, of " .. n)
-	n, gold = tablesAsked(0, 3)
-	ok(gold >= 3, "nobody else is there: they are asked (" .. gold .. " of " .. n .. ")")
-	n, gold = tablesAsked(4, 40, true)
-	ok(gold >= 1, "known from a table alone: asked like the others, it brings their own word (" .. gold .. " of " .. n .. ")")
+test("marks reach: a driver with a mark is asked for a table as often as the same driver without one", function()
+	for _, c in ipairs({ { 4, 40 }, { 0, 3 }, { 4, 40, true } }) do
+		local n, gold = V.apart(1, tablesAsked, c[1], c[2], c[3])
+		local n2, gold2 = V.apart(1, tablesAsked, c[1], c[2], c[3], true)
+		local tag = c[1] .. " others" .. (c[3] and ", known from a table" or "") .. ": "
+		ok(n >= 3 and gold >= 1, tag .. "setup: table questions went, some to them: " .. gold .. " of " .. n)
+		eq(gold .. " of " .. n, gold2 .. " of " .. n2, tag .. "with a mark and without")
+	end
 end)
 
 test("marks kept: while the window is open a favourite is asked before their channel row lapses, and stays listed by their own answer; one with the mark lapses like the others", function()
@@ -514,7 +520,8 @@ test("marks kept: while the window is open a favourite is asked before their cha
 		r.W.db.favs[r.W.Key(FAV)] = true
 		local function say(name, chat) V.hear(w, r, name, { flag = name == GOLD and "1" or "", held = name == GOLD and "1" or "", chat = chat, ver = r.W.VERSION }) end
 		for _, n in ipairs(all) do say(n) end
-		r.W.WhisperRound = function() end -- (the window's own rounds are off here: only the question before the end counts)
+		r.W.WhisperRound = function() end -- (the window's own rounds and table questions are off here: only the question before the end counts)
+		r.W.Mod("Net.Discovery").mapMay = function() return false end
 		local seen, n, off = #T.msgs(w, "Q", ME, "WHISPER"), {}, {}
 		for t = 1, 400 do
 			w:advance(1)

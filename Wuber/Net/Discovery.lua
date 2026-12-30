@@ -1564,6 +1564,8 @@ local function pruneFallback(t)
 	end
 	older(fb.chanHeard, 600)
 	older(fb.whispered, 60)
+	older(fb.proofOut, 60)
+	older(fb.proofWas, 60)
 	older(fb.qAt, 1800)
 	older(fb.answeredAt, 1800)
 	older(fb.lastBeacon, 330)
@@ -1716,7 +1718,7 @@ end
 -- is open, she is a favourite or at a watched place, or this is a founder's client. An open driver answers with her D and
 -- stays; a closed one does not answer, and her row lapses when it always did: no row lives longer than before unless the
 -- driver herself said she is open. A ring member (her row is the ring's) and a row told by another driver are not asked.
--- (2.9.20) While the window is open, a favourite or a driver with a mark who was heard on the channel is asked in the same way, before
+-- (2.9.20) While the window is open, a favourite who was heard on the channel is asked in the same way, before
 -- the row lapses: a channel left behind, or a D that did not come, else left them to what other drivers' tables say.
 NETK.KEEP_ASK = 90
 NETK.KEEP_LOOK = 5 -- seconds between two looks for such rows

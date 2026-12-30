@@ -522,15 +522,14 @@ local function dropAll()
 end
 
 -- The drivers met on a stop: not known before, their own whisper came after a question of ours there, and nobody asked them by
--- whisper. (2.9.15: a question for their VIG proof is one as well; Net.Vig keeps those.)
+-- whisper. (A D that came for a question for their VIG proof changes neither of these: Net.Beacons heardBeacon.)
 local function noteMet(t)
 	if next(S.ids) == nil then return end
-	local from, asked, proofAsked = t, BaseMod.fb.qAt, W.Mod("Net.Vig").askedAt
+	local from, asked = t, BaseMod.fb.qAt
 	for _, r in pairs(S.ids) do from = math.min(from, r.at) end
 	for key, d in pairs(W.drivers) do
 		if type(d) == "table" and not d.told and d.via == "WHISPER" and not S.met[key] and not (S.known and S.known[key])
-			and (d.whisperAt or 0) >= from and t - (asked[key] or -1e9) > 60
-			and t - (proofAsked and proofAsked(key) or -1e9) > 60 then
+			and (d.whisperAt or 0) >= from and t - (asked[key] or -1e9) > 60 then
 			S.met[key], S.foundAt = t, t
 			S.stats.found = S.stats.found + 1
 		end

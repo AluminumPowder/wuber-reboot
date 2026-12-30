@@ -94,7 +94,7 @@ quiet/other_addon_summon_test 11
 
 # Paying: what is owed, the trade window and tips
 money265/* 8
-v300/* 818
+v300/* 828
 crew/one_sign_300_test 17
 crew/trial_clicker_test 5
 crew/clicker_window_300_test 14
