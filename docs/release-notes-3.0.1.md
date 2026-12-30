@@ -11,6 +11,7 @@ Paste everything below the line into the CurseForge changelog box for version 3.
 
 ### Changed
 - **VIG is only a look:** if Wuber can't confirm a driver's VIG mark, the driver is listed like everybody else, just without the gold look.
+- **1g is the lowest fare for everyone:** drivers asking less than 1g are no longer shown to riders. WUBER HOUR keeps its own lower price.
 
 Coming from a version older than 3.0.0? Close the game completely and start it again once after updating.
 
