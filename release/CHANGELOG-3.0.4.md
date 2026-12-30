@@ -5,6 +5,7 @@
 - **You can see that you gave it:** the rider's row turns gold with a gift on it, and your chat says that the gift was given and whether the rider has been told.
 - **See where you are going:** the place you picked is now the largest line on the summon button, so a wrong place is easy to spot before you press it.
 - **Quiet thank-yous:** a new switch in Settings, Driving, Alerts turns off the alerts for riders who only say thank you. Requests, payments and problems still reach you.
+- **Back in sight sooner:** when you stop and open twice in a row with a long queue, riders see you open again at once, not half a minute later.
 
 ### Changed
 - **One group, one turn:** drivers who are in the same group now take one turn between them when prices are close.
