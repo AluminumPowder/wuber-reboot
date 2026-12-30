@@ -302,7 +302,7 @@ test("ui.rider.worldmap: driver pins (merged per place, top three tagged), a pin
 	gad:Click()
 	ok(got and got[1] == "book" and got[2] == "Gadgetzan", "the list of the place, not one of its two drivers")
 	got = nil
-	rat:Click()
+	r:clickOn(rat)
 	W.UI.Show = old
 	ok(got and got[1] == "confirm" and got[2] == W.Key(T.BOB), "Confirm for the one driver of the pin")
 	clean(w)
