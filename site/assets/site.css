@@ -137,6 +137,11 @@ a.card:hover::after{background-position:-20% 0}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
 .duo-shots{display:flex;gap:16px;justify-content:center;margin-top:26px}
 .duo-shots .shot{width:min(220px,46%)}
+.looks{margin:0 0 34px}
+.looks picture,.looks img{display:block}
+.looks picture img{width:100%;height:auto}
+.looks .duo-shots{margin-top:34px;gap:40px}
+.looks .duo-shots .shot{width:min(260px,44%)}
 /* dispatch preview */
 .dispatch-row{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:32px;align-items:start}
 .dispatch{display:grid;grid-template-columns:1.15fr .85fr;gap:24px;align-items:start}
