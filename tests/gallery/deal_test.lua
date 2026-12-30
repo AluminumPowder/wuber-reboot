@@ -75,11 +75,37 @@ test("layout deal: shares that are not the whole run are no answer", function()
 	eq(judge(function(said) said[1][6], said[2][6] = "none", "none" end), nil, "only declared screens were asked for: no tour")
 end)
 
-test("layout deal: the same shots and the same problems, whole or in three processes", function()
+test("layout deal: half of the shares, the other half on another runner: each half proves its own and writes down what it took", function()
+	local new = dofile(root .. "/tests/layout/deal.lua")
+	local function half(a, b, said, took)
+		local J = new(4, a, b)
+		J.expect("run")
+		for _, s in ipairs(said) do J.says("run", unpack(s)) end
+		for _, s in ipairs(took) do J.took("run", s) end
+		return (J.problems())[1], J.record()
+	end
+	local one = { { "1/4", 1, 4, 3, 0, "here" }, { "2/4", 2, 4, 3, 1, "-" } }
+	local two = { { "3/4", 3, 4, 3, 1, "-" }, { "4/4", 4, 4, 3, 1, "-" } }
+	local why, record = half(1, 2, one, { "a" })
+	eq(why, nil, "the first half")
+	eq(table.concat(record, "|"), "SHARE\trun\t1\t4\t3\t0\there|SHARE\trun\t2\t4\t3\t1\t-|TRIED\trun\ta", "what tools/ci-layout-join.py reads")
+	eq((half(3, 4, two, { "b", "c" })), nil, "the second half: the tour is the first one's")
+	local function bad(want, ...)
+		local w = half(...)
+		ok(w and w:find(want, 1, true), want .. ": " .. tostring(w))
+	end
+	bad("1 of its 2 shares answered", 3, 4, { two[1] }, { "b" })
+	bad("took 1 of the 3", 3, 4, two, { "b" })
+	bad("not for here", 1, 2, { one[1], two[1] }, { "b" })
+	bad("the tour ran in 0 shares", 1, 2, { { "1/4", 1, 4, 3, 0, "-" }, one[2] }, { "a" })
+	bad("the tour ran in 1 shares", 3, 4, { { "3/4", 3, 4, 3, 1, "here" }, two[2] }, { "b", "c" })
+end)
+
+test("layout deal: the same shots and the same problems, whole or in three processes or in two halves", function()
 	local out = {}
-	for _, how in ipairs({ "", " --deal 3 --jobs 3" }) do
+	for _, how in ipairs({ "", " --deal 3 --jobs 3", " --deal 4 --shares 1-2 --jobs 2", " --deal 4 --shares 3-4 --jobs 2" }) do
 		local list = root .. "/tests/out/deal-test" .. (how == "" and "-whole" or "-dealt") .. ".txt"
-		local cmd = q(LUA) .. " " .. q(root .. "/tools/layout-check.lua") .. " --config 1920x1080@1 --all --known --words --screen plates.,bird.,overpay."
+		local cmd = q(LUA) .. " " .. q(root .. "/tools/layout-check.lua") .. " --config 1920x1080@1 --all --known --words --screen plates.,bird.,overpay.,news_line."
 			.. how .. " --shots " .. q(list) .. " 2>&1"
 		if package.config:sub(1, 1) == "\\" then cmd = '"' .. cmd .. '"' end
 		local p = assert(io.popen(cmd))
@@ -92,6 +118,10 @@ test("layout deal: the same shots and the same problems, whole or in three proce
 		os.remove(list)
 	end
 	local whole, dealt = out[1], out[2]
+	local halves = {}
+	for l in (out[3].shots .. out[4].shots):gmatch("[^\n]+") do halves[#halves + 1] = l end
+	table.sort(halves)
+	eq(table.concat(halves, "\n") .. "\n", whole.shots, "the two halves together: the same shots, each once")
 	local _, n = whole.shots:gsub("\n", "")
 	ok(n >= 8, "control: some shots: " .. n)
 	eq(dealt.shots, whole.shots, "the same shots, each once")

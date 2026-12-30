@@ -1,9 +1,10 @@
-# The heavy checks: suite x16, layout x9, layout-extra, layout-languages x9 (35 jobs).
+# The heavy checks: suite x14, layout x12, layout-extra, layout-languages x9 (36 jobs).
 # Split (the maintainer, 14 Dec 2026: "alternate and just try and fill them that way"): a run that may use the overflow
-# runs input part=home here (14 jobs) and part=overflow there (21 jobs), about 40:60 like the two pools, at the same time.
-# Every job is in exactly one of the two shares (tools/test_ci_overflow.py). part=all (the default) runs all 35.
+# runs input part=home here (14 jobs) and part=overflow there (22 jobs), about 40:60 like the two pools, at the same time.
+# Every job is in exactly one of the two shares (tools/test_ci_overflow.py). part=all (the default) runs all 36.
 # Every job uses all four cores of its runner: a whole layout walk is dealt onto four processes (tools/layout-check.lua --deal 4), which
-# proves by itself that its shares together took every shot once. tools/test_ci_heavy.py checks that the jobs together still run every
+# proves by itself that its shares together took every shot once; a walk that two runners share is joined again in all-checks
+# (tools/ci-layout-join.py). tools/test_ci_heavy.py checks that the jobs together still run every
 # window, size, language and shard there is (30 Dec 2026: three languages ran one process on a runner for 45 minutes).
 # ONE file, called two ways, so the two sides can never differ:
 #   at home:   .github/workflows/ci.yml, job "heavy" (uses: ./.github/workflows/checks-heavy.yml), on WuberAddon/wuber's own runners
@@ -56,7 +57,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: ${{ fromJSON(inputs.part == 'home' && '[1,4,6,9,12,14]' || inputs.part == 'overflow' && '[2,3,5,7,8,10,11,13,15,16]' || '[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]') }}
+        group: ${{ fromJSON(inputs.part == 'home' && '[1,4,7,10,13]' || inputs.part == 'overflow' && '[2,3,5,6,8,9,11,12,14]' || '[1,2,3,4,5,6,7,8,9,10,11,12,13,14]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -73,7 +74,7 @@ jobs:
         run: sudo apt-get install -y --no-install-recommends lua5.1 || { sudo apt-get update && sudo apt-get install -y --no-install-recommends lua5.1; }
       - name: The released versions some tests play against (their files alone, no history)
         run: git fetch -q --no-tags --depth=1 https://github.com/WuberAddon/wuber 'refs/tags/v2.*:refs/tags/v2.*' 'refs/tags/v3.*:refs/tags/v3.*' && git tag | wc -l
-      - name: Tests, shards ${{ matrix.group }}, +16, +32, +48 of 64, all four at once
+      - name: Tests, shards ${{ matrix.group }}, +14, +28, +42 of 56, all four at once
         env:
           WUBER_LOGIN_MEM_WARN: ${{ (inputs.event == 'pull_request' && !startsWith(inputs.head_ref, 'release/')) && '1' || '' }}
           WUBER_FLOOR_SEEDS: ${{ (inputs.event == 'pull_request' && !startsWith(inputs.head_ref, 'release/')) && '2' || '' }}
@@ -81,8 +82,8 @@ jobs:
         run: |
           mkdir -p tests/out
           g=${{ matrix.group }}; pids=(); ks=()
-          for k in $g $((g + 16)) $((g + 32)) $((g + 48)); do
-            bash tools/ci-shard.sh "$k" 64 > "tests/out/ci-shard-$k.txt" 2>&1 &
+          for k in $g $((g + 14)) $((g + 28)) $((g + 42)); do
+            bash tools/ci-shard.sh "$k" 56 > "tests/out/ci-shard-$k.txt" 2>&1 &
             pids+=("$!"); ks+=("$k")
           done
           code=0
@@ -91,19 +92,19 @@ jobs:
       - name: Failing tests of these shards
         if: always()
         run: |
-          for f in tests/out/failed-*-of-64.txt; do echo "== $f: $(grep -c . "$f" || true) failing"; cat "$f"; done
+          for f in tests/out/failed-*-of-56.txt; do echo "== $f: $(grep -c . "$f" || true) failing"; cat "$f"; done
           grep -h -A12 '^FAIL  ' tests/out/ci-shard-*.txt | head -n 200 || true
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: failed-suite-${{ matrix.group }}
-          path: tests/out/failed-*-of-64.txt
+          path: tests/out/failed-*-of-56.txt
           if-no-files-found: warn
       # what each test took on this runner: tools/hosted-times.py makes tests/fixtures/test-times.txt from it, by which the shards are dealt
       - uses: actions/upload-artifact@v7
         with:
           name: times-suite-${{ matrix.group }}
-          path: tests/out/times-*-of-64.txt
+          path: tests/out/times-*-of-56.txt
           retention-days: 7
           if-no-files-found: warn
   layout:
@@ -112,7 +113,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.part == 'home' && '[{"window":"2662x2089","size":"1.5","sweep":"0.75"},{"window":"1920x1080","size":"1","sweep":"drive,named-small"},{"window":"1920x1080","size":"2.2","sweep":"1"},{"window":"3840x2160","size":"1.5","sweep":"1.3"}]' || inputs.part == 'overflow' && '[{"window":"2662x2089","size":"1","sweep":"0.6"},{"window":"2662x2089","size":"2.2","sweep":"named-large"},{"window":"1920x1080","size":"1.5","sweep":"0.85"},{"window":"3840x2160","size":"1","sweep":"1.15"},{"window":"3840x2160","size":"2.2","sweep":"1.6"}]' || '[{"window":"2662x2089","size":"1","sweep":"0.6"},{"window":"2662x2089","size":"1.5","sweep":"0.75"},{"window":"2662x2089","size":"2.2","sweep":"named-large"},{"window":"1920x1080","size":"1","sweep":"drive,named-small"},{"window":"1920x1080","size":"1.5","sweep":"0.85"},{"window":"1920x1080","size":"2.2","sweep":"1"},{"window":"3840x2160","size":"1","sweep":"1.15"},{"window":"3840x2160","size":"1.5","sweep":"1.3"},{"window":"3840x2160","size":"2.2","sweep":"1.6"}]') }}
+        # one whole walk of the screens (walk: a game window at a size, or a window size of the sweep) and half of another walk of the sweep
+        # (half, of: which half); tools/ci-layout-join.py joins the halves in all-checks
+        include: ${{ fromJSON(inputs.part == 'home' && '[{"walk":"2662x2089@1.5","half":"0.75","of":"1"},{"walk":"1920x1080@1","half":"1","of":"1"},{"walk":"1920x1080@2.2","half":"1.3","of":"1"},{"walk":"3840x2160@1.5","half":"0.75","of":"2"},{"walk":"named-small","half":"1.15","of":"2"}]' || inputs.part == 'overflow' && '[{"walk":"2662x2089@1","half":"0.6","of":"1"},{"walk":"2662x2089@2.2","half":"0.85","of":"1"},{"walk":"1920x1080@1.5","half":"1.15","of":"1"},{"walk":"3840x2160@1","half":"0.6","of":"2"},{"walk":"3840x2160@2.2","half":"0.85","of":"2"},{"walk":"1.6","half":"1","of":"2"},{"walk":"named-large","half":"1.3","of":"2"}]' || '[{"walk":"2662x2089@1","half":"0.6","of":"1"},{"walk":"2662x2089@1.5","half":"0.75","of":"1"},{"walk":"2662x2089@2.2","half":"0.85","of":"1"},{"walk":"1920x1080@1","half":"1","of":"1"},{"walk":"1920x1080@1.5","half":"1.15","of":"1"},{"walk":"1920x1080@2.2","half":"1.3","of":"1"},{"walk":"3840x2160@1","half":"0.6","of":"2"},{"walk":"3840x2160@1.5","half":"0.75","of":"2"},{"walk":"3840x2160@2.2","half":"0.85","of":"2"},{"walk":"1.6","half":"1","of":"2"},{"walk":"named-small","half":"1.15","of":"2"},{"walk":"named-large","half":"1.3","of":"2"}]') }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -134,40 +137,49 @@ jobs:
       - name: Install Lua 5.1
         if: steps.scope.outputs.layout == 'yes'
         run: sudo apt-get install -y --no-install-recommends lua5.1 || { sudo apt-get update && sudo apt-get install -y --no-install-recommends lua5.1; }
-      # The size sweep (every size a player can pick: tools/layout-check.lua --sizes) is dealt over these nine jobs, one part
-      # each (matrix.sweep: a window size, "named-small", "named-large" or "drive"); it runs with the job's own window, both dealt onto the
-      # runner's four cores.
-      - name: Layout check, window ${{ matrix.window }} at size ${{ matrix.size }}, and the size sweep's part ${{ matrix.sweep }}
+      # Besides the nine game windows the sweep walks the window sizes a player can pick (Settings, "Window size"; 2.9.0): each of the seven
+      # steps, and the size card's Small on a small screen and Large on a big one. Its driving window's own sizes are in layout-extra.
+      - name: Layout check, whole walk ${{ matrix.walk }}
         if: steps.scope.outputs.layout == 'yes'
         env:
           EVENT: ${{ inputs.event }}
           BRANCH_HEAD: ${{ inputs.head_ref }}
-          WINDOW: ${{ matrix.window }}
-          SIZE: ${{ matrix.size }}
-          SWEEP: ${{ matrix.sweep }}
+          WALK: ${{ matrix.walk }}
         run: |
           set -o pipefail
-          own=(--config "${WINDOW}@${SIZE}")
-          if [ "$EVENT" = "pull_request" ] && [[ "$BRANCH_HEAD" != release/* ]]; then
-            if [ "${WINDOW}@${SIZE}" != "1920x1080@1" ] && [ "${WINDOW}@${SIZE}" != "2662x2089@1.5" ]; then
-              echo "PR layout diet: skipping ${WINDOW}@${SIZE} (only 1920x1080@1 and 2662x2089@1.5 run on non-release PRs); the size sweep's part ${SWEEP} still runs"
-              own=()
-            fi
-          fi
           mkdir -p tests/out
-          c=${{ matrix.window }}-${{ matrix.size }}
-          lua5.1 tools/layout-check.lua --no-daylight --no-routes "${own[@]}" --sizes "$SWEEP" --deal 4 --jobs 4 2>&1 | tee tests/out/layout-$c.log
+          log="tests/out/layout-${{ matrix.walk }}-${{ matrix.half }}-${{ matrix.of }}.log"
+          case "$WALK" in *@*) walk=(--config "$WALK") ;; *) walk=(--sizes "$WALK") ;; esac
+          if [ "$EVENT" = "pull_request" ] && [[ "$BRANCH_HEAD" != release/* ]]; then
+            case "$WALK" in
+              1920x1080@1|2662x2089@1.5) ;;
+              *@*) echo "PR layout diet: skipping $WALK (only 1920x1080@1 and 2662x2089@1.5 run on non-release PRs); the size sweep still runs" | tee "$log"
+                   exit 0 ;;
+            esac
+          fi
+          lua5.1 tools/layout-check.lua --no-daylight --no-routes "${walk[@]}" --deal 4 --jobs 4 2>&1 | tee "$log"
+      - name: Layout check, half ${{ matrix.of }} of 2 of the walk at window size ${{ matrix.half }}
+        if: always() && steps.scope.outputs.layout == 'yes'
+        env:
+          HALF: ${{ matrix.half }}
+          SHARES: ${{ matrix.of == '1' && '1-4' || '5-8' }}
+        run: |
+          set -o pipefail
+          mkdir -p tests/out
+          lua5.1 tools/layout-check.lua --no-daylight --no-routes --sizes "$HALF" --deal 8 --shares "$SHARES" --jobs 4 --deal-record "tests/out/failed-shares-$HALF-${{ matrix.of }}.txt" 2>&1 | tee -a "tests/out/layout-${{ matrix.walk }}-${{ matrix.half }}-${{ matrix.of }}.log"
       - name: Failing layout lines
         if: always() && steps.scope.outputs.layout == 'yes'
         run: |
-          c=${{ matrix.window }}-${{ matrix.size }}
-          { grep -E ' \| ' tests/out/layout-$c.log || true; grep -E '^GAUNTLET|result [0-9]' tests/out/layout-$c.log | tail -n 2; } > tests/out/failed-layout-$c.txt
+          c=${{ matrix.walk }}-${{ matrix.half }}-${{ matrix.of }}
+          { grep -E ' \| ' tests/out/layout-$c.log || true; grep -E '^GAUNTLET|result [0-9]' tests/out/layout-$c.log | tail -n 4; } > tests/out/failed-layout-$c.txt
           cat tests/out/failed-layout-$c.txt
       - uses: actions/upload-artifact@v7
         if: always() && steps.scope.outputs.layout == 'yes'
         with:
-          name: failed-layout-${{ matrix.window }}-${{ matrix.size }}
-          path: tests/out/failed-layout-${{ matrix.window }}-${{ matrix.size }}.txt
+          name: failed-layout-${{ matrix.walk }}-${{ matrix.half }}-${{ matrix.of }}
+          path: |
+            tests/out/failed-layout-${{ matrix.walk }}-${{ matrix.half }}-${{ matrix.of }}.txt
+            tests/out/failed-shares-*.txt
           if-no-files-found: warn
   layout-extra:
     if: inputs.part != 'home' # the overflow's share
@@ -200,6 +212,9 @@ jobs:
       - name: Layout check, route walks
         if: steps.scope.outputs.layout == 'yes'
         run: lua5.1 tools/layout-check.lua --routes-only
+      - name: Layout check, the driving window at its own sizes
+        if: steps.scope.outputs.layout == 'yes'
+        run: lua5.1 tools/layout-check.lua --no-daylight --no-routes --sizes drive --jobs 4
   layout-languages:
     runs-on: ubuntu-latest
     timeout-minutes: 75

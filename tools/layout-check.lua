@@ -96,6 +96,9 @@
 -- more than one core: the Lab's tour is never cut (share 1 has all of it), the declared screens are dealt (tests/layout/run.lua Run.deal).
 -- The answers are joined before anything is judged, and the run is only "could not run" unless every share came back, all dealt the same
 -- list, and together they took every declared shot once ("layout-check: dealt: ..." says how many). Not with --themes.
+-- --shares A-B (with --deal N): only those shares, the rest is another runner's; --deal-record <file> writes what they took, and
+-- tools/ci-layout-join.py proves that the runners together had the whole walk. For English walks only: the known lines of a language are
+-- judged over a whole walk.
 -- --shots <file>: also write every shot that was judged there, one a line ("<run> <shot>", sorted): two ways to run it can be compared.
 -- More: --config 1920x1080@1.5 (one run, repeatable; 1920x1080@1.15,ui0.71 = Wuber size 1.15 at the game's UI scale 0.71), --jobs N (default 4 at once), --wuber <dir> (another copy of the addon),
 -- --lab <dir>, --list (the shot ids), --known (also print the known problems), --all (also the allowed ones), --verbose.
@@ -312,6 +315,12 @@ do
 		elseif a == "--jobs" then opt.jobs = tonumber(args[i + 1]) i = i + 1
 		elseif a == "--deal" then opt.deal = tonumber(args[i + 1]) i = i + 1
 			if not opt.deal or opt.deal < 1 or opt.deal % 1 ~= 0 then die("--deal N (1 or more shares)") end
+		elseif a == "--shares" then
+			local from, to = tostring(args[i + 1]):match("^(%d+)%-(%d+)$")
+			if not from then die("--shares A-B (with --deal N)") end
+			opt.shares = { tonumber(from), tonumber(to) }
+			i = i + 1
+		elseif a == "--deal-record" then opt.dealRecord = args[i + 1] i = i + 1
 		elseif a == "--share" then -- (a child's: its share of the run)
 			local k, n = tostring(args[i + 1]):match("^(%d+)/(%d+)$")
 			k, n = tonumber(k), tonumber(n)
@@ -686,13 +695,20 @@ if opt.themes then
 end
 -- --deal: every run that walks all its screens is cut into shares; one that takes a few screens only (the usual screens of a language, the
 -- driving window's) is short and stays whole
+if (opt.shares or opt.dealRecord) and (opt.deal or 1) < 2 then die("--shares and --deal-record go with --deal N") end
 if (opt.deal or 1) > 1 then
 	if opt.themes then die("--deal is not for --themes: many themes are shared out already") end
+	local from, to = 1, opt.deal
+	if opt.shares then
+		from, to = opt.shares[1], opt.shares[2]
+		if from < 1 or to < from or to > opt.deal then die("--shares: 1 to " .. opt.deal) end
+		if #langRuns > 0 then die("--shares is for English walks: the known lines of a language are judged over a whole one") end
+	end
 	local all = {}
 	for _, c in ipairs(pending) do
 		local lang = c:match("^lang:(%a%a%u%u):")
 		if c:find("^daylight:") or c:find(",drive", 1, true) or (lang and not langFull and (opt.fewScreens or not FULL_LOCALES[lang])) then all[#all + 1] = c
-		else for k = 1, opt.deal do all[#all + 1] = ("%s|share=%d/%d"):format(c, k, opt.deal) end end
+		else for k = from, to do all[#all + 1] = ("%s|share=%d/%d"):format(c, k, opt.deal) end end
 	end
 	pending = all
 end
@@ -727,7 +743,7 @@ local unused = {} -- (the gallery) exceptions of declared screens that match not
 local allowedN, knownN, knownSeen = 0, 0, {}
 local wordsOf, wordsOrder = {}, {}
 local pictureRows = {} -- (--pictures) pictures.tsv: a line per picture and per problem
-local shotLines, dealt = {}, dofile(root .. "/tests/layout/deal.lua")(opt.deal or 1) -- (--shots) every shot judged; (--deal) what the shares said
+local shotLines, dealt = {}, dofile(root .. "/tests/layout/deal.lua")(opt.deal or 1, unpack(opt.shares or {})) -- (--shots) every shot judged; (--deal) what the shares said
 local shareSecs = {} -- (--deal) what each share took
 local ranLoc, fitMoved = {}, {} -- (text fit gate) the languages whose run finished; known lines whose source line number moved
 for _, r in ipairs(results) do
@@ -805,6 +821,12 @@ do
 			math.min(9e9, unpack(shareSecs)), math.max(0, unpack(shareSecs)),
 			#bads > 0 and " EXCEPT: " .. table.concat(bads, "; ") or ""))
 	end
+end
+if opt.dealRecord then
+	local fh = io.open(opt.dealRecord, "wb")
+	if not fh then die("can't write " .. opt.dealRecord) end
+	fh:write(table.concat(dealt.record(), "\n"), "\n")
+	fh:close()
 end
 if opt.shotsOut then
 	table.sort(shotLines)

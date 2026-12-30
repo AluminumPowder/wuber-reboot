@@ -59,21 +59,35 @@ class Suite(unittest.TestCase):
 
 
 class English(unittest.TestCase):
-    def test_every_window_and_size_once(self):
+    def test_every_window_and_every_size_of_the_sweep_once(self):
+        """A walk is one job's, or its two halves are in two jobs."""
         jobs = matrix("include")
-        self.assertEqual(sorted((j["window"], j["size"]) for j in jobs), sorted((w, s) for w in WINDOWS for s in SCALES))
-
-    def test_the_size_sweep_is_whole(self):
-        parts = [p for j in matrix("include") for p in j["sweep"].split(",")]
-        self.assertEqual(sorted(parts), sorted(STEPS + ["named-small", "named-large", "drive"]))
+        halves = sorted((j["half"], j["of"]) for j in jobs)
+        shared = {h for h, _ in halves}
+        self.assertEqual(halves, sorted((h, of) for h in shared for of in ("1", "2")))
+        whole = [j["walk"] for j in jobs]
+        self.assertEqual(sorted(whole + sorted(shared)), sorted(["%s@%s" % (w, s) for w in WINDOWS for s in SCALES] + STEPS + ["named-small", "named-large"]))
         self.assertEqual(len(lua_list("SIZE_NAMED")), 2)  # small and large
 
     def test_what_a_job_starts(self):
-        run = step("Layout check, window")
-        self.assertIn('own=(--config "${WINDOW}@${SIZE}")\n', run)
-        self.assertIn('lua5.1 tools/layout-check.lua --no-daylight --no-routes "${own[@]}" --sizes "$SWEEP" --deal 4 --jobs 4 2>&1', run)
-        # only an ordinary pull request leaves windows out
+        run = step("Layout check, whole walk")
+        self.assertIn('case "$WALK" in *@*) walk=(--config "$WALK") ;; *) walk=(--sizes "$WALK") ;; esac\n', run)
+        self.assertIn('lua5.1 tools/layout-check.lua --no-daylight --no-routes "${walk[@]}" --deal 4 --jobs 4 2>&1', run)
+        # only an ordinary pull request leaves windows out, never a size of the sweep
         self.assertIn('if [ "$EVENT" = "pull_request" ] && [[ "$BRANCH_HEAD" != release/* ]]; then', run)
+        self.assertEqual(run.count("exit 0"), 1)
+        run = step("Layout check, half")
+        self.assertIn('--sizes "$HALF" --deal 8 --shares "$SHARES" --jobs 4 --deal-record "tests/out/failed-shares-$HALF-${{ matrix.of }}.txt" 2>&1', run)
+        self.assertIn("          SHARES: ${{ matrix.of == '1' && '1-4' || '5-8' }}\n", run)
+        self.assertNotIn("exit", run)
+
+    def test_the_halves_are_joined(self):
+        self.assertIn("            tests/out/failed-shares-*.txt\n", HEAVY)
+        self.assertIn("          python3 tools/ci-layout-join.py failed ${{ needs.heavy.result != 'skipped' && (github.event_name != 'pull_request' || "
+                      "startsWith(github.head_ref, 'release/')) && '--must' || '' }} #", read(".github/workflows/ci.yml"))
+
+    def test_the_driving_windows_own_sizes(self):
+        self.assertIn("run: lua5.1 tools/layout-check.lua --no-daylight --no-routes --sizes drive --jobs 4\n", HEAVY)
 
     def test_daylight_and_routes(self):
         self.assertIn("run: lua5.1 tools/layout-check.lua --daylight-only\n", HEAVY)
@@ -105,7 +119,7 @@ class NothingIsWaved(unittest.TestCase):
     def test_a_red_part_stays_red(self):
         self.assertNotIn("continue-on-error", HEAVY)
         self.assertEqual(HEAVY.count("fail-fast: false"), 3)
-        for name in ("Layout check, window", "Layout check, every screen in", "Layout check, the usual screens in"):
+        for name in ("Layout check, whole walk", "Layout check, half", "Layout check, every screen in", "Layout check, the usual screens in"):
             self.assertIn("set -o pipefail\n", step(name), name)  # (tee must not hide the checker's answer)
 
 
