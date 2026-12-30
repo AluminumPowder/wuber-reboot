@@ -69,7 +69,7 @@ not the folder.
 
 | Folder | Modules | Lines |
 |---|---|---|
-| `Wuber/Core/` | 16 | 9276 |
+| `Wuber/Core/` | 16 | 9339 |
 | `Wuber/Locales/` | 9 | 48893 |
 | `Wuber/Net/` | 42 | 34982 |
 | `Wuber/Theme/` | 7 | 13236 |
@@ -77,7 +77,7 @@ not the folder.
 | `Wuber/FX/` | 4 | 7437 |
 | `Wuber/FX/Living/` | 2 | 5600 |
 | `Wuber/UI/` | 25 | 20441 |
-| `Wuber/UI/Rider/` | 17 | 16378 |
+| `Wuber/UI/Rider/` | 17 | 16391 |
 | `Wuber/UI/Settings/` | 5 | 6912 |
 | `Wuber/UI/Map/` | 4 | 3122 |
 | `Wuber/Drive/` | 30 | 32671 |
@@ -87,7 +87,7 @@ not the folder.
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1827 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 233380 |
+| total | 218 | 233456 |
 
 ### Features
 
@@ -252,7 +252,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/p242/i_words_test.lua,` (not written yet); standalone: no
 
 #### 20. Core.Places
-`Wuber/Core/Places.lua`, 2196 lines. the place table (W.PLACES), place names and search, positions, anti-spam for driver text, world positions and travel time saved.
+`Wuber/Core/Places.lua`, 2259 lines. the place table (W.PLACES), place names and search, positions, anti-spam for driver text, world positions and travel time saved.
 
 - API: W.PLACES, W.CleanDest, W.NormPlace, W.ExactPlace, W.FindPlace, W.SearchPlaces, W.PlaceAt, W.MyPosition, W.DestHere, W.SamePlace, W.ZoneHere, W.SPAM_WORDS, W.SpamReason, W.SentenceSpam, W.CleanService, W.PlainName, W.ServiceWire, W.SameLook, W.HasLook, W.PlaceLabel, W.PlaceFromWords, W.PlaceForMe, W.InZone, W.GoesTo, W.EditDistance, W.TyposAllowed, W.ValidDest, W.WorldPos, W.PlaceWorld, W.CROSSINGS, W.SUMMON_SECS, W.TravelSaved, W.TimeValue, W.PLACES_WIRE_MAX, W.PlaceSide, W.PlaceUsable, W.PlaceWire, W.PlaceWireText, W.PlaceMatch, W.PlaceFromWire, W.PlaceFromBeacon, W.TownNear, W.FlightMasterPlace, W.OwnWay, W.DoorAt, W.HereIs, W.YardsApart, W.YardsTo, W.FarFrom, W.PlaceNamed, W.PlaceOfMap, W.PlaceBefore, W.ZoneSaid, W.INSTANCE_PLACE, W.NICKS, W.PlaceWords (3.0.0: a text's words, lower case, the letters of every language kept); Mod.nickList (Drive.Places)
 - Uses: Core.Words; Later: (none)
@@ -1020,7 +1020,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/ui/minimap_test.lua` (not written yet); standalone: no
 
 #### 116. UI.Rider.Trips
-`Wuber/UI/Rider/Trips.lua`, 1138 lines. the Trips tab: the rider's level in the portal, the time saved, habits, milestones and every trip.
+`Wuber/UI/Rider/Trips.lua`, 1151 lines. the Trips tab: the rider's level in the portal, the time saved, habits, milestones and every trip.
 
 - API: UI.trips, UI.TripsHM, UI.BuildTrips, UI.TripsHabits, UI.TripsChips, UI.UpdateTrips, Mod.Data, Mod.Acts, Mod.Items, Mod.Item, Mod.MedalItem, Mod.Medal (the trophy shelf uses them too), Mod.Cover (what opens over the page says so), Mod.Scrolling (a column that goes soft at its edges by itself; the shelf's too), Mod.foldBuild, Mod.foldLayout, Mod.view
 - Uses: UI.Kit; Later: Core.Wrapped (which month is due, through W.Mod at run time), UI.Fold (Register: the wide "trips" page), UI.Rider.Shelf (UI.OpenShelf), UI.Rider.Wrapped (its card and chip, SyncSummary), UI.Weekly (its button)
