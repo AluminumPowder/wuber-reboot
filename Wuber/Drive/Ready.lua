@@ -708,6 +708,7 @@ function DR.Tick()
 	local crewNews = crewMoved(now)
 	if not DR.Selling() then
 		if DR.QueueTick then DR.QueueTick(now, true) end -- (3.0.0) a rider on the way when I closed still lands
+		if DR.StayedNext and DR.StayedNext() then DR.PumpInvites() end -- (3.0.3) one who had paid by then is still invited
 		-- closed: the console only needs the odd redraw, and one at once when the crew goes silent or its shards change
 		if stateChanged or pulsing or crewNews or now - (DR.lastIdleDraw or -100) >= 30 then
 			DR.lastIdleDraw = now

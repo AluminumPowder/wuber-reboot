@@ -138,10 +138,10 @@ test("ui.driver.build: E1-12 status strip gold and fare pill stay clear in folde
 end)
 
 ---------------------------------------------------------------------------
--- E3b-03: the Close tooltip says Wuber asks first when riders are still with you
+-- E3b-03: the Close tooltip promises riders nothing (3.0.3: nor a question, Stop asks none)
 ---------------------------------------------------------------------------
 
-test("ui.driver.build: E3b-03 Close tooltip does not promise riders their summon; says Wuber asks first", function()
+test("ui.driver.build: E3b-03 Close tooltip does not promise riders their summon, nor a question", function()
 	local w, a, W, DR = console()
 	if not DR.IsOpen() then
 		W.Driver.SetOnline(true)
@@ -155,7 +155,7 @@ test("ui.driver.build: E3b-03 Close tooltip does not promise riders their summon
 	local body = type(tip.text) == "function" and tip.text(v.open) or tip.text
 	eq(title, "Stop driving", "the tooltip starts with the button's word")
 	ok(body:find("Stop taking riders.", 1, true), "keeps 'Stop taking riders.': " .. tostring(body))
-	ok(body:find("If riders are still with you, Wuber asks first.", 1, true), "says Wuber asks first: " .. tostring(body))
+	ok(not body:find("asks", 1, true), "Wuber does not ask first: " .. tostring(body))
 	ok(body:lower():find("you vanish from the map.", 1, true), "keeps 'you vanish from the map.': " .. tostring(body))
 	ok(not body:find("still get their summon", 1, true), "no false summon promise: " .. tostring(body))
 	v.open:GetScript("OnEnter")(v.open)

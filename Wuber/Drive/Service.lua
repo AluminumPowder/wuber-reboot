@@ -889,6 +889,7 @@ local function takeSign(k, on, at)
 		DR.FollowOpen(on)
 		if DR.PlaceSweep then DR.PlaceSweep(true) end
 		if on then openedNow(ch) else closedNow(ch) end
+		if pressed and not on and DR.StopWaiting then DR.StopWaiting(DR.SteerKey(k)) end -- (3.0.3)
 	end
 	W.Fire("SETTINGS", "drive")
 	if DR.IsCaptain() then
@@ -1155,7 +1156,11 @@ function DR.SetOpen(on, waitCrew, byItself)
 	if DR.SyncRoster then DR.SyncRoster() end
 	-- Close/Open: riders for a place we no longer serve go now (Drive.Queue)
 	if DR.PlaceSweep then DR.PlaceSweep(true) end
-	DR.SendConfig()
+	DR.SendConfig() -- (first: the crew's window that invites is closed before anything else)
+	-- (3.0.3) my Stop: who only waits goes now. A crew's Warlock in the captain's group closes the crew, and the invited keep their ride
+	if was and not on and not byItself and not DR.lastRideCloses and DR.StopWaiting then
+		DR.StopWaiting(DR.IsCaptain() or not W.InGroup() or DR.BookOwn(DR.CaptainKey()), true)
+	end
 	if on then tellClosed() end -- (another captain leads and is closed)
 	if was ~= on then W.Fire("SETTINGS", "drive") end
 	if on then tellPriceRaisedSoon() end
@@ -1545,7 +1550,7 @@ function DR.CheckLastRide()
 	if ch then ch.lastRide = nil end
 	if DR.ClearStay then DR.ClearStay() end
 	if W.Driver and type(W.Driver.SetOnline) == "function" then
-		local ok, err = pcall(W.Driver.SetOnline, false, nil, true)
+		local ok, err = pcall(W.Driver.SetOnline, false)
 		if not ok and W.Error then W.Error("lastRide SetOnline", err) end
 	else
 		DR.SetOpen(false)

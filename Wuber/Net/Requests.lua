@@ -341,7 +341,9 @@ end
 
 -- Declines a request: whispers N with a reason (busy, full, closed, blocked, price, helper, crew, hold; any
 -- other is sent as busy) and drops it from W.incoming. Returns whether N was sent.
-function W.DeclineRequest(id, reason, buyer)
+-- invited (3.0.3): the driver closed and this rider has the invite already. Every Wuber takes a "closed" for that ride as a late answer and
+-- goes on waiting, so the word is "busy", which ends it there too, and a third field says "closed", which this version shows.
+function W.DeclineRequest(id, reason, buyer, invited)
 	id = rideId(id)
 	if not id then return false end
 	local r = findIncoming(id, W.Key(buyer))
@@ -350,7 +352,9 @@ function W.DeclineRequest(id, reason, buyer)
 	reason = str(reason)
 	if not (reason and REASONS[reason]) then reason = "busy" end
 	lastN.id, lastN.reason = id, reason
-	local sent = W.SendTo(to, "N", id, reason)
+	local sent
+	if invited and reason == "closed" then sent = W.SendTo(to, "N", id, "busy", "closed")
+	else sent = W.SendTo(to, "N", id, reason) end
 	if sent and reason == "closed" then BeaconsMod.sayClosed(to, W.Key(to)) end -- (3.0.3)
 	if r and removeIncoming(r) then W.Fire("REQUESTS", W.incoming) end
 	return sent
