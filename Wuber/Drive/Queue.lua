@@ -1656,7 +1656,7 @@ end
 
 -- (r30) Room for an invite now, the timer's and a click's alike: false, or true and converts (to a raid).
 local function inviteRoom(opts, now, sweep)
-	if DR.IsPaused and DR.IsPaused() then return false, nil, "i-am-paused" end
+	if DR.IsPaused and DR.IsPaused() and open() then return false, nil, "i-am-paused" end
 	local why = DR.AutoPauseReason and DR.AutoPauseReason() -- (driver auto pause)
 	if why then return false, nil, "waits-" .. why end
 	if DR.inviteHold and now < DR.inviteHold then return false, nil, "game-said-group-full" end
@@ -1757,7 +1757,7 @@ local function mayAgain(c, opts, now)
 	if not (DR.on and mayServe(c)) or DR.Role() ~= "driver" or not DR.IsLeader() or W.IsBlocked("invite") or c.autoInvited and not opts.autoInvite then return "over" end
 	if DR.db.blocklist[c.key] or not DR.PlaceOK(c) or c.source ~= "manual" and DR.ServeHold and DR.ServeHold(c.key) then return "over" end
 	-- ("shards": this rider is among those the last ones are kept for)
-	if DR.IsPaused() or (DR.AutoPauseReason() or "shards") ~= "shards" or DR.Travelling() or c.offlineAt or (DR.inviteHold and now < DR.inviteHold) then return "wait" end
+	if DR.IsPaused() and open() or (DR.AutoPauseReason() or "shards") ~= "shards" or DR.Travelling() or c.offlineAt or (DR.inviteHold and now < DR.inviteHold) then return "wait" end
 	-- (this rider's own place is among the invited; two of the minute's invites are left for the other riders)
 	if DR.GroupSize() + DR.Count("invited") > DR.MaxGroup() or #inviteLog >= math.max(1, (opts.inviteCap or 12) - 2) then return "wait" end
 	return true
@@ -1810,7 +1810,7 @@ end
 
 -- (3.0.0) Why the next rider is not invited this moment, for the big button and the log (Drive.Plan): the pump's own answer, nothing is sent
 function DR.WhyNoInvite()
-	local why = shut(o())
+	local why = shut(o(), DR.StayedNext())
 	if why then return why end
 	local room, _, full = inviteRoom(o(), GetTime())
 	if not room then return full or "an-invite-went-out-a-moment-ago" end
@@ -3092,7 +3092,8 @@ function DR.Apply(kind, from, a, b, c3, d, e, f, g, h, i, j, k)
 		-- the portal call only at the station the summon is cast at (several stations)
 		local here = not (c.station and DR.MultiStation and DR.MultiStation() and DR.MyStation)
 			or W.SamePlace(DR.MyStation() or "", c.station)
-		if (not mine or c.caster ~= myKey()) and open() and here and c.caster ~= myKey() then
+		-- (3.0.3: closed too, for the riders who are still in the group)
+		if (not mine or c.caster ~= myKey()) and DR.Mode() ~= "raid" and here and c.caster ~= myKey() then
 			DR.Alert(W.Lf("Click the summoning portal - %s is on the way!", W.ShowName(c.name, "rider")), "portal")
 		end
 	elseif kind == "END" then
@@ -3443,10 +3444,15 @@ end
 function DR.QueueTick(now, underWay)
 	local opts = o()
 	if underWay then
+		local sell = DR.Mode() ~= "raid"
+		if sell then askTurn(now) end -- (3.0.3) closed: the riders in the group are still summoned (Drive.Plan)
 		for key, c in pairs(DR.customers) do
-			local unit = (c.state == "summoning" or c.state == "waiting") and DR.units[key]
-			if unit and DR.Online(unit) ~= false then
-				if DR.ArrivedAt(c, unit) then
+			local again = sell and c.state == "joined" and (c.tries or 0) > 0 and not c.cancelled -- (that summon was taken for lost, and may have brought them)
+				and DR.units[key] and DR.Online(DR.units[key]) ~= false and DR.ArrivedAt(c, DR.units[key])
+			local unit = (c.state == "summoning" or c.state == "waiting" or again) and DR.units[key]
+			if unit then
+				-- (3.0.3) the two times below run out for a rider who has lost the connection as well: such a summon stayed under way for good
+				if DR.Online(unit) ~= false and DR.ArrivedAt(c, unit) then
 					c.hereSince, c.arrivedAt = nil, now
 					DR.SetState(c, "arrived")
 					if c.prepaid then
@@ -3461,8 +3467,9 @@ function DR.QueueTick(now, underWay)
 				end
 			elseif c.state == "arrived" and now - (c.arrivedAt or now) <= 10 and DR.GuildHouseCheck then
 				DR.GuildHouseCheck(c) -- (as below)
-			elseif c.state == "joined" and DR.Mode() ~= "raid" then
+			elseif c.state == "joined" and sell then
 				takeEarly(c)
+				c.offlineAt = DR.units[key] and DR.Online(DR.units[key]) == false and (c.offlineAt or now) or nil
 			elseif c.stayed and c.state == "queued" and now - (c.at or now) > DR.QUEUE_TTL then
 				DR.Remove(c, "expired")
 			elseif c.stayed and c.state == "invited" and now - (c.invitedAt or c.at) > (opts.inviteTimeout or 90) then

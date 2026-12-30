@@ -71,7 +71,7 @@ not the folder.
 |---|---|---|
 | `Wuber/Core/` | 16 | 9339 |
 | `Wuber/Locales/` | 9 | 48929 |
-| `Wuber/Net/` | 42 | 35335 |
+| `Wuber/Net/` | 42 | 35413 |
 | `Wuber/Theme/` | 7 | 13236 |
 | `Wuber/Theme/Skins/` | 10 | 1145 |
 | `Wuber/FX/` | 4 | 7437 |
@@ -80,14 +80,14 @@ not the folder.
 | `Wuber/UI/Rider/` | 17 | 16391 |
 | `Wuber/UI/Settings/` | 5 | 6912 |
 | `Wuber/UI/Map/` | 4 | 3122 |
-| `Wuber/Drive/` | 30 | 33188 |
+| `Wuber/Drive/` | 30 | 33277 |
 | `Wuber/UI/Driver/` | 19 | 22009 |
 | `Wuber/Eats/` | 11 | 4957 |
 | `Wuber/UI/Eats/` | 6 | 3408 |
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1827 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 234359 |
+| total | 218 | 234526 |
 
 ### Features
 
@@ -348,17 +348,17 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/net/community_test.lua` (not written yet); standalone: no
 
 #### 32. Net.Transport
-`Wuber/Net/Transport.lua`, 1310 lines. The one outgoing queue: token bucket, priorities, transmit, W.SendChannel / W.SendTo / W.FlushQueue; groups, invites and summons (W.Invite, W.AcceptInvite, W.AcceptSummon...).
+`Wuber/Net/Transport.lua`, 1361 lines. The one outgoing queue: token bucket, priorities, transmit, W.SendChannel / W.SendTo / W.FlushQueue; groups, invites and summons (W.Invite, W.AcceptInvite, W.AcceptSummon...).
 
-- API: W.FlushQueue, W.QueueLength, W.SendChannel, W.SendChannelOn (Net.Channels' tests: a D on one named channel), CX.send, W.SendTo, W.InGroupWith, W.Invite, W.LeaveGroup, W.ListenOnly (3.0.0), W.AcceptInvite, W.AcceptSummon, W.IsWarlock, NETK.{CANT_SEND_PROBE,RIDE_ROOM,MAX_LOW,FLY_QUEUED,SAME_QUIET}, W.SendRoute / Mod.sendRoute (the guild and group route's Q or K), Mod.dropped(kind) (one message given up, counted in W.net.dropped and by kind in W.net.droppedBy), Mod.answersWaiting() (Net.Beacons: the waiting whispers that are not a K), Mod.flyRoom(), Mod.kRoom() (Net.Discovery: whether the outbox has room for a whispered K), and Mod.summonLeft() (3.0.0: the seconds of the open summon), Mod.canTake(), Mod.summonTaken(r) and Mod.taking (3.0.0, for Net.Rides: a summon taken in the game's own box), Mod.queuedFor(kind, key) (Net.Flights: is there room for a flight price, is one still waiting for this player), Mod.namesLeft(key, text) (set by Net.Discovery: called when a whispered K has left for that player), Mod.proofWanted(key, text) (set by Net.Vig: the text of a question to that player, which may ask for their proof as well), Mod.proofNow (set by Net.Vig while it sends a proof that is an answer by itself), Mod.proofAsk (3.0.0, the same while it asks for a proof alone: that question goes behind all the others and vouches for nobody) and Mod.proofWaits() (whether one of these is still here), Mod.hereNow(key) (Net.Base: a word from that player, so a remembered "offline" is over)
+- API: W.FlushQueue, W.QueueLength, W.SendChannel, W.SendChannelOn (Net.Channels' tests: a D on one named channel), CX.send, W.SendTo, W.InGroupWith, W.Invite, W.LeaveGroup, W.ListenOnly (3.0.0), W.AcceptInvite, W.AcceptSummon, W.IsWarlock, NETK.{CANT_SEND_PROBE,RIDE_ROOM,MAX_LOW,FLY_QUEUED,SAME_QUIET,FIRST_GAP}, W.SendRoute / Mod.sendRoute (the guild and group route's Q or K), Mod.dropped(kind) (one message given up, counted in W.net.dropped and by kind in W.net.droppedBy), Mod.answersWaiting() (Net.Beacons: the waiting whispers that are not a K), Mod.flyRoom(), Mod.kRoom() (Net.Discovery: whether the outbox has room for a whispered K), and Mod.summonLeft() (3.0.0: the seconds of the open summon), Mod.canTake(), Mod.summonTaken(r) and Mod.taking (3.0.0, for Net.Rides: a summon taken in the game's own box), Mod.turnSigns (3.0.3, Net.Beacons), Mod.queuedFor(kind, key) (Net.Flights: is there room for a flight price, is one still waiting for this player), Mod.namesLeft(key, text) (set by Net.Discovery: called when a whispered K has left for that player), Mod.proofWanted(key, text) (set by Net.Vig: the text of a question to that player, which may ask for their proof as well), Mod.proofNow (set by Net.Vig while it sends a proof that is an answer by itself), Mod.proofAsk (3.0.0, the same while it asks for a proof alone: that question goes behind all the others and vouches for nobody) and Mod.proofWaits() (whether one of these is still here), Mod.hereNow(key) (Net.Base: a word from that player, so a remembered "offline" is over)
 - Uses: Net.Base, Net.Community; Later: Drive.Queue (W.Drive.customers[key].guid, read at run time: the GUID of a whisper target), Net.Channels (mayTransmit, throttled: the channel's own budget; loads before, named here because it is reached through W.Mod), Net.ChannelSpread (isName, maySend, throttled: the stops' budget). A channel message dropped before the game is asked (not in the channel, the budget) takes no turn of the outbox (A12 v2).
 - Events: listens ENCOUNTER_START, ENCOUNTER_END, PLAYER_ENTERING_WORLD; from the first whisper check only (never at load): CAN_LOCAL_WHISPER_TARGET_RESPONSE, CHAT_MSG_SYSTEM; fires NETWORK
 - Test: `tests/net/transport_test.lua` (not written yet); standalone: no
 
 #### 33. Net.Beacons
-`Wuber/Net/Beacons.lua`, 2788 lines. D/X/Q both ways: drivers heard by riders (heardBeacon, W.DriversSorted, W.Prominence, W.Ping) and the driver side (provider/engine, W.SendBeacon, the whisper push to riders, Q answers, W.SetDriving).
+`Wuber/Net/Beacons.lua`, 2815 lines. D/X/Q both ways: drivers heard by riders (heardBeacon, W.DriversSorted, W.Prominence, W.Ping) and the driver side (provider/engine, W.SendBeacon, the whisper push to riders, Q answers, W.SetDriving).
 
-- API: W.hiddenDrivers, W.ExpireDrivers, W.HiddenByMe, W.IsHidden, W.HeardDriver, W.DriversChanged, W.DriversSorted, W.OwnWordFirst, W.LowerFare, W.OwnWordRows, W.RowStanding (2.9.6: a driver's own word counts before others'), W.VigStanding, W.PickBefore (2.9.8: who goes before the price is compared), NETK.{PLACE_FAR,PLACE_ZONE,PLACE_WINDOW,PLACE_RETURNS,PLACE_SETTLE,PLACE_MOVES,PLACE_NAMES} (2.9.9: a driver stays at one place), W.EvenNumber, W.TieRank (2.9.6: who comes first at one price), W.OrderPrice (2.9.6: a lowered price settles before it counts for the order), W.Prominence, CX.ping, W.Ping, W.provider, W.engine, W.DriverImpl, W.SetEngine, W.SetLocalDriver, W.Provider, W.DriverBeacon, W.BeaconFor, W.PriceOk, W.RealmHere, W.CleanRealm, CX.isolated, CX.beacon, CX.found, W.SendBeacon, W.RiderBooked, W.SetDriving, W.ChannelTestD (Net.Channels' test of a name: her unchanged D there), W.RealmClaimTag, W.HeardRealmClaim, W.RealmClaims, W.ResetRealmClaims (2.9.0: realm type learned from other players, D field 32, Q field 9), W.GlowTier, W.GlowOf (2.9.0 GLOW UP: a driver's tier as heard), W.Unchecked, NETK.{REACH_AGAIN,REACH_SETTLE,REACH_SILENT,REACH_SAVED}, Mod.bounced, Mod.reached, Mod.restoreReach (2.9.14: whom my whispers get to), Mod.list, Mod.waiting, Mod.waitsFor, Mod.takenBack, W.AskingDrivers, NETK.{REACH_GATE,REACH_HOLD,REACH_MOSTLY,REACH_TOLD,REACH_OPEN,REACH_QUEUE} (2.9.15: the one way onto the list), Mod.toldFirst, NETK.REACH_FIRST (2.9.21), Mod.checking (3.0.0), Mod.tooLow (3.0.1), Mod.answeredClosed, Mod.sayClosed (3.0.3: "closed" as the answer to a request, heard and said), NETK.PAUSE_GAP, W.InMyGuild, W.GuildRideWith (2.8.2: "Guild rides on the house", D field 31), NETK.{PRICE_SETTLE,PRICE_SLIP,PRICE_KEEP,RIDER_KEEP,PUSH_MAX,REPLY_QUIET,REPLY_CAP,STAGGER_MAX,BOOKED_FOR,DRIVER_TTL_WHISPER,PRICE_GRACE_WHISPER}
+- API: W.hiddenDrivers, W.ExpireDrivers, W.HiddenByMe, W.IsHidden, W.HeardDriver, W.DriversChanged, W.DriversSorted, W.OwnWordFirst, W.LowerFare, W.OwnWordRows, W.RowStanding (2.9.6: a driver's own word counts before others'), W.VigStanding, W.PickBefore (2.9.8: who goes before the price is compared), NETK.{PLACE_FAR,PLACE_ZONE,PLACE_WINDOW,PLACE_RETURNS,PLACE_SETTLE,PLACE_MOVES,PLACE_NAMES} (2.9.9: a driver stays at one place), W.EvenNumber, W.TieRank (2.9.6: who comes first at one price), W.OrderPrice (2.9.6: a lowered price settles before it counts for the order), W.Prominence, CX.ping, W.Ping, W.provider, W.engine, W.DriverImpl, W.SetEngine, W.SetLocalDriver, W.Provider, W.DriverBeacon, W.BeaconFor, W.PriceOk, W.RealmHere, W.CleanRealm, CX.isolated, CX.beacon, CX.found, W.SendBeacon, W.RiderBooked, W.SetDriving, W.ChannelTestD (Net.Channels' test of a name: her unchanged D there), W.RealmClaimTag, W.HeardRealmClaim, W.RealmClaims, W.ResetRealmClaims (2.9.0: realm type learned from other players, D field 32, Q field 9), W.GlowTier, W.GlowOf (2.9.0 GLOW UP: a driver's tier as heard), W.Unchecked, NETK.{REACH_AGAIN,REACH_SETTLE,REACH_SILENT,REACH_SAVED}, Mod.bounced, Mod.reached, Mod.restoreReach (2.9.14: whom my whispers get to), Mod.list, Mod.waiting, Mod.waitsFor, Mod.takenBack, W.AskingDrivers, NETK.{REACH_GATE,REACH_HOLD,REACH_MOSTLY,REACH_TOLD,REACH_OPEN,REACH_QUEUE} (2.9.15: the one way onto the list), Mod.toldFirst, NETK.REACH_FIRST (2.9.21), Mod.checking (3.0.0), Mod.tooLow (3.0.1), Mod.answeredClosed, Mod.sayClosed (3.0.3: "closed" as the answer to a request, heard and said), Mod.turnSigns (3.0.3), NETK.PAUSE_GAP, W.InMyGuild, W.GuildRideWith (2.8.2: "Guild rides on the house", D field 31), NETK.{PRICE_SETTLE,PRICE_SLIP,PRICE_KEEP,RIDER_KEEP,PUSH_MAX,REPLY_QUIET,REPLY_CAP,STAGGER_MAX,BOOKED_FOR,DRIVER_TTL_WHISPER,PRICE_GRACE_WHISPER}
 - Uses: Net.Base, Net.Community, Net.Transport; Later: Net.Counts (W.CountBelieved: D field 22), Net.Vig (fit: a D that takes a row), Net.DriverList (W.DriverList.Quiet), FX.Emblem (W.EmblemHeard: beacon D field 20, W.EmblemFlag: our D field 20 and Q field 2), Net.Channels (dirty, room, dirtySent: a dropped D goes once when one would pass)
 - Events: listens On PLAYER_GUILD_UPDATE, On GUILD_ROSTER_UPDATE (W.GuildRideWith's kept answers), Listen SETTINGS ("ruleset": the realm type was picked); fires ADVERT, DRIVERS, ENGINE, SETTINGS; sets Net.Base.onJoined
 - Test: `tests/net/beacons_test.lua,` (not written yet); standalone: no
@@ -1212,7 +1212,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/drive/team_test.lua` (not written yet); standalone: no
 
 #### 140. Drive.Queue
-`Wuber/Drive/Queue.lua`, 3593 lines. Riders and their states (was Drive_Queue.lua).
+`Wuber/Drive/Queue.lua`, 3600 lines. Riders and their states (was Drive_Queue.lua).
 
 - API: W.Drive, DR.customers, DR.units, DR.ignored, DR.helpers, DR.session, DR.requestFilters, DR.RANK, DR.Rank, DR.LEAD_TTL, DR.QUEUE_TTL, DR.WAIT_TTL, DR.CAST_TTL, DR.AWAY_AFTER, DR.ResolveKey, DR.Find, DR.CleanName, DR.Create, DR.SetState, DR.Remove, DR.Sorted, DR.Count, DR.Due, DR.NeverRider, DR.WuberLine, DR.Classify, DR.Wanted, DR.ResetRide, DR.Lead, DR.Request, DR.Invite, DR.ClickInvites (r30: whisper invites off, a queued rider's row click invites when the timer would), DR.SetPriority, DR.MarkPaid, DR.NotRider, DR.Market, DR.PublicLine, DR.Busy, DR.LeaderOf, DR.CanInvite, DR.LeadTarget, DR.HandLead, DR.LeadFix, DR.NextWaiting, DR.PumpInvites, DR.owing, DR.OWING_GRACE, DR.recentLeft, DR.LEFT_KEEP (riders who left in the last 120 s: a late PAID still counts), DR.leftEarly, DR.LEFT_EARLY_KEEP (riders who left or declined before the summon: a Block row for 30 minutes), DR.STOP_KEEP, DR.StopWaiting, DR.StopBack, DR.StopSave, DR.StopLoad, DR.StayedNext (3.0.3: the driver pressed Stop: who only waits goes, who has paid stays), DR.DecidesNonPayer, DR.PaidRow, DR.LeftOwing, DR.OwingTick, DR.SyncRoster, DR.LockPrice, DR.AppDeal, DR.OFFER_GAP, DR.offerRefused, DR.Apply, DR.QueueTick, DR.PLACE_SETTLE, DR.BACK_AFTER, DR.MOVED_TTL, DR.moved, DR.ServedPlaces, DR.PlaceOK, DR.WhyNoInvite, DR.PlaceStale, DR.PlaceSweep, DR.Travelling (a request's place; riders for a place the driver left), DR.AskedFor, DR.AskOK (a request naming a place we don't serve is a lead, never invited), DR.WantsElsewhere (3.0.0: the place a rider on the list has named since, where we do not go: no summon is offered for them), DR.DEAL_KEEP, DR.AgreedPrice (accept lower price: a public asker's own price, kept on their record), DR.FareFor (2.9.15: what a player is charged when they ask now, for the whisper back), DR.KeepEarly, DR.EarlyPaid, DR.TakeEarly, DR.GaveBack (3.0.0: gold paid before a summon that never brought them, W.db.drive.paidEarly), DR.SamePlace (2.9.2 A1: same place, or a town and the zone it stands in), DR.missed, DR.MISS_KEEP, DR.MISS_HOLD, DR.InviteHeld (2.9.6: two of Wuber's own invites unanswered: a lead for ten minutes), DR.CREW_ASKS (2.9.8: riders a minute that one crew window hears and this one invites by itself), DR.AskOrder, DR.Later, DR.CREW_INVITES, DR.CREW_TURN (3.0.0: riders who asked you themselves come first; how often one the crew heard is invited; after how many seconds behind them one gets a turn), DR.HeldForPrice, DR.FareHeard (3.0.0: a lead who offered less than the ride costs hears the price before any invite), DR.LedByOther (3.0.0: who leads the group while nobody of us can invite), DR.FriendAway (3.0.0: who came along with a rider and is far away, for the big button to offer), DR.AnswerZero (3.0.0: a whisper "for 0g" from before the game had the guild list)
 - Uses: Drive.Careful, Drive.AutoReply; Later: Drive.Trade (DR.JustTraded, DR.GiftTrade), Drive.Service (DR.SendConfig, DR.Summoners: a Warlock who left a typed place), Drive.Chat (DR.PlacesText), Drive.Book (DR.ServeHold: a held rider's request is a lead, never queued by itself; DR.GiftSettle: a gift that can no longer be taken back; DR.GiftPaid: gold for a ride given away), Drive.Log (DR.CountRide: the lifetime count of a fare paid just after the rider left), Drive.Leads (RaidJoinSound)
@@ -1260,7 +1260,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/linetester/line_tester_test.lua`; standalone: no
 
 #### 146. Drive.Ready
-`Wuber/Drive/Ready.lua`, 746 lines. Guild, blocklist, ready-to-drive checks (DR.Readiness), provider hand-off, the once-a-second DR.Tick.
+`Wuber/Drive/Ready.lua`, 754 lines. Guild, blocklist, ready-to-drive checks (DR.Readiness), provider hand-off, the once-a-second DR.Tick.
 
 - API: DR.WasCrew, DR.WasMine, DR.NONPAY_REASON, DR.DriverDecides, DR.OwesNothing (3.0.0), DR.BlockEntry, DR.Blacklist, DR.Unblacklist, DR.BlockedList, DR.LeftEarlyList, DR.BlockLeftEarly, DR.DismissLeftEarly (a rider who left before the summon: the Block row), DR.NonPayer, DR.Refuse, DR.BlockedAskToast, DR.Readiness, DR.Ready, DR.FirstShiftTicks, DR.Tick
 - Uses: Drive.Service; Later: Drive.Danger, Drive.Cut, (DR.DangerTick, DR.CutTick from DR.Tick), Drive.Mail (DR.MailOwes from DR.NonPayer: the rider is listed as owing and may be told "you can still pay by mail"), Drive.Net (DR.TakesFare), Drive.Queue (DR.leftUnpaid: the "Left after the summon" row DR.NonPayer adds)
@@ -1284,7 +1284,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/round4.lua,` (not written yet); standalone: no
 
 #### 149. Drive.Cast
-`Wuber/Drive/Cast.lua`, 2182 lines. Big-button helpers and state, stations, raid assignment, the ritual watcher (spellcast events, DR.CastWatch).
+`Wuber/Drive/Cast.lua`, 2183 lines. Big-button helpers and state, stations, raid assignment, the ritual watcher (spellcast events, DR.CastWatch).
 
 - API: W.Drive, DR.Button, DR.RITUAL_ID, DR.MACRO_MAX, B.state, DR.ButtonStation, DR.calls, DR.RaidAssign, DR.cast, DR.RitualBusy, DR.NextSummon, DR.CastFinish, DR.watching, DR.CastWatch, DR.CasterBusy, DR.PortalClickers, DR.PortalSpare, DR.TurnHold (two Warlocks in one crew: who is in the middle of a summon, who clicks their portal, and whether this Warlock may take the next rider meanwhile; all of it only while DR.TakesNext: not in the crew of a captain with an older Wuber who has it off), DR.PortalWhy (why this Warlock clicks all the same: an id, a name, the crew clickers counted here; the words are DR.PortalWhyLine, Drive.Plan), DR.SummonGone (3.0.0: a summon of mine that a /reload cut short is over and brought nothing), DR.SummonLook, DR.SummonSeen (2.4: the game's own word on a group member's summon, C_IncomingSummon; looked at once a second from DR.CastWatch, never from painting), DR.CallOff, DR.CallOffBack, DR.SummonTaken, DR.TAKEN_WITHIN (a rider who called off and took a summon all the same), DR.SaidNo, DR.SaidNoSave, DR.SaidNoLoad, DR.JustRefused, DR.NO_SHOWN, DR.NO_KEPT (3.0.0: a rider who said no to the summon), DR.SummonTrouble (#394: why a cast now would fail, for the button's words), DR.SummonPending, DR.SummonHeld (2.4, the double-summon guard: DR.NextSummon never gives a rider the game says has a summon waiting; the button's PreClick looks once more first), DR.SummonUnderWay (2.9.13: the same for a rider another Warlock of the group is seen to summon, in the crew or not, until they land; every sign and how long it holds: UNDER_WAY), DR.SummonCalloutLine, DR.MarkSummonCallout (optional party/raid callout on summon start, 20 s per rider, off in instances)
 - Uses: (none); Later: UI.Driver.State (short: the name as the queue says it)
@@ -1292,15 +1292,15 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/drive/cast_test.lua` (not written yet); standalone: no
 
 #### 150. Drive.Plan
-`Wuber/Drive/Plan.lua`, 1088 lines. What the big button's next click does: DR.Plan and its steps.
+`Wuber/Drive/Plan.lua`, 1159 lines. What the big button's next click does: DR.Plan and its steps.
 
-- API: DR.Plan, DR.OnlyClicks (3.0.0: this window clicks portals for its captain and does nothing else), DR.PortalWhyLine, DR.WHY_IDS (the words for DR.PortalWhy, Drive.Cast)
+- API: DR.Plan, DR.ClosedClick, DR.CLOSED_REST (3.0.3), DR.OnlyClicks (3.0.0: this window clicks portals for its captain and does nothing else), DR.PortalWhyLine, DR.WHY_IDS (the words for DR.PortalWhy, Drive.Cast)
 - Uses: Drive.Cast; Later: Drive.AutoLines (DR.LineTakes at run time: a greeting that goes by itself is not offered by the click)
 - Events: (none)
 - Test: `tests/drive/plan_test.lua`; standalone: no
 
 #### 151. Drive.AutoLines
-`Wuber/Drive/AutoLines.lua`, 521 lines. Lines sent by themselves: the greeting, the pay reminder and "You're next" as a whisper to the driver's own rider (Wuber 2.4), and the driver's gift (3.0.4).
+`Wuber/Drive/AutoLines.lua`, 522 lines. Lines sent by themselves: the greeting, the pay reminder and "You're next" as a whisper to the driver's own rider (Wuber 2.4), and the driver's gift (3.0.4).
 
 - API: W.Drive, DR.LINES, DR.LINE_KINDS, DR.LineOn, DR.SetLineOn, DR.LineTakes, DR.CanLine, DR.TryLine, DR.PumpLines, DR.LastLine, DR.TellGift, DR.GiftByClick, DR.PumpGifts (3.0.4)
 - Uses: Drive.Chat, Drive.Plan; Later: Drive.Queue (DR.customers, DR.units, DR.NeverRider, DR.WuberLine, DR.Sorted, DR.PlaceOK, DR.AskOK, DR.IsLeader at run time), Drive.Service (DR.Selling, DR.IsPaused at run time), Drive.Book (DR.ServeHold, DR.GiftSaid at run time), Drive.Net (DR.net at run time)
@@ -1308,7 +1308,7 @@ event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook sl
 - Test: `tests/dec/dec_r_lines_test.lua,` (not written yet); standalone: no
 
 #### 152. Drive.Button
-`Wuber/Drive/Button.lua`, 2018 lines. The secure WuberDriveButton: size, place, key binding, dock/float, paint, clicks, skin, DR.BuildButton, Skip, start-up.
+`Wuber/Drive/Button.lua`, 2019 lines. The secure WuberDriveButton: size, place, key binding, dock/float, paint, clicks, skin, DR.BuildButton, Skip, start-up.
 
 - API: DR.AutoScale, DR.Scale, DR.SetScale, DR.ResetPosition, DR.ApplyBinding, DR.SetKey, B.Place, B.Dock, B.Floating, B.Docked, B.Solo, B.MiniRows, B.SetShown, B.SetLocked, B.Locked, B.CanMove, B.StartDrag, B.StopDrag, B.KeepClosed, B.PlacedBox, B.Refresh, B.Clicked, DR.BuildButton, DR.SkipTarget, DR.SkipList (3.0.0), DR.CanSkip, DR.Skip
 - Uses: Drive.Cast, Drive.Plan; Later: UI.Driver.Mini (D.MiniSize: how large the console under the button is), UI.Driver.Console (D.Slot, D.SheetOpen: whether the slot is still free)
