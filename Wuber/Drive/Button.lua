@@ -1915,11 +1915,12 @@ local function unseen(b)
 end
 
 local function watch(b)
-	local why = wanted() and unseen(b) or nil
+	local want = wanted() -- (asked once: nothing here changes it)
+	local why = want and unseen(b) or nil
 	-- at its default place: the chat frame moved (a UI pack, a drag)
-	if not why and wanted() and state.chatKey and chatKey() ~= state.chatKey then why = "chat moved" end
+	if not why and want and state.chatKey and chatKey() ~= state.chatKey then why = "chat moved" end
 	-- on a screen too short for the whole console: the console came, went or grew
-	if not why and wanted() and state.miniKey then
+	if not why and want and state.miniKey then
 		local mh = miniHeight()
 		if tostring(mh and math.floor(mh + 0.5) or "-") ~= state.miniKey then why = "console" end
 	end

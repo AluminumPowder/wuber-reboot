@@ -1106,6 +1106,13 @@ function DR.CustomerFacts(name)
 	return { rides = rideCount(e.times), fares = rideCount(e.fares), last = e.last, place = e.place, lastTip = e.lastTip, lastPrice = e.lastPrice, tipTotal = e.tipTotal }
 end
 
+-- When this rider's last ride was (DR.CustomerFacts' own .last), or nil: for a caller that asks it of many riders, no table is made.
+function DR.LastRideOf(name)
+	local k = keyOf(name)
+	local e = k and logIndex()[k]
+	return e and e.last or nil
+end
+
 -- Everyone in the book or the log: { { key, name, rides, last, place, note, gift } }, the latest ride
 -- first. filter: part of a name (any case).
 function DR.Customers(filter)
