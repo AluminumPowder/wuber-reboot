@@ -1,0 +1,7 @@
+<Bindings>
+    <!-- Loaded automatically by WoW. No defaults, overrides or protected actions. -->
+    <Binding name="WUBERREBOOT_TOGGLE" category="BINDING_HEADER_WUBERREBOOT">SlashCmdList.WUBERREBOOT("")</Binding>
+    <Binding name="WUBERREBOOT_SERVE" category="BINDING_HEADER_WUBERREBOOT">SlashCmdList.WUBERREBOOT("serve")</Binding>
+    <Binding name="WUBERREBOOT_PROFILE" category="BINDING_HEADER_WUBERREBOOT">SlashCmdList.WUBERREBOOT("profile")</Binding>
+    <Binding name="WUBERREBOOT_SETTINGS" category="BINDING_HEADER_WUBERREBOOT">SlashCmdList.WUBERREBOOT("settings")</Binding>
+</Bindings>
