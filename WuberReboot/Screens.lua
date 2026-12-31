@@ -1,4 +1,4 @@
--- Wuber Reboot 1.0.0, GPL-3.0-only.
+-- Wuber Reboot 1.0.1, GPL-3.0-only.
 local _,W=...
 local c,f,u=W.Controls,W.window,W.ui
 local at,label,line,button,arrow=c.at,c.label,c.line,c.button,c.arrow
@@ -86,7 +86,7 @@ local function drawProfile()
     local values={db.rides,db.driven,W.Money(db.spent),W.Money(db.fares),db.different,
         db.best.." days",W.S.shiftCount or 0,nmedals.." / "..#W.medals}
     for j,v in ipairs(values) do totals[j]:SetText(v) end
-    return "Rank counts one confirmed arrival per rider per UTC day. Fare totals reflect agreements."
+    return "Rank counts each rider once per UTC day. Totals show agreed fares."
 end
 
 local listing=layer()
@@ -127,7 +127,7 @@ local function drawList(medals)
         end
         for j,t in ipairs(row) do t:SetText(values[j] or "") end
     end
-    return medals and "Medals never change listing order." or "Your last 100 completed trips are stored on this character."
+    return medals and "Earn medals by riding and summoning." or (W.opt.history and "Your last 100 completed trips." or "Trip history is off. Enable it in Settings > Privacy.")
 end
 
 local options=layer()
@@ -159,10 +159,12 @@ local data={
 }
 local section=1
 u.options,u.sections={},{}
+W.choices={}
 local function setValue(k,v)
     W.opt[k]=v
     if k=="rememberSearch" and not v then W.opt.search="" end
     if k=="saveFare" and not v then W.opt.price="1g" end
+    if k=="privateNames" then W.S.note="" GameTooltip:Hide() end
     if k=="scale" then f:SetScale(math.min(v/100,(UIParent:GetWidth()-24)/776,(UIParent:GetHeight()-56)/420)) end
     if k=="minimap" or k=="minimapAngle" then W.Minimap() end
     if k=="mapPins" or k=="pinSize" or k=="offerPinsOnly" then W.PaintPins() end
@@ -181,6 +183,7 @@ for i,group in ipairs(data) do
         local o={row=row,section=i}
         u.options[k]=o
         if vals then
+            W.choices[k]=vals
             label(row,text,6,0,333,27,nil,gold)
             local function cycle(dir)
                 local idx=1
@@ -212,7 +215,9 @@ for i,v in ipairs({{"favs","Clear favorites"},{"hidden","Unblock all"},{"trips",
         confirm=nil
         if k=="prefs" then
             for key,val in pairs(W.defaults) do W.opt[key]=val end
-            setValue("scale",100) W.Minimap()
+            if not W.S.live then W.S.price="1g" end
+            W.S.filter,W.S.pinned,W.S.offset="",nil,0
+            setValue("scale",100) W.Minimap() W.PaintPins()
         elseif k=="pos" then
             f:ClearAllPoints() f:SetPoint("CENTER",UIParent,"CENTER",0,0)
         else W.db[k]={} end
@@ -250,7 +255,7 @@ local function drawSettings()
             local name=W.opt["crew"..i]
             t:SetText(i..".   "..(name=="" and "No assistant" or W.Display(name)))
         end
-        groupStatus:SetText(W.CrewPresent() and "Both assistants are grouped. Check their range." or "Both saved assistants must be in your group to count.")
+        groupStatus:SetText(W.CrewPresent() and "Both assistants are grouped. Check their range." or "Both assistants must be grouped, alive and online.")
     else crewMessage:SetText("") end
     for i,b in ipairs(u.sections) do b:SetEnabled(section~=i) end
     for k,o in pairs(u.options) do
@@ -271,7 +276,7 @@ local function drawSettings()
     for _ in pairs(W.db.hidden) do b=b+1 end
     info:SetShown(section==6)
     info:SetText(a.." favorites     /     "..b.." blocked players")
-    return "Settings are saved separately for each character."
+    return "Settings are saved for this character."
 end
 
 local review=layer()
@@ -289,7 +294,7 @@ local function drawReview()
     local r=W.S.review
     question:SetText("Rate your summon with "..W.Display(r.name))
     location:SetText(r.place)
-    return "The rating goes to this Warlock. It never changes listing order."
+    return r.error or "Only this Warlock receives your rating."
 end
 function W.Screens()
     local s=W.S
@@ -297,6 +302,7 @@ function W.Screens()
     local popup=s.review~=nil
     local extra=popup or (tab~="find" and tab~="serve")
     if u.lastTab~=tab then
+        confirm=nil
         offset=0
         for _,key in ipairs(tabs) do
             if key==tab then PanelTemplates_SelectTab(u[key]) else PanelTemplates_DeselectTab(u[key]) end

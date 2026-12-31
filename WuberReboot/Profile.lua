@@ -33,9 +33,15 @@ function W.Init()
     for k,v in pairs(defaults) do
         if type(db.prefs[k])~=type(v) then db.prefs[k]=v end
     end
+    -- Discard invalid choices left by a damaged or older saved file.
+    for k,choices in pairs(W.choices or {}) do
+        local valid=false
+        for _,choice in ipairs(choices) do if db.prefs[k]==choice then valid=true break end end
+        if not valid then db.prefs[k]=defaults[k] end
+    end
     W.opt=db.prefs
     if W.opt.saveFare and W.ValidPrice(W.ParseMoney(W.opt.price)) then W.S.price=W.opt.price end
-    if W.opt.rememberSearch then W.S.filter=W.Clean(W.opt.search,48) end
+    if W.opt.rememberSearch and W.opt.search~="" then W.Search(W.Clean(W.opt.search,48)) end
     if db.day~=day() then db.day,db.seen=day(),{} end
     if W.Minimap then W.Minimap() end
 end
@@ -53,7 +59,7 @@ function W.Alert(msg)
     if W.opt.alertWindow and FlashClientIcon then pcall(FlashClientIcon) end
 end
 function W.Display(name)
-    if W.opt.privateNames then return "Player" end
+    if W.opt.privateNames then return "Hidden" end
     return W.SplitName(name) or ""
 end
 function W.Average()
@@ -78,16 +84,27 @@ function W.Matches(row)
     local here=W.Here()
     return here and here.name==row.place
 end
-function W.Cast(unit,_,spell)
+-- Bind the success to the original ritual target even if the Warlock retargets.
+function W.CastSent(unit,target,guid,spell)
     if W.Str(unit)~="player" or W.Num(spell)~=698 then return end
+    W.S.cast={key=W.Key(W.Str(target) or W.UnitName("target")),guid=W.Str(guid),at=GetTime()}
+end
+function W.Cast(unit,guid,spell)
+    if W.Str(unit)~="player" or W.Num(spell)~=698 then return end
+    local pending=W.S.cast
+    W.S.cast=nil
     local key=W.Key(W.UnitName("target"))
+    if pending and GetTime()-pending.at<=60 then
+        if pending.guid and pending.guid~=W.Str(guid) then return end
+        key=pending.key
+    end
     for _,v in ipairs(W.S.queue) do
         if v.accepted and v.key==key and W.Matches(v) then v.cast=true return end
     end
 end
 function W.Arrival()
     local r=W.S.ride
-    if not r or not r.accepted or r.reported or not r.away or InCombatLockdown() then return end
+    if not r or r.expires<=GetTime() or not r.accepted or r.reported or not r.away or InCombatLockdown() then return end
     if r.retry and r.retry>GetTime() then return end
     if not W.Matches(r) then return end
     r.retry=GetTime()+5
@@ -171,7 +188,7 @@ function W.Rate(stars)
     if not r then return end
     if stars then
         if r.expires<=GetTime() or not W.Int(stars) or stars<1 or stars>5 then return end
-        if not W.Send("WHISPER",r.name,"T",r.id,stars) then return end
+        if not W.Send("WHISPER",r.name,"T",r.id,stars) then r.error=W.S.note W.Draw() return end
         if r.trip then r.trip.stars=stars end
     end
     W.S.review=nil

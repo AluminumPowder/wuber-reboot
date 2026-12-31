@@ -1,5 +1,14 @@
 # From Wuber 4.2.0 to Wuber Reboot
 
+## 1.0.1
+
+- Restored Wuber's 68 flight master positions, including Tidegear Coast. Nearby map pins no longer share a click target at the tested zoom levels. Refresh keeps an explicit selection.
+- Added the Forever spellbook check, message registration errors, reconnect controls and local **/wrb status**. Reopening a private session keeps it private.
+- Check whether crew members are alive and online. Match ritual success to the original cast target. Keep a delayed quote or booking from undoing a withdrawal or cancellation during the same public lookup.
+- Added [map and group checks](tests/readiness.py), [load and UI checks](tests/stress.py) and a [four-player walkthrough](LIVE-TEST.md).
+
+## Behavior compared with the original
+
 This fork keeps the summon booking flow. The original GPL code and history are credited in [PROVENANCE](WuberReboot/PROVENANCE.md). The items below describe observable behavior. They make no claim about the original author's intent.
 
 | Area | Wuber 4.2.0 | Reboot |

@@ -20,7 +20,7 @@ function P.matches(id,name)
 end
 function P.enter()
     if InCombatLockdown() or not W.registered then return false end
-    if P.id() then return true end
+    if P.id() or P.joining then return true end
     if not JoinTemporaryChannel then return false end
     local ok,res=pcall(JoinTemporaryChannel,P.channel)
     if not ok or res==false then return false end
@@ -37,16 +37,18 @@ function P.refresh()
     if s.scope~="PUBLIC" or s.ride then return end
     local id=P.id()
     if not id then
-        if not P.joining then P.enter() end
-        W.Note("Waiting for a channel slot. Try Refresh after joining.")
+        if P.enter() then
+            s.onJoin=true
+            W.Note("Joining the summon channel...")
+        else W.Note("Free a chat channel slot, then click Refresh.") end
         return
     end
     if s.asked and now-s.asked<12 then return W.Note("Refresh is available every 12 seconds.") end
     local nonce=W.NewRideId()
     if not W.Send("CHANNEL",id,"Q",nonce) then return end
-    s.asked,s.lookup=now,nonce
+    s.asked,s.lookup,s.withdrawn,s.withdrawCount,s.cooldown=now,nonce,{},0,now+12
     s.offers,s.selected,s.first={},nil,0
-    if s.filter=="" then s.place,s.offset=nil,0 end
+    if s.filter=="" and not s.pinned then s.place,s.offset=nil,0 end
     W.Note("Looking for available Warlocks...")
 end
 local function ready(d)
@@ -56,8 +58,9 @@ local function ready(d)
     if W.opt.autoPause and shards and shards<W.opt.minShards then return false end
     if W.opt.crewOnly and not W.CrewPresent() then return false end
     return p and p.name==d.place and warlock and count>=2 and shards and shards>0
-        and (not IsPlayerSpell or W.Plain(IsPlayerSpell(698)))
+        and not W.Dead("player") and W.KnowsRitual()
 end
+P.ready=ready
 local function respond(key,from,nonce,asked)
     local s,now=W.S,GetTime()
     local d=s.live
@@ -92,9 +95,19 @@ function P.flush(d)
     local q=table.remove(d.pending,1)
     if t-q.at<=8 then respond(q.key,q.from,q.nonce,q.at) end
 end
+-- The shared withdrawal may arrive before its whispered quote (Net/Inbox).
+-- Only the current lookup can receive offers, so drop these IDs on timeout.
+function P.withdraw(key,id)
+    local s=W.S
+    if s.lookup and s.withdrawn and s.withdrawCount<200 then
+        local k=key..":"..id
+        if not s.withdrawn[k] then s.withdrawCount=s.withdrawCount+1 s.withdrawn[k]=true end
+    end
+end
 function P.offer(key,from,f)
     local s,now=W.S,GetTime()
     if (#f~=12 and #f~=7) or not s.lookup or f[5]~=s.lookup or now-s.asked>10 or s.ride then return end
+    if s.withdrawn and s.withdrawn[key..":"..f[1]] then return end
     local place,price,waiting,sec=W.ByName[f[2]],W.Int(f[3]),W.Int(f[4]),W.Int(f[7])
     if not place or not W.PlaceUsable(place) or not W.ValidPrice(price) or not waiting or waiting>=10
         or not W.ValidID(f[6]) or not sec or sec<1 or sec>90 or s.offers[key] or W.OffersFull() then return end
@@ -108,9 +121,9 @@ function P.offer(key,from,f)
     s.note=""
     W.Draw()
 end
-function P.confirm(d,key,from,token)
+function P.confirm(d,key,from,token,request)
     local reply=d.replies[key]
-    return reply and reply.id==token and reply.expires>GetTime() and from==reply.name and ready(d)
+    return reply and reply.cancelled~=request and reply.id==token and reply.expires>GetTime() and from==reply.name and ready(d)
 end
 function P.tick(now)
     local s=W.S
@@ -124,13 +137,14 @@ function P.tick(now)
         changed=true
     elseif not id and (P.connected or (P.joining and now>=P.joining)) then
         P.connected,P.joining,s.onJoin=nil,nil,nil
-        s.live,s.offers,s.selected,s.lookup=nil,{},nil,nil
-        s.note="Channel unavailable. Free a chat slot and reconnect to Public."
+        s.live,s.offers,s.selected,s.lookup,s.asked=nil,{},nil,nil,nil
+        s.note="Channel unavailable. Free a chat slot and reconnect."
         changed=true
     end
     if s.lookup and now-s.asked>10 then
-        s.lookup=nil
-        if #W.List()==0 then s.note="No Warlocks answered. Try Refresh again later." end
+        s.lookup,s.withdrawn=nil,nil
+        if not s.ride and not next(s.offers) then s.note="No Warlocks answered. Try Refresh again later."
+        elseif not s.ride and #W.List()==0 then s.note="No offers match your filters." end
         changed=true
     end
     if s.live then

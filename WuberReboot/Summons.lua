@@ -33,7 +33,7 @@ function W.Scope()
     if W.S.scope=="PUBLIC" then return "PUBLIC" end
     return group()
 end
-local function peer(name,scope)
+local function peer(name,scope,assist)
     local k=W.Key(name)
     if not k then return false end
     if scope=="GUILD" then
@@ -44,7 +44,8 @@ local function peer(name,scope)
     elseif scope==group() then
         local token=scope=="RAID" and "raid" or "party"
         for i=1,GetNumGroupMembers() do
-            if W.Key(W.UnitName(token..i))==k then return true end
+            local unit=token..i
+            if W.Key(W.UnitName(unit))==k then return not assist or (W.Online(unit) and not W.Dead(unit)) end
         end
     end
     return false
@@ -56,7 +57,7 @@ end
 function W.CrewPresent()
     local a,b=W.opt.crew1,W.opt.crew2
     local scope=group()
-    return scope and a~="" and b~="" and W.Key(a)~=W.Key(b) and peer(a,scope) and peer(b,scope)
+    return scope and a~="" and b~="" and W.Key(a)~=W.Key(b) and peer(a,scope,true) and peer(b,scope,true)
 end
 function W.SaveAssistant(slot)
     local name=W.UnitName("target")
@@ -79,7 +80,19 @@ function W.OffersFull()
 end
 function W.Ready()
     local _,class=UnitClass("player")
-    return W.Shards(), math.max(0,GetNumGroupMembers()-1), W.Str(class)=="WARLOCK"
+    local n=math.max(0,GetNumGroupMembers()-1)
+    if n>0 and (UnitIsConnected or UnitIsDeadOrGhost) then
+        local raid=IsInRaid()
+        local count=0
+        for i=1,n+(raid and 1 or 0) do
+            local unit=(raid and "raid" or "party")..i
+            if not (raid and W.Key(W.UnitName(unit))==W.Key(W.UnitName("player"))) and W.Online(unit) and not W.Dead(unit) then
+                count=count+1
+            end
+        end
+        n=math.min(n,count)
+    end
+    return W.Shards(),n,W.Str(class)=="WARLOCK"
 end
 local function send(route,target,kind,...)
     local s=W.S
@@ -95,8 +108,17 @@ local function send(route,target,kind,...)
     if not reply and s.tokens<1 then return fail("Please wait a moment, then try again.") end
     if not reply then s.tokens=s.tokens-1 end
     local text=W.Encode(kind,...)
-    local ok,result,detail=pcall(C_ChatInfo.SendAddonMessage,W.PREFIX,text,route,target)
-    if detail~=nil then result=detail end
+    -- Wuber Net/Transport reads the last result across client versions.
+    local ci=C_ChatInfo
+    if not ci or not ci.SendAddonMessage then return fail("Addon messaging is unavailable.") end
+    local out={pcall(C_ChatInfo.SendAddonMessage,W.PREFIX,text,route,target)}
+    local ok,result=out[1],nil
+    local last=table.maxn(out)
+    if ok and last>1 then result=W.Plain(out[last]) end
+    if result==3 or result==8 then return fail("Too many messages. Wait a moment and retry.") end
+    if result==11 then return fail("Addon messages are locked. Retry after combat.") end
+    if result==12 then return fail("That player is offline.") end
+    if result==7 then return fail("Channel unavailable. Reconnect and retry.") end
     if not ok or result==false or (type(result)=="number" and result~=0) then
         return fail("Message not sent. Check your group and try again.")
     end
@@ -144,7 +166,7 @@ function W.Destinations()
 end
 function W.Select(name)
     local s=W.S
-    s.place,s.selected,s.first,s.note=name,nil,0,""
+    s.place,s.selected,s.first,s.note,s.pinned=name,nil,0,"",name
     if W.Draw then W.Draw() end
 end
 function W.Search(text)
@@ -153,6 +175,7 @@ function W.Search(text)
     if W.opt.rememberSearch then W.opt.search=W.Clean(text,48) end
     local places=W.Destinations()
     W.Select(places[1] and places[1].name)
+    if text=="" then s.pinned=nil end
 end
 function W.Share(text)
     local s=W.S
@@ -171,7 +194,8 @@ function W.Share(text)
         return fail("Group with both saved assistants or change Settings > Crew.")
     end
     if not shards or shards<1 then return fail("You need a Soul Shard.") end
-    if IsPlayerSpell and not W.Plain(IsPlayerSpell(698)) then return fail("Learn Ritual of Summoning first.") end
+    if W.Dead("player") then return fail("Resurrect before offering summons.") end
+    if not W.KnowsRitual() then return fail("Ritual of Summoning is unavailable. Check your spellbook.") end
     local scope=W.Scope()
     if scope=="GUILD" and not IsInGuild() then return fail("Join a guild or switch to Group.") end
     if s.live and (scope~=s.live.scope or p.name~=s.live.place) then return fail("Stop the old listing before changing location.") end
@@ -237,7 +261,8 @@ function W.Cancel()
 end
 function W.Resolve(row,kind)
     local s=W.S
-    if not row then return end
+    if not row or row.expires<=GetTime() or (kind=="F" and not row.accepted)
+        or (kind=="A" and row.accepted) then return end
     for i,v in ipairs(s.queue) do
         if v==row then
             if not send("WHISPER",v.name,kind,v.id) then return end
@@ -280,7 +305,10 @@ function W.Receive(prefix,text,route,from,_,_,channelID,channelName)
     if s.scope=="PUBLIC" and route=="CHANNEL" then
         if #f~=1 or not W.Public.matches(channelID,channelName) then return end
         if kind=="Q" then W.Public.reply(key,from,f[1])
-        elseif kind=="X" and s.offers[key] and s.offers[key].id==f[1] then forget(key) W.Draw() end
+        elseif kind=="X" then
+            W.Public.withdraw(key,f[1])
+            if s.offers[key] and s.offers[key].id==f[1] then forget(key) W.Draw() end
+        end
         return
     end
     if kind=="D" and s.scope=="PUBLIC" then
@@ -311,7 +339,7 @@ function W.Receive(prefix,text,route,from,_,_,channelID,channelName)
             or W.Int(f[3])~=d.price or f[4]~=d.place or #s.queue>=W.opt.cap or d.scope~=W.Scope()
             or s.seen[key..":"..f[2]] then return end
         if d.scope=="PUBLIC" then
-            if #f~=5 or not W.Public.confirm(d,key,from,f[5]) then return end
+            if #f~=5 or not W.Public.confirm(d,key,from,f[5],f[2]) then return end
             d.replies[key]=nil
         elseif #f~=4 or not peer(from,d.scope) then return end
         local here=W.Here()
@@ -322,6 +350,9 @@ function W.Receive(prefix,text,route,from,_,_,channelID,channelName)
         s.note="New request from "..W.Display(from).."."
         W.Alert(s.note)
     elseif kind=="C" and #f==1 then
+        -- A cancel can beat the booking whisper. Remember it for this quote.
+        local reply=s.live and s.live.replies and s.live.replies[key]
+        if reply and from==reply.name then reply.cancelled=f[1] end
         for i,v in ipairs(s.queue) do
             if v.key==key and v.name==from and v.id==f[1] then
                 table.remove(s.queue,i)
@@ -367,11 +398,16 @@ function W.Tick()
         end
     end
     if s.ride and s.ride.expires<=t then s.ride=nil s.note="Request expired." changed=true end
-    if changed or (s.live and s.tab=="serve") or (s.scope=="PUBLIC" and W.window:IsShown() and (s.selected or s.asked)) then W.Draw() end
+    if s.cooldown and t>=s.cooldown then s.cooldown=nil changed=true end
+    if changed or (s.live and s.tab=="serve") or (s.scope=="PUBLIC" and s.tab=="find"
+        and (s.selected or s.cooldown)) then W.Draw() end
 end
 function W.Switch(scope)
     local s=W.S
-    if s.scope==scope then return true end
+    if s.scope==scope then
+        if scope=="PUBLIC" and not W.Public.id() and not W.Public.joining then W.Public.enter() end
+        return true
+    end
     if s.live or s.ride or s.review or #s.queue>0 then return fail("Close your listing and finish requests before switching.") end
     if InCombatLockdown() then return fail("Switch after combat.") end
     local joined=scope~="PUBLIC" or W.Public.enter()
@@ -390,5 +426,6 @@ function W.Reset()
     W.Public.leave()
     W.S=fresh()
     W.S.price=W.opt.saveFare and W.opt.price or "1g"
+    if W.opt.rememberSearch and W.opt.search~="" then W.Search(W.opt.search) end
     return true
 end

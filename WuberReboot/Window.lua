@@ -109,7 +109,7 @@ f:SetPoint("CENTER",UIParent,"CENTER",0,0)
 if f.SetTitle then f:SetTitle("Wuber Reboot")
 elseif f.TitleText then f.TitleText:SetText("Wuber Reboot") end
 local portal="Interface\\AddOns\\WuberReboot\\Art\\Gate"
-if f.SetPortraitTextureRaw then f:SetPortraitTextureRaw(portal,nil,nil,"TRILINEAR")
+if f.SetPortraitTextureRaw then f:SetPortraitTextureRaw(portal)
 elseif f.portrait then f.portrait:SetTexture(portal) end
 f:SetFrameStrata("DIALOG")
 f:SetClampedToScreen(true)
@@ -132,11 +132,16 @@ local function tab(which,text,x,w,id)
     b:SetPoint("TOPLEFT",f,"BOTTOMLEFT",x,1)
     b:SetID(id)
     b:SetText(text)
-    PanelTemplates_TabResize(b,0,w)
+    -- Restore the width after Blizzard remeasures the label on show or resize.
+    local function resize() PanelTemplates_TabResize(b,0,w) end
+    resize()
+    b:HookScript("OnShow",resize)
+    b:HookScript("OnEvent",resize)
     b:SetScript("OnClick",function()
         if W.opt.clickSound then W.Sound("IG_CHARACTER_INFO_TAB") end
         W.S.tab,W.S.first,W.S.note=which,0,""
-        if (which=="find" or which=="serve") and not W.S.listening then W.Open("PUBLIC",which=="serve") end
+        if (which=="find" or which=="serve") and not W.S.listening then W.Open("PUBLIC",which=="serve")
+        elseif which=="find" and W.S.scope=="PUBLIC" and not W.S.asked and not W.S.ride then W.Public.refresh() end
         ui.search:ClearFocus()
         ui.price:ClearFocus()
         W.Draw()
@@ -145,7 +150,11 @@ local function tab(which,text,x,w,id)
 end
 ui.find=tab("find","Find Summon",11,133,1)
 ui.serve=tab("serve","Summoner",145,116,2)
-ui.refresh=button(f,"Refresh",397,33,92,W.Public.refresh)
+ui.refresh=button(f,"Refresh",397,33,92,function()
+    if not W.registered then W.Open("PUBLIC",W.S.tab=="serve")
+    elseif W.S.tab=="serve" then W.Public.enter() W.Draw()
+    else W.Public.refresh() end
+end)
 tipFor(ui.refresh,"Find public summons","Ask online Warlocks for their locations and current fares.")
 local network=label(f,"",501,33,251,22,nil,green,"RIGHT")
 local locate=at(CreateFrame("Frame",nil,f),f,70,30,319,30)
@@ -176,7 +185,7 @@ label(serve,"Summon location",16,11,220,23,nil,gold)
 local here=label(serve,"",16,34,221,29,"large")
 line(serve,13,72,227)
 label(serve,"Soul Shards",16,83,154,22,nil,dim)
-label(serve,"Other group members",16,110,169,22,nil,dim)
+label(serve,"Active group members",16,110,169,22,nil,dim)
 local shards=label(serve,"",175,83,60,22,nil,green,"RIGHT")
 local crew=label(serve,"",175,110,60,22,nil,green,"RIGHT")
 line(serve,13,142,227)
@@ -292,9 +301,10 @@ function W.Draw()
         network:SetText(s.scope=="GUILD" and "Guild only" or (IsInRaid() and "Raid only" or "Party only"))
         network:SetTextColor(rgb(gold))
     end
-    ui.refresh:SetShown(public and looking)
-    ui.refresh:SetEnabled(not s.ride and cooldown==0)
-    ui.refresh:SetText(cooldown>0 and ("Refresh "..cooldown.."s") or "Refresh")
+    local reconnect=public and not W.Public.id()
+    ui.refresh:SetShown(public and (looking or reconnect))
+    ui.refresh:SetEnabled(not s.ride and not W.Public.joining and (reconnect or cooldown==0))
+    ui.refresh:SetText(reconnect and "Reconnect" or (cooldown>0 and ("Refresh "..cooldown.."s") or "Refresh"))
     fare:SetShown(public)
     private:SetShown(not public)
     local list,sel
@@ -352,7 +362,7 @@ function W.Draw()
         shards:SetTextColor(rgb((amount or 0)>W.opt.lowShards and green or "ff8761"))
         crew:SetTextColor(rgb(n>=2 and green or "ff8761"))
         ui.share:SetText(public and (s.live and "Update fare" or "Go online") or (s.live and "Refresh" or "Share listing"))
-        ui.share:SetEnabled(not public or W.Public.id()~=nil)
+        ui.share:SetEnabled(W.registered and (not public or W.Public.id()~=nil))
         ui.stop:SetEnabled(s.live~=nil)
         local remaining=s.live and math.max(0,math.ceil(s.live.expires-GetTime()))
         live:SetText(s.live and ("Listed for "..W.Money(s.live.price).."   /   "..string.format("%d:%02d",math.floor(remaining/60),remaining%60)) or (isLock and "Listing inactive" or "Warlock required"))
@@ -360,7 +370,13 @@ function W.Draw()
         title:SetText("Summon queue")
         local waitingCrew=public and W.opt.crewOnly and not W.CrewPresent()
         sub:SetText(waitingCrew and "Waiting for saved assistants." or "Check both assistants are nearby.")
-        if waitingCrew and s.live then network:SetText("Paused") end
+        if public and s.live and (InCombatLockdown() or #s.queue>=W.opt.cap or not W.Public.ready(s.live)) then
+            network:SetText("Paused")
+            network:SetTextColor(rgb("ffac55"))
+            if InCombatLockdown() then sub:SetText("Offers resume after combat.")
+            elseif #s.queue>=W.opt.cap then sub:SetText("Queue full. Finish or decline a request.")
+            elseif not waitingCrew then sub:SetText("Check location, crew, AFK status and shards.") end
+        end
         badge:SetText(#list.." / "..W.opt.cap)
         who:SetText("Player")
         wait:SetText("Status")
@@ -370,11 +386,17 @@ function W.Draw()
         ui.main:SetText(sel and sel.accepted and "Mark complete" or "Accept request")
         ui.main:SetEnabled(sel~=nil)
     end
-    local manage=looking and sel and not s.ride and #list<=5
+    local manage=looking and sel and not s.ride
     ui.star:SetShown(not not manage)
     ui.block:SetShown(not not manage)
-    if manage then ui.star:SetText(W.db.favs[sel.key] and "Unfavorite" or "Favorite") end
-    sub:SetWidth(manage and 250 or 387)
+    if manage then
+        local x=#list>5 and 214 or 278
+        ui.star:ClearAllPoints() ui.block:ClearAllPoints()
+        at(ui.star,right,x,32,94,22)
+        at(ui.block,right,x+100,32,100,22)
+        ui.star:SetText(W.db.favs[sel.key] and "Unfavorite" or "Favorite")
+    end
+    sub:SetWidth(manage and (#list>5 and 194 or 250) or 387)
     summary:SetWidth(looking and 278 or 182)
     help:SetWidth(looking and 285 or 182)
     ui.decline:SetShown(not looking and sel~=nil)
@@ -404,5 +426,6 @@ function W.Draw()
     if not W.opt.tipsOn then tip="" end
     if s.note~="" then tip=s.note end
     if s.tradeLine then tip=s.tradeLine end
+    if not W.registered then tip=W.registrationError or "Addon messages are unavailable." end
     status:SetText(tip)
 end

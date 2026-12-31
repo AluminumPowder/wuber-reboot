@@ -2,7 +2,7 @@
 ## Title: Wuber Reboot
 ## Notes: Find public Warlock summons or coordinate with your group or guild. Type /wrb to open.
 ## Author: AluminumPowder, based on Wuber by Anita Lift
-## Version: 1.0.0
+## Version: 1.0.1
 ## X-License: GPL-3.0-only
 ## IconTexture: Interface\AddOns\WuberReboot\Art\Gate
 ## SavedVariablesPerCharacter: WuberRebootDB

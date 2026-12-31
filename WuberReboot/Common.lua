@@ -211,6 +211,44 @@ function W.Faction()
 	return ""
 end
 
+function W.Online(unit)
+	if not unit or type(UnitIsConnected) ~= "function" then return true end
+	local ok, v = pcall(UnitIsConnected, unit)
+	if not ok then return true end
+	return W.Plain(v) ~= false
+end
+
+-- A group member the game says is dead or a ghost. The game never shows its summon window to the dead (its
+-- CONFIRM_SUMMON dialog has no whileDead), so a summon would be wasted. Unknown: not dead.
+function W.Dead(unit)
+	local fn = rawget(_G, "UnitIsDeadOrGhost")
+	if not unit or type(fn) ~= "function" then return false end
+	local ok, v = pcall(fn, unit)
+	return ok and W.Plain(v) == true
+end
+
+local function knownSpell(name)
+	if type(name) ~= "string" or name == "" then return false end
+	local info = C_Spell and C_Spell.GetSpellInfo
+	if type(info) ~= "function" then return false end
+	local ok, found = pcall(info, name)
+	if not ok then return false end
+	if issecretvalue then
+		local okS, is = pcall(issecretvalue, found)
+		if not okS or is == true then return false end
+	end
+	return found ~= nil
+end
+function W.KnowsRitual()
+    local known=(C_SpellBook and C_SpellBook.IsSpellKnown) or IsPlayerSpell or IsSpellKnown
+    if type(known)=="function" then
+        local ok,v=pcall(known,698)
+        if ok and W.Plain(v)~=nil then return W.Plain(v)==true end
+    end
+    local name=C_Spell and C_Spell.GetSpellName
+    return knownSpell("Ritual of Summoning") or (name and knownSpell(W.Str(call(name,698))))
+end
+
 function W.Shards()
 	local count = (C_Item and C_Item.GetItemCount) or rawget(_G, "GetItemCount")
 	if type(count) ~= "function" then return nil end

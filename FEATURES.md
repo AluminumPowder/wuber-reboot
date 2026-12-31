@@ -38,6 +38,8 @@ This branch is a smaller, independent continuation of [Wuber 4.2.0](https://gith
 
 ## Live client checklist
 
+Follow the [four-player walkthrough](LIVE-TEST.md) for the complete run.
+
 1. Load the ZIP on two Forever clients with original Wuber disabled. Check login, reload, minimap, bindings, resizing, tabs, close control and World Map positions at different UI scales.
 2. Group a trained Warlock with two assistants. Try a public fare below 1g, then a valid fare. Check lookup, price updates, cancellation, expiry and channel reconnect from a separate rider account.
 3. Complete the invitation, ritual, arrival and trade by hand. Check the observed partner and amount, one rating prompt, credit after arrival and saved profile after reload.

@@ -39,6 +39,8 @@ def request(mode="PARTY"):
     return w,r
 
 from network import finish
+from readiness import LiveReadiness
+from stress import Stress
 
 class Reboot(unittest.TestCase):
     def test_bindings(self):
