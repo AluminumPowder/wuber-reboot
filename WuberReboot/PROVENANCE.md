@@ -6,13 +6,14 @@ This branch adapts [Wuber 4.2.0](https://github.com/WuberAddon/wuber/tree/f4aa6c
 
 | File | Original files under Wuber/ | Changes |
 |---|---|---|
-| Common.lua | Core/Base.lua 828â€“856, Core/Runtime.lua 214â€“298, 439â€“455, 463â€“481, 489â€“503, 524â€“544, 555â€“569, Net/Base.lua 419â€“471 and 518â€“525, Drive/Core.lua 949â€“953 | Adapted utilities, name handling, money, shards and framing. Reduced packet types and length. Removed shared caches tied to old modules. |
-| Places.lua | Core/Places.lua 55â€“1682 and 2004â€“2061 | Standalone place catalog, nicknames, search, faction checks, location and map math. Removed module dependencies and service filtering. Optional taxi and localization data are absent. |
-| MapMath.lua | UI/Map/Base.lua 176â€“207, 227â€“230 and 289â€“345 | Kept guarded Blizzard map helpers and coordinate conversion. Dropped ranking and styling. |
+| Common.lua | Core/Base.lua 828-856, Core/Runtime.lua 214-298, 439-455, 463-481, 489-503, 524-544, 555-569, Net/Base.lua 419-471 and 518-525, Drive/Core.lua 949-953 | Adapted utilities, name handling, money, shards and framing. Reduced packet types and length. Removed shared caches tied to old modules. |
+| Places.lua | Core/Places.lua 55-1682 and 2004-2061 | Standalone place catalog, nicknames, search, faction checks, location and map math. Removed module dependencies and service filtering. Optional taxi and localization data are absent. |
+| MapMath.lua | UI/Map/Base.lua 176-207, 227-230 and 289-345 | Kept guarded Blizzard map helpers and coordinate conversion. Dropped ranking and styling. |
 | Summons.lua, Map.lua, Window.lua, Start.lua | New implementation | Summon coordination, pin selection and native UI. |
 | Public.lua | Net/Channels.lua 732–738, Net/Base.lua 656–660, Net/Inbox.lua 118–127 | Adapted temporary channel lookup and routing. Limited responses to solicited offers. |
 | Ranks.lua | Core/Stats.lua 260–278 and 370–398 | Retained all 16 title thresholds and 3 rider levels. |
 | Profile.lua | Core/Stats.lua 406–445, Drive/Log.lua 311–354, Net/Rides.lua 811–833 and Drive/Rank.lua | Adapted medals, 500-score rolling average, single rating after completion and daily rank credit. |
+| Bindings.xml | Bindings.xml and UI/Commands.lua | Adapted native shortcut registration for four window actions. |
 | Screens.lua | New implementation | Per-character profile, trips, rating prompt, awards and settings. |
 | Trade.lua | Drive/Trade.lua 71–96, 132–138 | Read-only amount and trade partner comparison. |
 | Art/*.tga | New work | Original textures built by tests/art.py, GPL-3.0-only. |

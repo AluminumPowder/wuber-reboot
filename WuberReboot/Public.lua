@@ -54,6 +54,7 @@ local function ready(d)
     local shards,count,warlock=W.Ready()
     if W.opt.awayGuard and UnitIsAFK and W.Plain(UnitIsAFK("player")) then return false end
     if W.opt.autoPause and shards and shards<W.opt.minShards then return false end
+    if W.opt.crewOnly and not W.CrewPresent() then return false end
     return p and p.name==d.place and warlock and count>=2 and shards and shards>0
         and (not IsPlayerSpell or W.Plain(IsPlayerSpell(698)))
 end
@@ -96,7 +97,7 @@ function P.offer(key,from,f)
     if (#f~=12 and #f~=7) or not s.lookup or f[5]~=s.lookup or now-s.asked>10 or s.ride then return end
     local place,price,waiting,sec=W.ByName[f[2]],W.Int(f[3]),W.Int(f[4]),W.Int(f[7])
     if not place or not W.PlaceUsable(place) or not W.ValidPrice(price) or not waiting or waiting>=10
-        or not W.ValidID(f[6]) or not sec or sec<1 or sec>90 or s.offers[key] or #W.List()>=100 then return end
+        or not W.ValidID(f[6]) or not sec or sec<1 or sec>90 or s.offers[key] or W.OffersFull() then return end
     local n,avg,votes=W.Int(f[8]),W.Int(f[9]),W.Int(f[10])
     if #f==12 and (not n or not avg or avg>50 or not votes or votes>500 or #f[11]>32) then return end
     local share=f[12]=="1"

@@ -109,6 +109,13 @@ if __name__=="__main__":
     shot(drivers[0],"Profile")
     rider.execute("W.ui.settings:Click()")
     shot(rider,"Settings")
+    drivers[0].execute("""
+        W.ui.settings:Click(); W.ui.sections[7]:Click()
+        targetName=party[1]; W.ui.saveCrew[1]:Click()
+        targetName=party[2]; W.ui.saveCrew[2]:Click()
+        W.ui.options.crewOnly.toggle:Click()
+    """)
+    shot(drivers[0],"Crew")
     rider.execute("W.ui.history:Click()")
     shot(rider,"Trips")
     rider.execute("W.ui.medals:Click()")

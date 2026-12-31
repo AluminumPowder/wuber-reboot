@@ -41,6 +41,41 @@ def request(mode="PARTY"):
 from network import finish
 
 class Reboot(unittest.TestCase):
+    def test_bindings(self):
+        import xml.etree.ElementTree as ET
+        root=ET.parse("WuberReboot/Bindings.xml").getroot()
+        self.assertEqual(len(root),4)
+        for node,tab in zip(root,("find","serve","profile","settings")):
+            l=load()
+            self.assertTrue(l.eval("BINDING_NAME_"+node.attrib["name"]))
+            l.execute(node.text)
+            self.assertEqual(l.eval("W.S.tab"),tab)
+            if tab in ("profile","settings"):
+                self.assertFalse(l.eval("joined"))
+    def test_crew_guard(self):
+        w=client("""
+            Open("settings"); W.ui.sections[7]:Click(); W.ui.options.crewOnly.toggle:Click()
+            targetName="Stranger"; W.ui.saveCrew[1]:Click(); assert(W.opt.crew1=="")
+            targetName=party[1]; W.ui.saveCrew[1]:Click(); W.ui.saveCrew[2]:Click()
+            assert(W.opt.crew2==""); targetName=party[2]; W.ui.saveCrew[2]:Click()
+            assert(W.CrewPresent()); Open("serve"); W.ui.share:Click(); assert(W.S.live)
+            party[1]="Someone"; assert(not W.CrewPresent())
+        """)
+        r=user("Rider")
+        fire(w,r,pop(r,"CHANNEL","Q"))
+        w.execute('assert(#sent==0); party[1]="Brunna"; assert(W.CrewPresent())')
+        r.execute('Advance(13)')
+        refresh(r,[w])
+    def test_filtered_offer_limit(self):
+        client("""
+            Open("public"); W.opt.favoritesOnly=true
+            for i=1,120 do
+                local msg=W.Encode("D","abcdef","Ratchet",10000,0,W.S.lookup,"abcdef",60)
+                Fire("CHAT_MSG_ADDON",W.PREFIX,msg,"WHISPER","Warlock"..i)
+            end
+            assert(W.OffersFull() and #W.List()==0)
+            W.opt.favoritesOnly=false; assert(#W.List()==100)
+        """)
     def test_prompt_rating_and_credit(self):
         w,r=user("Ash","Blackrock Mountain"),user("Rider")
         refresh(r,[w]);book(w,r)

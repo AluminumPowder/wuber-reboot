@@ -48,6 +48,11 @@ function W.Open(scope,serve)
     end
     W.Draw()
 end
+BINDING_HEADER_WUBERREBOOT="Wuber Reboot"
+BINDING_NAME_WUBERREBOOT_TOGGLE="Open or close Wuber Reboot"
+BINDING_NAME_WUBERREBOOT_SERVE="Open Summoner"
+BINDING_NAME_WUBERREBOOT_PROFILE="Open profile"
+BINDING_NAME_WUBERREBOOT_SETTINGS="Open settings"
 SLASH_WUBERREBOOT1="/wrb"
 SlashCmdList.WUBERREBOOT=function(arg)
     arg=(arg or ""):lower():match("^%s*(.-)%s*$")

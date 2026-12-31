@@ -154,7 +154,8 @@ local data={
     {"Privacy",{"history","Keep recent trips"},{"privacy","Omit names from new history"},
         {"privateNames","Hide player names on screen"},{"shareRank","Share title and rating with riders"},
         {"onlyWhenOpened","Only answer lookups with the window open"},{"shareNotes","Share note with riders"}},
-    {"Players"}
+    {"Players"},
+    {"Crew",{"crewOnly","Require both saved assistants for public offers"}}
 }
 local section=1
 u.options,u.sections={},{}
@@ -221,7 +222,36 @@ for i,v in ipairs({{"favs","Clear favorites"},{"hidden","Unblock all"},{"trips",
     actions[i].desc=v[2]
 end
 local info=label(controls,"",21,235,498,32,nil,dim)
+local crewPanel=at(CreateFrame("Frame",nil,controls),controls,14,58,514,243)
+local crewMessage=label(crewPanel,"",6,183,498,28,nil,dim)
+local crewNames={}
+u.saveCrew={}
+for i=1,2 do
+    local slot=i
+    local y=12+(i-1)*49
+    crewNames[i]=label(crewPanel,"",6,y,231,27,nil,gold)
+    u.saveCrew[i]=button(crewPanel,"Save target",249,y,142,function()
+        crewMessage:SetText(W.SaveAssistant(slot))
+        W.Draw()
+    end)
+    button(crewPanel,"Clear",398,y,99,function()
+        W.opt["crew"..slot]=""
+        crewMessage:SetText("Assistant cleared.")
+        W.Draw()
+    end)
+end
+line(crewPanel,6,110,491)
+local groupStatus=label(crewPanel,"",6,116,498,28,nil,gold)
+label(crewPanel,"Target a party or raid member, then choose Save target.",6,147,498,28,nil,dim)
 local function drawSettings()
+    crewPanel:SetShown(section==7)
+    if section==7 then
+        for i,t in ipairs(crewNames) do
+            local name=W.opt["crew"..i]
+            t:SetText(i..".   "..(name=="" and "No assistant" or W.Display(name)))
+        end
+        groupStatus:SetText(W.CrewPresent() and "Both assistants are grouped. Check their range." or "Both saved assistants must be in your group to count.")
+    else crewMessage:SetText("") end
     for i,b in ipairs(u.sections) do b:SetEnabled(section~=i) end
     for k,o in pairs(u.options) do
         o.row:SetShown(section==o.section)

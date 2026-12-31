@@ -189,7 +189,7 @@ label(private,"Private summon",16,0,220,22,nil,gold)
 label(private,"Free for your group or guild.",16,27,220,22,nil,dim)
 ui.share=button(serve,"Share listing",14,230,136,function() W.Share(W.S.price) end)
 ui.stop=button(serve,"Stop",155,230,83,W.Stop)
-tipFor(ui.share,"Share availability","Public listings answer rider lookups for 15 minutes. Group and guild shares last three minutes.")
+tipFor(ui.share,"Share availability","Public online time is set in Settings. Group and guild shares last three minutes.")
 tipFor(ui.stop,"Stop sharing","Remove your listing. Existing requests stay in your queue.")
 local live=label(serve,"",10,266,233,30,nil,green,"CENTER")
 
@@ -358,7 +358,9 @@ function W.Draw()
         live:SetText(s.live and ("Listed for "..W.Money(s.live.price).."   /   "..string.format("%d:%02d",math.floor(remaining/60),remaining%60)) or (isLock and "Listing inactive" or "Warlock required"))
         list,sel=s.queue,s.chosen
         title:SetText("Summon queue")
-        sub:SetText("Check both assistants are nearby.")
+        local waitingCrew=public and W.opt.crewOnly and not W.CrewPresent()
+        sub:SetText(waitingCrew and "Waiting for saved assistants." or "Check both assistants are nearby.")
+        if waitingCrew and s.live then network:SetText("Paused") end
         badge:SetText(#list.." / "..W.opt.cap)
         who:SetText("Player")
         wait:SetText("Status")
@@ -397,7 +399,7 @@ function W.Draw()
         "Invite and summon manually. Sharing never casts a spell."
     if public then
         tip=looking and "Choose a Warlock. Trade the agreed fare in person after arrival." or
-            "Respond to rider searches for 15 minutes. Summon and trade manually."
+            "Respond to rider searches for "..W.opt.shift.." minutes. Summon and trade manually."
     end
     if not W.opt.tipsOn then tip="" end
     if s.note~="" then tip=s.note end

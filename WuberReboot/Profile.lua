@@ -8,7 +8,7 @@ local defaults={
     sound=true,clickSound=true,leadSound=true,soundMaster=false,driverSounds="All",notify=true,
     minShards=1,autoPause=true,awayGuard=true,lowShards=3,shift=15,cap=10,saveFare=true,alertWindow=false,
     tipsOn=true,onlyWhenOpened=false,tradeCheck=true,shareNotes=false,
-    driverNote="",price="1g",search="",privacy=false,
+    driverNote="",price="1g",search="",privacy=false,crew1="",crew2="",crewOnly=false,
 }
 W.defaults=defaults
 local function newOptions()

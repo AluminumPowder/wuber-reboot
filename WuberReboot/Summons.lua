@@ -53,6 +53,30 @@ function W.Here()
     local name,p=W.DestHere()
     return p or byName[name]
 end
+function W.CrewPresent()
+    local a,b=W.opt.crew1,W.opt.crew2
+    local scope=group()
+    return scope and a~="" and b~="" and W.Key(a)~=W.Key(b) and peer(a,scope) and peer(b,scope)
+end
+function W.SaveAssistant(slot)
+    local name=W.UnitName("target")
+    local key=W.Key(name)
+    local scope=group()
+    if not scope or not key or key==W.Key(W.UnitName("player")) or not peer(name,scope) then
+        return "Target another player in your party or raid."
+    end
+    if key==W.Key(W.opt["crew"..(3-slot)]) then return "Choose two different assistants." end
+    W.opt["crew"..slot]=name
+    return "Assistant saved on this character."
+end
+function W.OffersFull()
+    local count=0
+    for _ in pairs(W.S.offers) do
+        count=count+1
+        if count>=100 then return true end
+    end
+    return false
+end
 function W.Ready()
     local _,class=UnitClass("player")
     return W.Shards(), math.max(0,GetNumGroupMembers()-1), W.Str(class)=="WARLOCK"
@@ -143,6 +167,9 @@ function W.Share(text)
     local shards,n,warlock=W.Ready()
     if not warlock then return fail("Only Warlocks can offer a summon.") end
     if n<2 then return fail("Group with two assistants first.") end
+    if s.scope=="PUBLIC" and W.opt.crewOnly and not W.CrewPresent() then
+        return fail("Group with both saved assistants or change Settings > Crew.")
+    end
     if not shards or shards<1 then return fail("You need a Soul Shard.") end
     if IsPlayerSpell and not W.Plain(IsPlayerSpell(698)) then return fail("Learn Ritual of Summoning first.") end
     local scope=W.Scope()
@@ -271,7 +298,7 @@ function W.Receive(prefix,text,route,from,_,_,channelID,channelName)
             local price,wait=W.Int(f[3]),W.Int(f[4])
             if #f~=4 or not place or not W.PlaceUsable(place) or not eligible(price) or not wait or wait>MAX then return end
             if prev and prev.id==f[1] then return end
-            if not prev and #W.List()>=100 then return end
+            if not prev and W.OffersFull() then return end
             forget(key)
             s.offers[key]={key=key,name=from,place=place.name,id=f[1],price=price,wait=wait,scope=route,expires=now+TTL}
             if not s.place and s.filter=="" then s.place=place.name end
