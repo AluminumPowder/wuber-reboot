@@ -3,10 +3,10 @@ import hashlib, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 out=Path(sys.argv[1] if len(sys.argv)>1 else "build").resolve()
 out.mkdir(parents=True,exist_ok=True)
-target=out/"WuberReboot-0.1.0.zip"
+target=out/"WuberReboot-1.0.0.zip"
 addon=Path("WuberReboot")
 files=sorted(p for p in addon.rglob("*") if p.is_file())
-assert len(files)==12
+assert len(files)==14
 with zipfile.ZipFile(target,"w") as z:
     for p in files:
         assert p.suffix in (".lua",".toc",".md",".tga") or p.name in ("LICENSE","NOTICE")

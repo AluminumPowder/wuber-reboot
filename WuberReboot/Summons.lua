@@ -1,7 +1,7 @@
 -- Wuber Reboot, 2026-12-31. GPL-3.0-only.
--- This client never joins a channel. Every send originates in a player action.
+-- Public discovery is opt-in. Group and guild sessions remain free.
 local _, W = ...
-W.PREFIX = "WRB_TEST1"
+W.PREFIX = "WRB_SUMMON1"
 W.MIN_PRICE = 10000
 local TTL, WAIT, MAX = 180, 180, 10
 local byName = {}
@@ -10,16 +10,15 @@ W.ByName = byName
 function W.ValidPrice(n)
     return W.Int(n) ~= nil and type(n) == "number" and n >= W.MIN_PRICE and n <= 99999999
 end
--- Public pricing is exercised in the offline demo. The live protocol is strictly free.
 local function eligible(n)
-    if W.S.demo then return W.ValidPrice(n) end
+    if W.S.scope=="PUBLIC" then return W.ValidPrice(n) end
     return n==0
 end
-local function fresh(demo)
-    return {demo=demo, offers={}, queue={}, scope="PARTY", filter="", tab="find",
+local function fresh()
+    return {offers={}, queue={}, scope="PARTY", filter="", tab="find",
         note="", price="1g", seen={}, offset=0, first=0, tokens=5, last=GetTime()}
 end
-W.S = fresh(false)
+W.S = fresh()
 function W.Note(text)
     W.S.note=text or ""
     if W.Draw then W.Draw() end
@@ -31,7 +30,8 @@ local function group()
 end
 function W.Scope()
     if W.S.scope=="GUILD" then return "GUILD" end
-    return W.S.demo and "PARTY" or group()
+    if W.S.scope=="PUBLIC" then return "PUBLIC" end
+    return group()
 end
 local function peer(name,scope)
     local k=W.Key(name)
@@ -50,26 +50,26 @@ local function peer(name,scope)
     return false
 end
 function W.Here()
-    if W.S.demo then return byName["Blackrock Mountain"] end
     local name,p=W.DestHere()
     return p or byName[name]
 end
 function W.Ready()
-    if W.S.demo then return 18,2,true end
     local _,class=UnitClass("player")
     return W.Shards(), math.max(0,GetNumGroupMembers()-1), W.Str(class)=="WARLOCK"
 end
 local function send(route,target,kind,...)
     local s=W.S
-    if s.demo then return true end
+    if route=="CHANNEL" and (s.scope~="PUBLIC" or (kind~="Q" and kind~="X")
+        or not target or target~=W.Public.id()) then return false end
     if not W.registered or not route or InCombatLockdown() then
         return fail("Cannot send now. Check your group and leave combat.")
     end
     local t=GetTime()
+    local reply=route=="WHISPER" and kind=="D"
     s.tokens=math.min(5,s.tokens+math.max(0,t-s.last))
     s.last=t
-    if s.tokens<1 then return fail("Please wait a moment, then try again.") end
-    s.tokens=s.tokens-1
+    if not reply and s.tokens<1 then return fail("Please wait a moment, then try again.") end
+    if not reply then s.tokens=s.tokens-1 end
     local text=W.Encode(kind,...)
     local ok,result,detail=pcall(C_ChatInfo.SendAddonMessage,W.PREFIX,text,route,target)
     if detail~=nil then result=detail end
@@ -78,6 +78,8 @@ local function send(route,target,kind,...)
     end
     return true
 end
+
+W.Send=send
 
 -- Keep the price stamp the player actually saw. A new quote requires a new selection.
 function W.List(place)
@@ -127,7 +129,8 @@ end
 function W.Share(text)
     local s=W.S
     local price=0
-    if s.demo then
+    if s.scope=="PUBLIC" then
+        if not W.Public.id() or InCombatLockdown() then return fail("Check the Public channel and leave combat.") end
         price=W.ParseMoney(text)
         if not W.ValidPrice(price) then return fail("Minimum 1g. Enter a price such as 1g 25s.") end
     end
@@ -137,12 +140,19 @@ function W.Share(text)
     if not warlock then return fail("Only Warlocks can offer a summon.") end
     if n<2 then return fail("Group with two assistants first.") end
     if not shards or shards<1 then return fail("You need a Soul Shard.") end
-    if not s.demo and IsPlayerSpell and not W.Plain(IsPlayerSpell(698)) then return fail("Learn Ritual of Summoning first.") end
+    if IsPlayerSpell and not W.Plain(IsPlayerSpell(698)) then return fail("Learn Ritual of Summoning first.") end
     local scope=W.Scope()
-    if scope=="GUILD" and not s.demo and not IsInGuild() then return fail("Join a guild or switch to Group.") end
+    if scope=="GUILD" and not IsInGuild() then return fail("Join a guild or switch to Group.") end
     if s.live and (scope~=s.live.scope or p.name~=s.live.place) then return fail("Stop the old listing before changing location.") end
     if s.sent and GetTime()-s.sent<5 then return fail("Wait five seconds before sharing again.") end
     local id=W.NewRideId()
+    if scope=="PUBLIC" then
+        if s.live and not send("CHANNEL",W.Public.id(),"X",s.live.id) then return false end
+        s.sent=GetTime()
+        s.live={id=id,place=p.name,price=price,scope=scope,expires=s.sent+900,replies={}}
+        W.Note("Online for 15 minutes. Riders can now find your fare.")
+        return true
+    end
     if not send(scope,nil,"D",id,p.name,price,#s.queue) then return false end
     s.sent=GetTime()
     s.live={id=id,place=p.name,price=price,scope=scope,expires=s.sent+TTL}
@@ -154,7 +164,10 @@ function W.Stop()
     if not s.live then return false end
     local d=s.live
     s.live=nil
-    if d.scope==W.Scope() and send(d.scope,nil,"X",d.id) then
+    local withdrawn
+    if d.scope=="PUBLIC" then withdrawn=send("CHANNEL",W.Public.id(),"X",d.id)
+    elseif d.scope==W.Scope() then withdrawn=send(d.scope,nil,"X",d.id) end
+    if withdrawn then
         W.Note("Listing closed. Existing requests stay in your queue.")
     else W.Note("Stopped locally. Other clients will expire the listing.") end
     return true
@@ -165,14 +178,19 @@ function W.Request()
     local d=s.selected
     if not d or s.offers[d.key]~=d or d.place~=s.place or d.expires<=GetTime()
         or d.price~=s.quote or not eligible(d.price) then return fail("Choose a current listing first.") end
-    if not s.demo and (d.scope~=W.Scope() or not peer(d.name,d.scope)) then
+    if d.scope=="PUBLIC" then
+        if W.Scope()~="PUBLIC" or not W.Public.id() or not d.token then return fail("Refresh public offers first.") end
+    elseif d.scope~=W.Scope() or not peer(d.name,d.scope) then
         return fail("That Warlock is no longer in your group or guild.")
     end
     local id=W.NewRideId()
-    if not send("WHISPER",d.name,"R",d.id,id,d.price,d.place) then return false end
+    if d.scope=="PUBLIC" then
+        if not send("WHISPER",d.name,"R",d.id,id,d.price,d.place,d.token) then return false end
+        s.offers[d.key],s.selected=nil,nil
+    elseif not send("WHISPER",d.name,"R",d.id,id,d.price,d.place) then return false end
     s.ride={id=id,key=d.key,name=d.name,price=d.price,place=d.place,
-        expires=GetTime()+WAIT,accepted=s.demo}
-    W.Note(s.demo and "Demo request accepted. No messages sent." or "Request sent. Waiting for the Warlock.")
+        expires=GetTime()+WAIT,accepted=false}
+    W.Note("Request sent. Waiting for the Warlock.")
     return true
 end
 function W.Cancel()
@@ -204,6 +222,7 @@ function W.Resolve(row,kind)
     end
 end
 local function validID(id) return id and #id==6 and id:match("^%a+$") end
+W.ValidID=validID
 local function forget(k)
     local s=W.S
     s.offers[k]=nil
@@ -212,9 +231,9 @@ local function forget(k)
         s.note="Listing changed. Review the new offer."
     end
 end
-function W.Receive(prefix,text,route,from)
+function W.Receive(prefix,text,route,from,_,_,channelID,channelName)
     local s=W.S
-    if s.demo or not s.listening or W.Str(prefix)~=W.PREFIX then return end
+    if not s.listening or W.Str(prefix)~=W.PREFIX then return end
     from=W.Str(from)
     route=W.Str(route)
     if not from or #from>120 or from:find("[|~%c]") or not route then return end
@@ -223,6 +242,16 @@ function W.Receive(prefix,text,route,from)
     local kind,_,f=W.Decode(text)
     if not kind or not validID(f[1]) then return end
     local now=GetTime()
+    if s.scope=="PUBLIC" and route=="CHANNEL" then
+        if #f~=1 or not W.Public.matches(channelID,channelName) then return end
+        if kind=="Q" then W.Public.reply(key,from,f[1])
+        elseif kind=="X" and s.offers[key] and s.offers[key].id==f[1] then forget(key) W.Draw() end
+        return
+    end
+    if kind=="D" and s.scope=="PUBLIC" then
+        if route=="WHISPER" then W.Public.offer(key,from,f) end
+        return
+    end
     if kind=="D" or kind=="X" then
         if route~=W.Scope() or not peer(from,route) then return end
         local prev=s.offers[key]
@@ -242,9 +271,13 @@ function W.Receive(prefix,text,route,from)
     elseif route~="WHISPER" then return
     elseif kind=="R" then
         local d=s.live
-        if not d or #f~=4 or d.id~=f[1] or not validID(f[2]) or d.expires<=now or not eligible(d.price)
+        if not d or d.id~=f[1] or not validID(f[2]) or d.expires<=now or not eligible(d.price)
             or W.Int(f[3])~=d.price or f[4]~=d.place or #s.queue>=MAX or d.scope~=W.Scope()
-            or not peer(from,d.scope) or s.seen[key..":"..f[2]] then return end
+            or s.seen[key..":"..f[2]] then return end
+        if d.scope=="PUBLIC" then
+            if #f~=5 or not W.Public.confirm(d,key,from,f[5]) then return end
+            d.replies[key]=nil
+        elseif #f~=4 or not peer(from,d.scope) then return end
         local here=W.Here()
         if not here or here.name~=d.place then return end
         for _,v in ipairs(s.queue) do if v.key==key then return end end
@@ -253,7 +286,7 @@ function W.Receive(prefix,text,route,from)
         s.note="New request from "..W.SplitName(from).."."
     elseif kind=="C" and #f==1 then
         for i,v in ipairs(s.queue) do
-            if v.key==key and v.id==f[1] then
+            if v.key==key and v.name==from and v.id==f[1] then
                 table.remove(s.queue,i)
                 if s.chosen==v then s.chosen=nil end
                 s.note="A rider cancelled."
@@ -262,12 +295,13 @@ function W.Receive(prefix,text,route,from)
         end
     else
         local r=s.ride
-        if not r or r.key~=key or #f~=1 or r.id~=f[1] or r.expires<=now then return end
+        if not r or r.key~=key or r.name~=from or #f~=1 or r.id~=f[1] or r.expires<=now then return end
         if kind=="A" and not r.accepted then
             r.accepted,r.expires=true,now+600
-            s.note=s.scope=="GUILD" and "Accepted. Group up with the Warlock and wait for the ritual."
+            s.note=s.scope=="PUBLIC" and ("Accepted. Trade "..W.Money(r.price).." with "..W.SplitName(r.name).." after arrival.")
+                or s.scope=="GUILD" and "Accepted. Group up with the Warlock and wait for the ritual."
                 or "Accepted. Wait for the Warlock to summon you."
-        elseif kind=="N" or kind=="F" then
+        elseif kind=="N" or (kind=="F" and r.accepted) then
             s.ride=nil
             s.note=kind=="N" and "Request declined." or "Marked complete."
         else return end
@@ -276,14 +310,7 @@ function W.Receive(prefix,text,route,from)
 end
 function W.Tick()
     local s,t=W.S,GetTime()
-    if s.demo then
-        if s.live then
-            if s.live.expires<=t then s.live=nil s.note="Demo listing expired." end
-            if s.tab=="serve" then W.Draw() end
-        end
-        return
-    end
-    local changed=false
+    local changed=s.scope=="PUBLIC" and W.Public.tick(t)
     for k,d in pairs(s.offers) do
         if d.expires<=t or d.scope~=W.Scope() then forget(k) changed=true end
     end
@@ -301,45 +328,27 @@ function W.Tick()
         end
     end
     if s.ride and s.ride.expires<=t then s.ride=nil s.note="Request expired." changed=true end
-    if changed or (s.live and s.tab=="serve") then W.Draw() end
+    if changed or (s.live and s.tab=="serve") or (s.scope=="PUBLIC" and W.window:IsShown() and (s.selected or s.asked)) then W.Draw() end
 end
-function W.ChangeScope()
+function W.Switch(scope)
     local s=W.S
+    if s.scope==scope then return true end
     if s.live or s.ride or #s.queue>0 then return fail("Close your listing and finish requests before switching.") end
-    s.scope=s.scope=="GUILD" and "PARTY" or "GUILD"
-    s.offers,s.selected,s.place,s.note={},nil,nil,""
-    if s.filter~="" then W.Search(s.filter) else W.Draw() end
+    if InCombatLockdown() then return fail("Switch after combat.") end
+    local joined=scope~="PUBLIC" or W.Public.enter()
+    if s.scope=="PUBLIC" then W.Public.leave() end
+    s.offers,s.selected,s.lookup,s.asked,s.sent={},nil,nil,nil,nil
+    s.scope,s.note,s.first,s.offset,s.onJoin,s.tradeLine=scope,"",0,0,nil,nil
+    if not joined then return fail("Could not join. Check channel slots and click Refresh.") end
+    if scope=="PUBLIC" then
+        if W.Public.id() then W.Public.tick(GetTime()) else s.note="Joining the public summon channel..." end
+    end
+    W.Draw()
+    return true
 end
-
--- Explicit, isolated preview. No real session state or contacts are mixed into it.
-function W.Mode(demo)
-    local old=W.S
-    if old.demo==demo then return true end
-    if not old.demo and (old.live or old.ride or #old.queue>0) then
-        return fail("Finish your active listings and requests first.")
-    end
-    W.S=fresh(demo)
-    local s=W.S
-    if demo then
-        local function add(name,price,wait,place)
-            local k=W.Key(name)
-            s.offers[k]={name=name,key=k,price=price,wait=wait,place=place,id="DemoID",expires=math.huge}
-        end
-        add("Ashveil",10000,0,"Blackrock Mountain")
-        add("Nyxen",15000,2,"Blackrock Mountain")
-        add("Voidroot",12500,1,"Blackrock Mountain")
-        add("Emberfell",20000,0,"Blackrock Mountain")
-        add("Fenwick",10000,0,"Booty Bay")
-        add("Morrow",12500,1,"Dire Maul")
-        add("Rosemere",10000,0,"Gadgetzan")
-        add("Vale",11000,0,"Ratchet")
-        s.place="Blackrock Mountain"
-        s.selected=s.offers.ashveil
-        s.quote=s.selected.price
-        for i,name in ipairs({"Thornwick","Mistleaf","Brunna"}) do
-            s.queue[i]={name=name,price=10000,place=s.place,id="DemoID",accepted=i==1,expires=math.huge}
-        end
-        s.chosen=s.queue[1]
-    end
+function W.Reset()
+    if W.S.live or W.S.ride or #W.S.queue>0 then return fail("Stop listing and finish your requests first.") end
+    W.Public.leave()
+    W.S=fresh()
     return true
 end

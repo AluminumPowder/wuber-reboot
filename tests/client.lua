@@ -20,6 +20,7 @@ function GetTime() return now end
 function GetNormalizedRealmName() return "CAMWOWEU4Realm7" end
 function UnitName(unit)
     if unit=="player" then return player end
+    if unit=="NPC" then return tradeName end
     return party[tonumber(unit:match("%d+"))]
 end
 function UnitClass() return class,class end
@@ -37,10 +38,27 @@ function GetLocale() return "enUS" end
 function IsPlayerSpell() return not untrained end
 function InCombatLockdown() return combat or false end
 C_Item={GetItemCount=function(item) assert(item==6265) return shards end}
+function GetTargetTradeMoney() return theirs end
+function GetPlayerTradeMoney() return mine end
+function GetChannelName(name)
+    assert(name=="WuberReboot")
+    if joined then return 7,name end
+    return 0
+end
+function JoinTemporaryChannel(name)
+    assert(name=="WuberReboot")
+    if refused then return false end
+    if not delayed then joined=true end
+    return true
+end
+function LeaveChannelByName(name)
+    assert(name=="WuberReboot")
+    joined=false
+end
 C_ChatInfo={
     RegisterAddonMessagePrefix=function(prefix) registered=prefix return true end,
     SendAddonMessage=function(prefix,text,route,target)
-        assert(not W.S.demo and prefix==registered and #text<=240)
+        assert(prefix==registered and #text<=240)
         if sendError then return sendError end
         table.insert(sent,{prefix,text,route,target})
         return 0
@@ -100,7 +118,7 @@ function mt:SetSize(w,h) self.w,self.h=w,h end
 function mt:SetPoint(point,parent,anchor,x,y)
     assert(parent==self.parent)
     self.x=x+(anchor=="CENTER" and parent.w/2 or 0)-(point=="CENTER" and self.w/2 or 0)
-    self.y=-y+(anchor=="CENTER" and parent.h/2 or 0)-(point=="CENTER" and self.h/2 or 0)
+    self.y=-y+(anchor=="CENTER" and parent.h/2 or anchor=="BOTTOMLEFT" and parent.h or 0)-(point=="CENTER" and self.h/2 or 0)
 end
 function mt:SetAllPoints(p) self:SetSize(p.w,p.h) end
 function mt:SetParent(p) self.parent=p end

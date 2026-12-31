@@ -52,18 +52,28 @@ def render_template(img,o,x,y,w,h,texture,font,S):
         t=texture(o.portrait,60*S,60*S)
         img.paste(t,(x-4*S,y-6*S),t)
         red(W-25,3,W-3,25,True)
-        for off in [0,1]:
-            for a,b in [(9,19),(19,9)]:
-                d.line((x+(W-a)*S,y+(9+off)*S,x+(W-b)*S,y+(19+off)*S),fill=("#421908" if off==0 else "#ffde86"),width=2*S)
+        # Mirror around the half-pixel center of the actual button on both axes.
+        bounds=box(W-25,3,W-3,25)
+        n=bounds[2]-bounds[0]+1
+        axis=np.abs(np.arange(n)-(n-1)/2)/S
+        u,v=np.meshgrid(axis,axis)
+        for edge,hue in [(2.25,"#531506"),(1.48,"#ffdf83")]:
+            distance=np.maximum(np.abs(u-v)-edge,u+v-10.3)
+            mask=Image.fromarray((np.clip(.5-S*distance,0,1)*255).astype('uint8'))
+            img.paste(hue,bounds[:2],mask)
     elif template=="InsetFrameTemplate":
         panel(0,0,W,H,"0d0b09 93836c 473c2e 30291f 040404 0b0a09","#201e1d","#101010",4,4)
     elif template=="PanelTabButtonTemplate":
-        if o.selected:
-            panel(0,-1,W,H,"14110e a19179 615341 3e372e 171512","#483d2f","#2c251f",7)
-            d.rectangle(box(4,-2,W-4,4),fill="#302b24")
-        else:
-            panel(0,3,W,H-2,"100e0c 706654 453c33 191512","#28241f","#151413",6)
-        text(o.text,W//2,15 if o.selected else 17,"#fff6d7" if o.selected else "#ffcf45")
+        # One continuous textured face to the frame edge. Only the bottom corners round.
+        ht=h if o.selected else h-4*S
+        top,bottom=("#42372b","#29231e") if o.selected else ("#211e1b","#131210")
+        mask=Image.new("L",(w,ht))
+        ImageDraw.Draw(mask).rounded_rectangle((0,0,w-1,ht-1),6*S,fill=255,corners=(False,False,True,True))
+        img.paste(fill(w,ht,top,bottom,6),(x,y),mask)
+        rim="100d09 b79f72 746147 372f25 18140f" if o.selected else "0a0908 726653 40372e 1c1610"
+        for i,c in enumerate(rim.split()):
+            d.rounded_rectangle((x+i,y,x+w-1-i,y+ht-1-i),6*S-i,outline="#"+c,corners=(False,False,True,True))
+        text(o.text,W//2,15 if o.selected else 13,"#fff6d7" if o.selected else "#ffcf45")
     elif template=="UICheckButtonTemplate":
         panel(3,3,W-3,H-3,"080605 a49570 786744 2a221a","#080806","#2f2819")
         if o.checked:

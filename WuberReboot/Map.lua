@@ -48,7 +48,7 @@ function W.PaintPins()
         end
         return
     end
-    if not (W.S.listening or W.S.demo) then return hideAfter(0) end
+    if not W.S.listening then return hideAfter(0) end
     local canvas,id=W.Canvas(),W.ShownMapID()
     if not canvas or not id then return hideAfter(0) end
     local width,height=W.Num(canvas:GetWidth()),W.Num(canvas:GetHeight())

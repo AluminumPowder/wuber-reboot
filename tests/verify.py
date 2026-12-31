@@ -2,6 +2,7 @@
 import unittest
 from pathlib import Path
 from runtime import load
+from network import user, refresh, book, whisper, pop, fire, public_pair, fleet
 
 def client(init=""):
     l=load()
@@ -9,10 +10,10 @@ def client(init=""):
     return l
 
 def pair(mode="PARTY"):
-    warlock=client('Open(); W.ui.serve:Click()')
-    rider=client('player="Brunna"; class="MAGE"; party={"Ashveil","Mistleaf"}; Open()')
+    warlock=client('Open("group"); W.ui.serve:Click()')
+    rider=client('player="Brunna"; class="MAGE"; party={"Ashveil","Mistleaf"}; Open("group")')
     for l in [warlock,rider]:
-        if mode=="GUILD": l.execute('W.ui.scope:Click()')
+        if mode=="GUILD": l.execute('Open("guild")')
         if mode=="RAID": l.execute('raid=true')
     return warlock,rider
 
@@ -61,48 +62,160 @@ class Prototype(unittest.TestCase):
         r.execute('assert(not W.S.ride and W.S.note=="Request declined.")')
     def test_group_only_by_default(self):
         w,r=pair()
-        w.execute('W.ui.scope:Click(); W.ui.share:Click()')
+        w.execute('Open("guild"); W.ui.share:Click()')
         deliver(w,r,"GUILD")
         r.execute('assert(#W.List()==0)')
     def test_public_boundary(self):
-        client('''
-            Open("demo"); W.ui.serve:Click()
-            for _,text in ipairs({"", "free","-1","nan","1e9","67s","99s 99c",".9999","0"}) do
-                W.ui.price:Type(text); W.ui.share:Click()
-                assert(not W.S.live and W.S.note:find("Minimum"))
-            end
-            for _,n in ipairs({10000,10001,12500,100000}) do
-                W.ui.price:Type(W.Money(n)); W.ui.share:Click()
-                assert(W.S.live.price==n); W.ui.stop:Click(); Advance(6)
-            end
-            assert(#sent==0)
-        ''')
-    def test_public_invalid_offer_and_rerank(self):
-        client('''
-            Open("demo")
-            W.S.offers.ashveil.price=9999
-            assert(#W.List(W.S.place)==3 and not W.Request())
-            W.S.offers.ashveil.price=20000
-            assert(W.List(W.S.place)[1].name=="Voidroot")
-            W.S.offers.ashveil.price=10000
-            assert(W.List(W.S.place)[1].name=="Ashveil")
-            W.Draw(); W.ui.rows[1]:Click(); assert(W.S.selected.name=="Ashveil")
-            W.S.offers.ashveil.price=12500
-            assert(not W.Request() and not W.S.selected)
-            W.ui.rows[1]:Click(); W.S.offers.ashveil=nil
-            assert(not W.Request())
-        ''')
-    def test_demo_no_traffic(self):
-        client('''
-            Open("demo"); W.ui.main:Click(); assert(W.S.ride.accepted)
-            W.ui.serve:Click(); W.ui.share:Click()
-            Advance(181); assert(not W.S.live and #sent==0)
-            W.ui.mode:Click(); assert(not W.S.demo and #W.S.queue==0 and #W.List()==0)
-            Open("off"); assert(not W.S.listening and not W.window:IsShown())
-        ''')
+        l=client('Open("serve")')
+        for price in ["", "free", "-1","nan","1e9","67s","99s 99c",".9999","0"]:
+            l.globals().price=price
+            l.execute('W.ui.price:Type(price); W.ui.share:Click(); assert(not W.S.live and W.S.note:find("Minimum"))')
+        for amount in [10000,10001,12500,100000]:
+            l.globals().n=amount
+            l.execute('W.ui.price:Type(W.Money(n)); W.ui.share:Click(); assert(W.S.live.price==n); W.ui.stop:Click(); Advance(6)')
+            pop(l,"CHANNEL","X",7)
+    def test_public_solo_rider_roundtrip(self):
+        w,r=public_pair()
+        w.execute('assert(W.S.queue[1].price==12500); W.ui.main:Click()')
+        whisper(w,r,"A")
+        r.execute('assert(W.S.ride.accepted and W.S.ride.price==12500 and #party==0)')
+        w.execute('W.ui.main:Click(); assert(#W.S.queue==0)')
+        whisper(w,r,"F")
+        r.execute('assert(not W.S.ride and #sent==0)')
+    def test_public_trade_is_read_only(self):
+        w,r=public_pair()
+        w.execute('W.ui.main:Click()')
+        whisper(w,r,"A")
+        for l,partner,amount in [(r,"Ashveil","mine"),(w,"Brunna","theirs")]:
+            l.globals().partner=partner
+            l.execute('mine=0; theirs=0; tradeName="Other"; Fire("TRADE_SHOW");assert(W.S.tradeLine:find("partner"));tradeName=partner')
+            l.execute(amount+'=12499;Fire("TRADE_MONEY_CHANGED");assert(W.S.tradeLine:find("amount"))')
+            l.execute(amount+'=12500;Fire("TRADE_MONEY_CHANGED");assert(W.S.tradeLine:find("matches")); Fire("TRADE_CLOSED"); assert(not W.S.tradeLine and #sent==0)')
+        r.execute('assert(W.S.ride.accepted)')
+    def test_public_withdraw_and_reprice(self):
+        r=user("Rider")
+        a,b=user("Ash","Ratchet","2g"),user("Gray","Ratchet","1g 25s")
+        refresh(r,[a,b])
+        r.execute('assert(W.List()[1].name=="Gray"); W.ui.rows[2]:Click()')
+        a.execute('Advance(13);W.ui.price:Type("1g"); W.ui.share:Click()')
+        fire(r,a,pop(a,"CHANNEL","X",7))
+        r.execute('assert(not W.S.selected and #W.List()==1); Advance(13)')
+        b.execute('Advance(13)')
+        refresh(r,[b,a])
+        r.execute('assert(W.List()[1].name=="Ash" and W.List()[1].price==10000)')
+        a.execute('W.ui.stop:Click()')
+        fire(r,a,pop(a,"CHANNEL","X",7))
+        r.execute('assert(#W.List()==1)')
+    def test_invalid_offers_and_wrong_channel(self):
+        w,r=user("Ash","Ratchet"),user("Rider")
+        r.execute('W.ui.refresh:Click()')
+        q=pop(r,"CHANNEL","Q",7)
+        for id,name in [(1,"Trade"),(7,"Trade"),(4,None),(None,None)]:
+            w.globals().Fire("CHAT_MSG_ADDON",q[1],q[2],q[3],"Rider",None,None,id,name)
+        w.execute('assert(#sent==0)')
+        fire(w,r,q); fire(w,r,q)
+        w.execute('assert(#sent==1)')
+        pkt=pop(w,"WHISPER","D")
+        ref=pkt[2]
+        for i,v in [(4,"9999"),(4,"0"),(4,"1e9"),(5,"100"),(6,"wrong"),(7,""),(8,"500"),(3,"Fake")]:
+            fields=ref.split("~")
+            fields[i]=v
+            pkt[2]="~".join(fields)
+            fire(r,w,pkt)
+        r.execute("assert(#W.List()==0)")
+        pkt[2]=ref
+        fire(r,w,pkt)
+        r.execute("assert(#W.List()==1); Advance(91); assert(#W.List()==0)")
+    def test_public_quote_is_bound(self):
+        w,r=user("Ash","Ratchet"),user("Rider")
+        refresh(r,[w])
+        r.execute('W.ui.rows[1]:Click();W.ui.main:Click()')
+        pkt=pop(r,"WHISPER","R")
+        orig=pkt[2]
+        for i,v in [(4,"9999"),(4,"20000"),(5,"Booty Bay"),(6,"bad")]:
+            fields=orig.split("~")
+            fields[i]=v
+            pkt[2]="~".join(fields);fire(w,r,pkt)
+        pkt[2]=orig
+        fire(w,user("Another"),pkt)
+        w.execute("assert(#W.S.queue==0)")
+        fire(w,r,pkt);fire(w,r,pkt)
+        w.execute("assert(#W.S.queue==1)")
+    def test_stale_public_quote(self):
+        w,r=user("Ash","Ratchet"),user("Rider")
+        refresh(r,[w])
+        w.execute('Advance(6); W.ui.price:Type("2g"); W.ui.share:Click()')
+        book(w,r)
+        w.execute('assert(#W.S.queue==0)')
+    def test_public_channel_cleanup(self):
+        client("""
+            Open("group"); assert(not joined); refused=true; Open("public");assert(not joined and W.S.scope=="PUBLIC");Open("group")
+            refused=nil; delayed=true; Open("public");Advance(9);assert(not W.Public.joining)
+            joined=true;Advance(1);assert(W.Public.connected);Open("off")
+            assert(not joined and not W.S.listening and not W.window:IsShown())
+            joined=true; Open("public");Open("off");assert(joined)
+        """)
+    def test_public_no_unsolicited_and_timeout(self):
+        w=user("Ash","Ratchet")
+        w.execute('Advance(901);assert(not W.S.live and #sent==0)')
+        r=user("Rider")
+        r.execute('assert(#sent==1); Advance(60); assert(#sent==1); W.ui.refresh:Click(); W.ui.refresh:Click(); assert(#sent==2); Advance(12); assert(not W.S.lookup)')
+    def test_scope_switch_clears_prices(self):
+        w,r=user("Ash","Ratchet"),user("Rider")
+        refresh(r,[w])
+        r.execute('Open("group");assert(not joined and #W.List()==0 and W.S.scope=="PARTY")')
+    def test_concurrent_public_searches(self):
+        w=user("Ash","Ratchet")
+        riders=[user("Stranger"+str(i)) for i in range(16)]
+        for r in riders:
+            r.execute("W.ui.refresh:Click()")
+            packet=pop(r,"CHANNEL","Q")
+            fire(w,r,packet); fire(w,r,packet)
+        w.execute("assert(#sent==1 and #W.S.live.pending==15)")
+        for i,r in enumerate(riders):
+            if i: w.execute("Advance(.42)")
+            r.execute("Advance("+str(i*.42)+")")
+            whisper(w,r,"D")
+            r.execute("assert(#W.List()==1 and #sent==0)")
+        w.execute("assert(#sent==0 and #W.S.live.pending==0)")
+    def test_queued_queries_cancel_on_stop(self):
+        w=user("Ash","Ratchet")
+        for name in ["Rider","Other"]:
+            r=user(name)
+            r.execute("W.ui.refresh:Click()")
+            fire(w,r,pop(r,"CHANNEL","Q"))
+        w.execute("W.ui.stop:Click(); Advance(1); assert(#sent==2 and not W.S.live)")
+        pop(w,"WHISPER","D","Rider");pop(w,"CHANNEL","X")
+    def test_closed_and_moved_warlocks(self):
+        for change in ["zone='Booty Bay'","shards=0","combat=true","party={}","untrained=true","W.window:Hide(); Advance(901)"]:
+            w=user("Ash","Ratchet")
+            w.execute(change)
+            r=user("Rider")
+            r.execute("W.ui.refresh:Click()")
+            fire(w,r,pop(r,"CHANNEL","Q"))
+            w.execute("assert(#sent==0)")
+    def test_current_booking_retains_original_fare(self):
+        w,r=public_pair()
+        w.execute('Advance(6); W.ui.price:Type("2g"); W.ui.share:Click(); assert(W.S.live.price==20000 and W.S.queue[1].price==12500)')
+        fire(r,w,pop(w,"CHANNEL","X"))
+        w.execute("W.ui.main:Click()");whisper(w,r,"A")
+        r.execute("assert(W.S.ride.accepted and W.S.ride.price==12500)")
+    def test_public_default_delayed_join(self):
+        client("""
+            assert(not joined and #sent==0)
+            delayed=true;Open();assert(W.S.scope=="PUBLIC" and #sent==0)
+            joined=true;Advance(1);assert(#sent==1 and sent[1][2]:match("^Q~"))
+            Advance(60);assert(#sent==1)
+            Open("off");assert(not joined)
+        """)
+    def test_public_queue_cancel(self):
+        w,r=public_pair()
+        r.execute("W.ui.main:Click()")
+        whisper(r,w,"C")
+        w.execute("assert(#W.S.queue==0)")
     def test_catalog_and_search(self):
-        client('''
-            Open("demo")
+        l,_=fleet()
+        l.execute('''
             assert(#W.PLACES==138)
             for _,p in ipairs(W.PLACES) do
                 assert(W.ByName[p.name]==p)
@@ -118,21 +231,21 @@ class Prototype(unittest.TestCase):
         ''')
     def test_native_controls(self):
         client('''
-            Open(); assert(W.window.template=="PortraitFrameTemplate")
+            Open("group"); assert(W.window.template=="PortraitFrameTemplate")
             assert(W.ui.find.selected and not W.ui.serve.selected)
             assert(W.ui.main.template=="UIPanelButtonTemplate" and not W.ui.main.enabled)
             W.ui.main:Click(); assert(#sent==0)
-            W.ui.scope:Click(); assert(W.ui.scope.checked)
-            W.ui.mode:Click(); assert(W.S.demo and W.ui.mode.checked)
+            Open("guild"); assert(W.S.scope=="GUILD")
+            Open("public"); assert(W.S.scope=="PUBLIC" and not W.ui.public and not W.ui.scope)
             W.ui.serve:Click(); assert(W.ui.serve.selected and not W.ui.find.selected)
             W.ui.find:Click(); W.ui.search:Type("brm")
             W.window.CloseButton:Click(); assert(not W.window.shown)
-            Open(); assert(W.ui.search.text=="brm" and W.ui.find.selected)
-            W.ui.mode:Click(); assert(not W.S.demo and W.ui.search.text=="")
+            Open("group"); assert(W.ui.search.text=="brm" and W.ui.find.selected)
+            Open("group"); assert(W.S.scope=="PARTY")
         ''')
     def test_coin_markup_and_tooltips(self):
-        client('''
-            Open("demo")
+        l,_=fleet()
+        l.execute('''
             assert(W.ui.rows[1].cost.text:find("GoldIcon"))
             assert(W.ui.rows[2].cost.text:find("SilverIcon"))
             W.ui.map:Run("OnEnter")
@@ -140,8 +253,9 @@ class Prototype(unittest.TestCase):
             W.ui.map:Run("OnLeave"); assert(not GameTooltip.shown and #sent==0)
         ''')
     def test_native_map_and_zoom(self):
-        client('''
-            Open("demo"); W.ui.map:Click()
+        l,_=fleet()
+        l.execute('''
+            W.ui.map:Click()
             assert(WorldMapFrame.mapID==1428 and not W.window:IsShown())
             WorldMapFrame.mapID=1413; Advance(.5)
             local pin
@@ -156,22 +270,22 @@ class Prototype(unittest.TestCase):
             combat=true; W.ui.map:Click(); assert(not W.MapShown())
         ''')
     def test_map_unavailable(self):
-        client('Open(); C_Map=nil; WorldMapFrame=nil; W.ui.map:Click(); assert(W.window:IsShown()); assert(W.Here().name=="Ratchet")')
+        client('Open("group"); C_Map=nil; WorldMapFrame=nil; W.ui.map:Click(); assert(W.window:IsShown()); assert(W.Here().name=="Ratchet")')
     def test_location_by_position(self):
         client('''
             C_Map.GetBestMapForUnit=function() return 1413 end
             C_Map.GetPlayerMapPosition=function() return {x=.627,y=.370} end
-            zone=""; Open(); assert(W.Here().name=="Ratchet",W.Here().name)
+            zone=""; Open("group"); assert(W.Here().name=="Ratchet",W.Here().name)
         ''')
     def test_no_send_until_click(self):
         client('''
             Advance(3600); assert(not registered)
-            Open(); Advance(3600); W.ui.serve:Click(); assert(#sent==0)
+            Open("group"); Advance(3600); W.ui.serve:Click(); assert(#sent==0)
             W.ui.share:Click(); Advance(3600); assert(#sent==1 and not W.S.live)
         ''')
     def test_unknown_or_paid_messages(self):
         client('''
-            Open()
+            Open("group")
             local function offer(amount,who,route)
                 Fire("CHAT_MSG_ADDON",W.PREFIX,"D~1~abcdef~Ratchet~"..amount.."~0",route or "PARTY",who or "Brunna")
             end
@@ -182,8 +296,8 @@ class Prototype(unittest.TestCase):
             offer("0"); assert(#W.List()==1)
             W.ui.rows[1]:Click(); party={"Mistleaf"}; W.ui.main:Click(); assert(#sent==0)
         ''')
-    def test_no_price_on_live_wire(self):
-        client('Open(); assert(W.Share("5g")); assert(sent[1][2]:match("~Ratchet~0~0$"))')
+    def test_group_shares_are_free(self):
+        client('Open("group"); assert(W.Share("5g")); assert(sent[1][2]:match("~Ratchet~0~0$"))')
     def test_replay_and_wrong_sender(self):
         w,r=request()
         w.execute('''
@@ -209,10 +323,10 @@ class Prototype(unittest.TestCase):
     def test_expiry_and_mode_lock(self):
         w,r=request()
         for l in (w,r):
-            l.execute('Open("demo"); assert(not W.S.demo); Advance(181); assert(not W.S.live and not W.S.ride and #W.S.queue==0 and #sent==0)')
+            l.execute('Open("public"); assert(W.S.scope=="PARTY"); Advance(181); assert(not W.S.live and not W.S.ride and #W.S.queue==0 and #sent==0)')
     def test_requirements_and_send_failures(self):
         client('''
-            Open(); W.ui.serve:Click()
+            Open("group"); W.ui.serve:Click()
             class="MAGE"; assert(not W.Share()); class="WARLOCK"
             untrained=true; assert(not W.Share()); untrained=false
             shards=0; assert(not W.Share()); shards=2
@@ -230,7 +344,7 @@ class Prototype(unittest.TestCase):
         ''')
     def test_map_catalog(self):
         client('''
-            Open("demo")
+            Open("group")
             local maps,placed={},0
             for _,p in ipairs(W.PLACES) do
                 local m=p.at and p.at[1] or p.mapID
@@ -248,7 +362,7 @@ class Prototype(unittest.TestCase):
         ''')
     def test_queue_bounds_and_pagination(self):
         client('''
-            Open(); W.ui.serve:Click(); W.ui.share:Click()
+            Open("group"); W.ui.serve:Click(); W.ui.share:Click()
             for i=1,12 do
                 local sender="Guest"..i
                 party[#party+1]=sender
@@ -264,7 +378,7 @@ class Prototype(unittest.TestCase):
     def test_no_legacy_endpoints(self):
         p=Path("WuberReboot")
         code="\n".join(f.read_text(encoding="utf8") for f in p.glob("*.lua"))
-        for token in ("SendChatMessage","AcceptTrade","SetTradeMoney","JoinChannelByName","InviteUnit","RunMacro","CastSpell","loadstring","https://","WuberDB","IsCreator","StarterFounders"):
+        for token in ("SendChatMessage","AcceptTrade","SetTradeMoney","JoinChannelByName","InviteUnit","RunMacro","CastSpell","loadstring","https://","WuberDB","IsCreator","StarterFounders","Ashveil","Demo","WRB_TEST"):
             self.assertNotIn(token,code)
         self.assertEqual(code.count("C_ChatInfo.SendAddonMessage"),1)
         self.assertNotIn("SavedVariables",(p/"WuberReboot.toc").read_text())

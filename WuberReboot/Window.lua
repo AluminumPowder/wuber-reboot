@@ -59,13 +59,6 @@ local function arrow(p,x,y,prev,fn)
     b:SetScript("OnClick",function() click() fn() end)
     return b
 end
-local function check(p,text,x,y,w,fn)
-    local b=at(CreateFrame("CheckButton",nil,p,"UICheckButtonTemplate"),p,x,y,24,24)
-    b.caption=label(b,text,25,0,w,24,nil,gold)
-    b:SetHitRectInsets(0,-w,0,0)
-    b:SetScript("OnClick",function() click() fn() end)
-    return b
-end
 local function edit(p,x,y,w,search)
     local e=at(CreateFrame("EditBox",nil,p,search and "SearchBoxTemplate" or "InputBoxTemplate"),p,x,y,w,21)
     e:SetAutoFocus(false)
@@ -134,7 +127,9 @@ table.insert(UISpecialFrames,"WuberRebootWindow")
 local ui={places={},rows={}}
 W.ui=ui
 local function tab(which,text,x,w,id)
-    local b=at(CreateFrame("Button",nil,f,"PanelTabButtonTemplate"),f,x,415,w,32)
+    local b=CreateFrame("Button",nil,f,"PanelTabButtonTemplate")
+    b:SetSize(w,30)
+    b:SetPoint("TOPLEFT",f,"BOTTOMLEFT",x,1)
     b:SetID(id)
     b:SetText(text)
     PanelTemplates_TabResize(b,0,w)
@@ -149,11 +144,9 @@ local function tab(which,text,x,w,id)
 end
 ui.find=tab("find","Find Summon",11,133,1)
 ui.serve=tab("serve","Summoner",145,116,2)
-ui.mode=check(f,"Demo",667,32,70,function() W.Open(not W.S.demo) end)
-ui.scope=check(f,"Guild only",537,32,89,W.ChangeScope)
-local offline=label(f,"Offline",399,32,247,24,nil,purple,"RIGHT")
-tipFor(ui.mode,"Demo","Try public prices and sample requests offline. No messages are sent.")
-tipFor(ui.scope,"Guild only","Check to share free summons with your guild. Leave unchecked for your party or raid.")
+ui.refresh=button(f,"Refresh",397,33,92,W.Public.refresh)
+tipFor(ui.refresh,"Find public summons","Ask online Warlocks for their locations and current fares.")
+local network=label(f,"",501,33,251,22,nil,green,"RIGHT")
 local locate=at(CreateFrame("Frame",nil,f),f,70,30,319,30)
 ui.search=edit(locate,3,4,203,true)
 ui.map=button(locate,"World Map",217,3,95,W.OpenMap)
@@ -195,7 +188,7 @@ label(private,"Private summon",16,0,220,22,nil,gold)
 label(private,"Free for your group or guild.",16,27,220,22,nil,dim)
 ui.share=button(serve,"Share listing",14,230,136,function() W.Share(W.S.price) end)
 ui.stop=button(serve,"Stop",155,230,83,W.Stop)
-tipFor(ui.share,"Share availability","Show your location and queue for three minutes. Refresh manually to update them.")
+tipFor(ui.share,"Share availability","Public listings answer rider lookups for 15 minutes. Group and guild shares last three minutes.")
 tipFor(ui.stop,"Stop sharing","Remove your listing. Existing requests stay in your queue.")
 local live=label(serve,"",10,266,233,30,nil,green,"CENTER")
 
@@ -250,12 +243,27 @@ function W.Draw()
         PanelTemplates_SelectTab(looking and ui.find or ui.serve)
         ui.lastTab=s.tab
     end
-    ui.mode:SetChecked(s.demo)
-    ui.scope:SetChecked(s.scope=="GUILD")
-    ui.scope:SetShown(not s.demo)
-    offline:SetShown(s.demo)
-    fare:SetShown(s.demo)
-    private:SetShown(not s.demo)
+    local public=s.scope=="PUBLIC"
+    local now=GetTime()
+    network:SetShown(true)
+    local cooldown=math.max(0,math.ceil((s.asked or -12)+12-now))
+    if public then
+        local connected=W.Public.id()
+        local total=#W.List()
+        local result=total==1 and "1 Warlock found" or total.." Warlocks found"
+        local caption=looking and (total>0 and result or (s.lookup and "Searching..." or "Connected")) or
+            (s.live and "Online" or "Offline")
+        network:SetText(connected and caption or (W.Public.joining and "Connecting..." or "Disconnected"))
+        network:SetTextColor(rgb(connected and ((looking or s.live) and green or dim) or "ffac55"))
+    else
+        network:SetText(s.scope=="GUILD" and "Guild only" or (IsInRaid() and "Raid only" or "Party only"))
+        network:SetTextColor(rgb(gold))
+    end
+    ui.refresh:SetShown(public and looking)
+    ui.refresh:SetEnabled(not s.ride and cooldown==0)
+    ui.refresh:SetText(cooldown>0 and ("Refresh "..cooldown.."s") or "Refresh")
+    fare:SetShown(public)
+    private:SetShown(not public)
     local list,sel
     if looking then
         set(ui.search,s.filter)
@@ -286,11 +294,15 @@ function W.Draw()
         who:SetText("Warlock")
         wait:SetText("Queue")
         empty:SetText(#places==0 and "Try another name or abbreviation." or "No active offers here.")
+        if public and #places>0 then
+            empty:SetText(s.lookup and "Waiting for Warlocks..." or
+                (s.ride and "Your summon is in progress." or "Click Refresh to check for public summons."))
+        end
         local ride=s.ride
         local d=ride or sel
         summary:SetText(d and (W.SplitName(d.name).."   -   "..W.Money(d.price)) or "Select a Warlock")
         help:SetText(ride and ((ride.accepted and "Accepted" or "Waiting").."  /  "..ride.place) or
-            (s.demo and "Trade in person after arrival." or "Free private summons only."))
+            (public and (sel and ("Fare expires in "..math.ceil(math.max(0,sel.expires-now)).."s") or "Public minimum 1g.") or "Free private summons only."))
         ui.main:SetText(ride and "Cancel request" or "Request Summon")
         ui.main:SetEnabled(d~=nil)
     else
@@ -302,10 +314,11 @@ function W.Draw()
         crew:SetText(n.." / 2")
         shards:SetTextColor(rgb((amount or 0)>0 and green or "ff8761"))
         crew:SetTextColor(rgb(n>=2 and green or "ff8761"))
-        ui.share:SetText(s.live and "Refresh" or "Share listing")
+        ui.share:SetText(public and (s.live and "Update fare" or "Go online") or (s.live and "Refresh" or "Share listing"))
+        ui.share:SetEnabled(not public or W.Public.id()~=nil)
         ui.stop:SetEnabled(s.live~=nil)
         local remaining=s.live and math.max(0,math.ceil(s.live.expires-GetTime()))
-        live:SetText(s.live and ("Listed for "..W.Money(s.live.price).."   /   "..remaining.."s left") or (isLock and "Listing inactive" or "Warlock required"))
+        live:SetText(s.live and ("Listed for "..W.Money(s.live.price).."   /   "..string.format("%d:%02d",math.floor(remaining/60),remaining%60)) or (isLock and "Listing inactive" or "Warlock required"))
         list,sel=s.queue,s.chosen
         title:SetText("Summon queue")
         sub:SetText("Check both assistants are nearby.")
@@ -340,7 +353,11 @@ function W.Draw()
     end
     local tip=looking and "Choose a destination and a Warlock. Each shared listing lasts 3 minutes." or
         "Invite and summon manually. Sharing never casts a spell."
+    if public then
+        tip=looking and "Choose a Warlock. Trade the agreed fare in person after arrival." or
+            "Respond to rider searches for 15 minutes. Summon and trade manually."
+    end
     if s.note~="" then tip=s.note end
-    if not s.demo then tip=(s.scope=="GUILD" and "Guild" or (IsInRaid() and "Raid" or "Group")).."   -   "..tip end
+    if s.tradeLine then tip=s.tradeLine end
     status:SetText(tip)
 end
