@@ -31,6 +31,7 @@ end
 -- A field starts "-- Key: value"; lines "--   more" continue it.
 local function parseHeader(text)
 	local h, last = {}, nil
+	text = text:gsub("^%-%-%[==%[.-%]==%]\r?\n", "") -- (a drawing above the header is skipped)
 	for line in (text .. "\n"):gmatch("([^\n]*)\n") do
 		line = line:gsub("\r$", "")
 		if line == "--" or not line:match("^%-%-") then break end

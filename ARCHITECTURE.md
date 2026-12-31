@@ -69,7 +69,7 @@ not the folder.
 
 | Folder | Modules | Lines |
 |---|---|---|
-| `Wuber/Core/` | 16 | 9339 |
+| `Wuber/Core/` | 16 | 9406 |
 | `Wuber/Locales/` | 9 | 48902 |
 | `Wuber/Net/` | 42 | 35264 |
 | `Wuber/Theme/` | 7 | 13236 |
@@ -87,7 +87,7 @@ not the folder.
 | `Wuber/Stow/` | 6 | 1005 |
 | `Wuber/UI/Stow/` | 3 | 1827 |
 | `Wuber/Features/BagMarks/` | 2 | 78 |
-| total | 218 | 234219 |
+| total | 218 | 234286 |
 
 ### Features
 
@@ -100,7 +100,7 @@ at run time through `W.Mod` handles (they load after it). Events: `On X` = game 
 event, `login` = `W.OnLogin`, `fires X` = `W.Fire`, `sets A.b` = fills a hook slot in another module.
 
 #### 1. Core.Registry
-`Wuber/Core/Registry.lua`, 216 lines. NEW. The module registry. Every other file starts with local Mod = W.Module("Area.Name", { "Dep.One", ... })
+`Wuber/Core/Registry.lua`, 283 lines. NEW. The module registry. Every other file starts with local Mod = W.Module("Area.Name", { "Dep.One", ... })
 
 - API: W.Module, W.Mod, W.modules, W.CheckModules, W.Feature, W.features, W.FEATURE_PARTS, W.FeatureOn, W.FeatureShown, W.SetFeature, W.FeatureSetting, W.FeatureCards, W.FeatureCommand
 - Uses: (none); Later: Core.Runtime (W.OnLogin, W.Safe, W.Fire, W.Print), Core.Locale (Locale.Add), Net.Base (W.NetKind, netHandler), UI.Settings.Rows (UI.settings: is the page built?): only when a feature declares itself, starts or is switched
