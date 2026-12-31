@@ -1,6 +1,20 @@
 -- Wuber 4.2.0, Copyright (c) 2026 Anita Lift. GPL-3.0-only.
 -- Adapted for Wuber Reboot, 2026-12-31. Source ranges in PROVENANCE.md.
 local _, W = ...
+local gamepadUI
+function W.GamepadUI()
+	if gamepadUI == nil then
+		local on = false
+		local pad = type(Enum) == "table" and type(Enum.InputDeviceInterfaceType) == "table" and Enum.InputDeviceInterfaceType.Gamepad
+		if pad ~= nil and type(C_InputInterfaceStyle) == "table" and type(C_InputInterfaceStyle.GetCurrentStyle) == "function" then
+			local ok, style = pcall(C_InputInterfaceStyle.GetCurrentStyle)
+			on = ok and style ~= nil and style == pad
+		end
+		gamepadUI = on
+	end
+	return gamepadUI
+end
+
 local function call(obj, method, ...)
 	if obj == nil then return false end
 	local f = obj[method]
@@ -83,16 +97,33 @@ local function MapXY(mapID, x, y, shown)
 	local okv, vec = pcall(CreateVector2D, wx, wy)
 	if not okv or vec == nil then return nil end
 	local ok, a, b = pcall(C_Map.GetMapPosFromWorldPos, cont, vec, shown)
-	if not ok then return nil end
+	if not ok or (W.Num(a) and a~=shown) then return nil end
 	-- the game returns uiMapID, position; take the vector wherever it is
 	local px, py = XY(b)
 	if not px then px, py = XY(a) end
 	return px, py
 end
 
+-- Flight-only destinations have no zone coordinates. Ask the map to project
+-- the flight master's world position into the map the player has open.
+function W.FlightPos(place,shown)
+    if not (C_Map and C_Map.GetMapPosFromWorldPos and CreateVector2D) then return end
+    local c,x,y=W.PlaceWorld(place)
+    if not c then return end
+    local other=ContinentOf(shown)
+    if other and other~=c then return end
+    local ok,v=pcall(CreateVector2D,x,y)
+    if not ok or not v then return end
+    local success,id,point=pcall(C_Map.GetMapPosFromWorldPos,c,v,shown)
+    if not success or (W.Num(id) and id~=shown) then return end
+    local px,py=XY(point)
+    if not px then px,py=XY(id) end
+    if px and px>=0 and px<=1 and py>=0 and py<=1 then return px,py end
+end
+
 local function BlizzardPos(mapID, x, y, shown)
 	local px, py = MapXY(mapID, x, y, shown)
-	if not px or px < 0 or px > 1 or py < 0 or py > 1 then return nil end
+	if not px or not py or px < 0 or px > 1 or py < 0 or py > 1 then return nil end
 	return px, py
 end
 W.Canvas, W.MapShown, W.ShownMapID, W.BlizzardPos = Canvas, MapShown, ShownMapID, BlizzardPos

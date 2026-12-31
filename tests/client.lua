@@ -37,7 +37,7 @@ function GetSubZoneText() return zone end
 function GetZoneText() return "The Barrens" end
 function GetRealZoneText() return GetZoneText() end
 function GetLocale() return "enUS" end
-function IsPlayerSpell() return not untrained end
+C_SpellBook={IsSpellKnown=function(id) assert(id==698) return not untrained end}
 function InCombatLockdown() return combat or false end
 C_Item={GetItemCount=function(item) assert(item==6265) return shards end}
 function GetTargetTradeMoney() return theirs end
@@ -58,7 +58,8 @@ function LeaveChannelByName(name)
     joined=false
 end
 C_ChatInfo={
-    RegisterAddonMessagePrefix=function(prefix) registered=prefix return true end,
+    RegisterAddonMessagePrefix=function(prefix) registered=prefix return 0 end,
+    IsAddonMessagePrefixRegistered=function(prefix) return registered==prefix end,
     SendAddonMessage=function(prefix,text,route,target)
         assert(prefix==registered and #text<=240)
         if sendError then return sendError end
@@ -79,7 +80,10 @@ end
 function CreateFrame(kind,name,parent,template)
     local o=node(kind,name,parent)
     o.template=template
-    if template=="PortraitFrameTemplate" then
+    if template=="PanelTabButtonTemplate" then
+        o.scripts.OnShow=function(t) t.w=40+#t.text*7 end
+        o.scripts.OnEvent=o.scripts.OnShow
+    elseif template=="PortraitFrameTemplate" then
         o.CloseButton=node("Button",nil,o)
         o.CloseButton.template="UIPanelCloseButton"
         o.CloseButton.scripts.OnClick=function() o:Hide() end
@@ -105,6 +109,7 @@ function mt:SetDisabledTexture(s) self.disabled=s end
 function mt:SetPushedTexture(s) self.pushed=s end
 function mt:SetHighlightTexture(s) self.highlight=s end
 function mt:SetChecked(v) self.checked=v end
+function mt:RegisterForClicks(...) self.clicks={...} end
 function mt:SetID(id) self.id=id end
 function mt:SetClampRectInsets() end
 function mt:SetHitRectInsets() end
@@ -182,6 +187,8 @@ function Advance(dt)
 end
 UIParent=CreateFrame("Frame")
 UIParent:SetSize(1920,1080)
+Minimap=CreateFrame("Frame",nil,UIParent)
+Minimap:SetSize(144,144)
 WorldMapFrame=CreateFrame("Frame",nil,UIParent)
 WorldMapFrame:Hide()
 local canvas=CreateFrame("Frame",nil,WorldMapFrame)
