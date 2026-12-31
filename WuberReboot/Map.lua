@@ -48,7 +48,7 @@ function W.PaintPins()
         end
         return
     end
-    if not W.S.listening then return hideAfter(0) end
+    if not W.S.listening or not W.opt.mapPins then return hideAfter(0) end
     local canvas,id=W.Canvas(),W.ShownMapID()
     if not canvas or not id then return hideAfter(0) end
     local width,height=W.Num(canvas:GetWidth()),W.Num(canvas:GetHeight())
@@ -59,7 +59,7 @@ function W.PaintPins()
     local n=0
     for _,p in ipairs(W.PLACES) do
         local m,x,y=coords(p)
-        if m and x and y and (m==id or wanted[p.name] or W.S.place==p.name) and W.PlaceUsable(p) then
+        if m and x and y and ((m==id and not W.opt.offerPinsOnly) or wanted[p.name] or W.S.place==p.name) and W.PlaceUsable(p) then
             local a,b=W.BlizzardPos(m,x,y,id)
             if a and b then
                 n=n+1
@@ -67,7 +67,7 @@ function W.PaintPins()
                 if not pin then pin=make(canvas) pins[n]=pin end
                 if pin:GetParent()~=canvas then pin:SetParent(canvas) end
                 pin.place=p.name
-                local size=(wanted[p.name] and 29 or 19)/math.max(.1,scale)
+                local size=(wanted[p.name] and 29 or 19)*W.opt.pinSize/100/math.max(.1,scale)
                 pin:SetSize(size,size)
                 pin:ClearAllPoints()
                 pin:SetPoint("CENTER",canvas,"TOPLEFT",a*width,-b*height)

@@ -5,14 +5,18 @@
 ## Version: 1.0.0
 ## X-License: GPL-3.0-only
 ## IconTexture: Interface\AddOns\WuberReboot\Art\Gate
+## SavedVariablesPerCharacter: WuberRebootDB
 ## Category: Transportation
 
 Common.lua
 Places.lua
 MapMath.lua
+Ranks.lua
+Profile.lua
 Public.lua
 Summons.lua
 Trade.lua
 Map.lua
 Window.lua
+Screens.lua
 Start.lua

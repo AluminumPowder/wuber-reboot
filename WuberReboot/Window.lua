@@ -25,7 +25,7 @@ local function line(p,x,y,w)
     l:SetColorTexture(.49,.39,.25,.72)
 end
 local function click()
-    if SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON then PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON) end
+    if W.opt.clickSound then W.Sound("IG_MAINMENU_OPTION_CHECKBOX_ON") end
 end
 local coins={g="Gold",s="Silver",c="Copper"}
 local function fareText(n)
@@ -117,10 +117,10 @@ f:SetClampRectInsets(-8,0,8,-35)
 f:SetMovable(true)
 f:EnableMouse(true)
 f:RegisterForDrag("LeftButton")
-f:SetScript("OnDragStart",function(self) self:StartMoving() end)
+f:SetScript("OnDragStart",function(self) if not W.opt.locked then self:StartMoving() end end)
 f:SetScript("OnDragStop",function(self) self:StopMovingOrSizing() end)
 f:HookScript("OnShow",function(self)
-    self:SetScale(math.min(1,(UIParent:GetWidth()-24)/776,(UIParent:GetHeight()-56)/420))
+    self:SetScale(math.min(W.opt.scale/100,(UIParent:GetWidth()-24)/776,(UIParent:GetHeight()-56)/420))
 end)
 f:Hide()
 table.insert(UISpecialFrames,"WuberRebootWindow")
@@ -134,8 +134,9 @@ local function tab(which,text,x,w,id)
     b:SetText(text)
     PanelTemplates_TabResize(b,0,w)
     b:SetScript("OnClick",function()
-        if SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB then PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB) end
+        if W.opt.clickSound then W.Sound("IG_CHARACTER_INFO_TAB") end
         W.S.tab,W.S.first,W.S.note=which,0,""
+        if (which=="find" or which=="serve") and not W.S.listening then W.Open("PUBLIC",which=="serve") end
         ui.search:ClearFocus()
         ui.price:ClearFocus()
         W.Draw()
@@ -206,12 +207,28 @@ local down=arrow(right,458,31,false,function() page(5) end)
 for i=1,5 do
     local r=row(right,7,91+(i-1)*31,486,31,function(self)
         local s=W.S
+        s.confirming=nil
         if s.tab=="find" then s.selected,s.quote=self.value,self.value.price else s.chosen=self.value end
         W.Note("")
     end)
     r.name=label(r,"",14,0,189,30)
     r.cost=label(r,"",200,0,124,30,nil,gold,"RIGHT")
     r.state=label(r,"",335,0,133,30,nil,green,"RIGHT")
+    r:HookScript("OnEnter",function(self)
+        local v=self.value
+        if not v then return end
+        GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+        GameTooltip:AddLine(W.Display(v.name),1,.82,.2)
+        if W.opt.showRank and v.rank then
+            local _,name=W.RankOf(v.rank)
+            GameTooltip:AddLine(name.."   /   "..W.Score(v.avg,v.votes),1,1,1)
+            GameTooltip:AddLine("Reported by the Warlock's addon.",.8,.75,.65)
+        end
+        if W.opt.showNotes and v.note and v.note~="" then GameTooltip:AddLine(v.note,1,1,1,true) end
+        GameTooltip:AddLine(v.place.."   -   "..W.Money(v.price),.8,.75,.65)
+        GameTooltip:Show()
+    end)
+    r:HookScript("OnLeave",function() GameTooltip:Hide() end)
     ui.rows[i]=r
 end
 local empty=label(right,"",10,141,480,48,nil,dim,"CENTER")
@@ -221,28 +238,44 @@ local help=label(right,"",17,282,283,20,"small",dim)
 ui.main=button(right,"Request Summon",332,272,151,function()
     local s=W.S
     if s.tab=="find" then
-        if s.ride then W.Cancel() else W.Request() end
+        if s.ride then W.Cancel()
+        elseif W.opt.confirm and s.selected and s.confirming~=s.selected then
+            s.confirming=s.selected
+            W.Note("Check the Warlock, location and price, then confirm.")
+        else s.confirming=nil W.Request() end
     else W.Resolve(s.chosen,s.chosen and s.chosen.accepted and "F" or "A") end
 end)
 ui.decline=button(right,"Decline",227,272,99,function() W.Resolve(W.S.chosen,"N") end)
 
 
+ui.star=button(right,"Favorite",278,32,94,function()
+    local d=W.S.selected
+    if not d then return end
+    W.db.favs[d.key]=not W.db.favs[d.key] or nil
+    if W.opt.favoritesOnly and not W.db.favs[d.key] then W.S.selected=nil end
+    W.Draw()
+end)
+ui.block=button(right,"Block",378,32,100,function()
+    local d=W.S.selected
+    if not d then return end
+    W.db.hidden[d.key]=true
+    W.S.offers[d.key],W.S.selected=nil,nil
+    W.Note("Warlock blocked. Manage blocks in Settings.")
+end)
+W.Controls={at=at,label=label,line=line,button=button,arrow=arrow,tip=tipFor,tab=tab,rgb=rgb,
+    left=left,right=right,find=find,serve=serve,banner=banner,locate=locate,network=network,status=status}
 local function set(e,text)
     if e:GetText()~=text then e:SetText(text) end
 end
 function W.Draw()
     if not f:IsShown() then return end
     local s=W.S
+    if W.Screens and W.Screens() then return end
     local looking=s.tab=="find"
     find:SetShown(looking)
     serve:SetShown(not looking)
     locate:SetShown(looking)
     banner:SetShown(not looking)
-    if ui.lastTab~=s.tab then
-        PanelTemplates_DeselectTab(looking and ui.serve or ui.find)
-        PanelTemplates_SelectTab(looking and ui.find or ui.serve)
-        ui.lastTab=s.tab
-    end
     local public=s.scope=="PUBLIC"
     local now=GetTime()
     network:SetShown(true)
@@ -300,10 +333,14 @@ function W.Draw()
         end
         local ride=s.ride
         local d=ride or sel
-        summary:SetText(d and (W.SplitName(d.name).."   -   "..W.Money(d.price)) or "Select a Warlock")
+        summary:SetText(d and (W.Display(d.name).."   -   "..W.Money(d.price)) or "Select a Warlock")
         help:SetText(ride and ((ride.accepted and "Accepted" or "Waiting").."  /  "..ride.place) or
             (public and (sel and ("Fare expires in "..math.ceil(math.max(0,sel.expires-now)).."s") or "Public minimum 1g.") or "Free private summons only."))
-        ui.main:SetText(ride and "Cancel request" or "Request Summon")
+        ui.main:SetText(ride and "Cancel request" or (sel and s.confirming==sel and "Confirm summon" or "Request Summon"))
+        if sel and W.opt.showRank and sel.rank and not ride then
+            local _,name=W.RankOf(sel.rank)
+            sub:SetText(name.."   /   "..W.Score(sel.avg,sel.votes))
+        end
         ui.main:SetEnabled(d~=nil)
     else
         set(ui.price,s.price)
@@ -312,7 +349,7 @@ function W.Draw()
         here:SetText(p and p.name or "Unknown location")
         shards:SetText(amount or "?")
         crew:SetText(n.." / 2")
-        shards:SetTextColor(rgb((amount or 0)>0 and green or "ff8761"))
+        shards:SetTextColor(rgb((amount or 0)>W.opt.lowShards and green or "ff8761"))
         crew:SetTextColor(rgb(n>=2 and green or "ff8761"))
         ui.share:SetText(public and (s.live and "Update fare" or "Go online") or (s.live and "Refresh" or "Share listing"))
         ui.share:SetEnabled(not public or W.Public.id()~=nil)
@@ -322,15 +359,20 @@ function W.Draw()
         list,sel=s.queue,s.chosen
         title:SetText("Summon queue")
         sub:SetText("Check both assistants are nearby.")
-        badge:SetText(#list.." / 10")
+        badge:SetText(#list.." / "..W.opt.cap)
         who:SetText("Player")
         wait:SetText("Status")
         empty:SetText("New requests will appear here.")
-        summary:SetText(sel and W.SplitName(sel.name) or "Select a player")
+        summary:SetText(sel and W.Display(sel.name) or "Select a player")
         help:SetText(sel and sel.place or "Choose a request above.")
         ui.main:SetText(sel and sel.accepted and "Mark complete" or "Accept request")
         ui.main:SetEnabled(sel~=nil)
     end
+    local manage=looking and sel and not s.ride and #list<=5
+    ui.star:SetShown(not not manage)
+    ui.block:SetShown(not not manage)
+    if manage then ui.star:SetText(W.db.favs[sel.key] and "Unfavorite" or "Favorite") end
+    sub:SetWidth(manage and 250 or 387)
     summary:SetWidth(looking and 278 or 182)
     help:SetWidth(looking and 285 or 182)
     ui.decline:SetShown(not looking and sel~=nil)
@@ -343,12 +385,12 @@ function W.Draw()
         local v=list[i+s.first]
         fill(r,v,i,v==sel)
         if v then
-            r.name:SetText(W.SplitName(v.name))
+            r.name:SetText((W.db.favs[v.key] and "* " or "")..W.Display(v.name))
             r.name:SetTextColor(rgb(looking and purple or white))
             r.cost:SetText(fareText(v.price))
             local ready=looking and v.wait==0 or v.accepted
             r.state:SetTextColor(rgb(ready and green or dim))
-            r.state:SetText(looking and (ready and "Ready" or v.wait.." waiting") or (ready and "Accepted" or "Pending"))
+            r.state:SetText(looking and (ready and "Ready" or v.wait.." waiting") or (v.arrived and "Arrived" or (ready and "Accepted" or "Pending")))
         end
     end
     local tip=looking and "Choose a destination and a Warlock. Each shared listing lasts 3 minutes." or
@@ -357,6 +399,7 @@ function W.Draw()
         tip=looking and "Choose a Warlock. Trade the agreed fare in person after arrival." or
             "Respond to rider searches for 15 minutes. Summon and trade manually."
     end
+    if not W.opt.tipsOn then tip="" end
     if s.note~="" then tip=s.note end
     if s.tradeLine then tip=s.tradeLine end
     status:SetText(tip)

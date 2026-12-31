@@ -38,13 +38,87 @@ def request(mode="PARTY"):
     w.execute('assert(#W.S.queue==1); W.ui.rows[1]:Click()')
     return w,r
 
-class Prototype(unittest.TestCase):
+from network import finish
+
+class Reboot(unittest.TestCase):
+    def test_prompt_rating_and_credit(self):
+        w,r=user("Ash","Blackrock Mountain"),user("Rider")
+        refresh(r,[w]);book(w,r)
+        r.execute("W.window:Hide()")
+        finish(w,r)
+        w.execute('assert(W.db.rank==1 and W.db.driven==1 and #W.db.rated==0)')
+        r.execute('assert(W.window:IsShown() and W.S.review and W.ui.stars[5]:IsVisible() and #sent==0)')
+        r.execute('W.ui.stars[5]:Click(); assert(not W.S.review and W.db.trips[1].stars==5)')
+        pkt=pop(r,"WHISPER","T","Ash")
+        fire(w,user("Imposter"),pkt)
+        w.execute('assert(#W.db.rated==0)')
+        valid=pkt[2]
+        pkt[2]=valid[:-1]+"6"
+        fire(w,r,pkt)
+        w.execute('assert(#W.db.rated==0)')
+        pkt[2]=valid
+        fire(w,r,pkt); fire(w,r,pkt)
+        w.execute('assert(#W.db.rated==1 and W.Average()==50 and W.db.medals["First Five Stars"])')
+    def test_same_rider_daily_cap(self):
+        w=user("Ash","Blackrock Mountain")
+        for i in range(3):
+            if i==2: w.execute("Advance(86400);W.ui.share:Click()")
+            r=user("Rider")
+            refresh(r,[w]);book(w,r);finish(w,r)
+            r.execute("W.ui.skip:Click(); assert(#sent==0 and not W.S.review)")
+            w.execute("Advance(13)")
+            self.assertEqual(w.eval("W.db.rank"),1 if i<2 else 2)
+    def test_rank_requires_cast_and_arrival(self):
+        for flags in [(False,False),(True,False),(False,True)]:
+            w,r=user("Ash","Blackrock Mountain"),user("Rider")
+            refresh(r,[w]);book(w,r);finish(w,r,*flags)
+            w.execute("assert(W.db.rank==0)")
+    def test_profiles_and_rank_thresholds(self):
+        client("""
+            Open("profile")
+            assert(#W.RANKS==16 and W.Tier(2)==0 and W.Tier(3)==1 and W.Tier(10)==2 and W.Tier(25)==3)
+            for i,v in ipairs(W.RANKS) do assert(W.RankOf(v.at)==i) end
+            W.ui.medals:Click(); W.ui.history:Click(); W.ui.settings:Click()
+            for i=1,#W.ui.sections do W.ui.sections[i]:Click() end
+            assert(not joined and #sent==0)
+        """)
+    def test_settings_and_persistence(self):
+        client("""
+            Open("settings"); W.ui.options.confirm.toggle:Click(); W.ui.options.bookMaxGold.next:Click()
+            W.ui.sections[2]:Click();W.ui.options.cap.prev:Click()
+            W.ui.sections[3]:Click(); W.ui.options.mapPins.toggle:Click()
+            W.ui.sections[5]:Click();W.ui.note:Type("near |~ entrance")
+            W.db=nil; W.Init()
+            assert(W.opt.confirm and W.opt.bookMaxGold==1 and W.opt.cap==9 and not W.opt.mapPins)
+            assert(W.opt.driverNote=="near entrance")
+        """)
+    def test_favorites_block_and_confirm(self):
+        r,ws=fleet()
+        r.execute("""
+            W.ui.star:Click(); assert(W.db.favs.ashveil)
+            W.ui.settings:Click(); W.ui.options.favoritesOnly.toggle:Click(); W.ui.options.confirm.toggle:Click()
+            W.ui.find:Click(); assert(#W.List()==1)
+            W.ui.rows[1]:Click(); W.ui.main:Click(); assert(#sent==0)
+            W.ui.main:Click(); assert(#sent==1)
+        """)
+        b,ws=fleet()
+        b.execute('W.ui.block:Click(); assert(W.db.hidden.ashveil and #W.List()==7)')
+    def test_rank_never_changes_price_order(self):
+        a,b,r=user("Ash","Ratchet"),user("Vale","Ratchet","2g"),user("Customer")
+        b.execute('W.db.rank=99999;W.db.rated={5,5,5};W.opt.shareNotes=true;W.opt.driverNote="West gate"')
+        refresh(r,[b,a])
+        r.execute('assert(W.List()[1].name=="Ash" and W.List()[2].avg==50 and W.List()[2].note=="West gate")')
+    def test_rating_optout(self):
+        w,r=public_pair()
+        r.execute('W.opt.ratings=false;W.opt.history=false')
+        finish(w,r,False,False)
+        r.execute('assert(not W.S.review and #W.db.trips==0 and #sent==0)')
     def test_party_full_roundtrip(self):
         w,r=request()
         w.execute('W.ui.main:Click(); assert(W.S.chosen.accepted)')
         deliver(w,r,"WHISPER")
         r.execute('assert(W.S.ride.accepted)')
-        w.execute('W.ui.main:Click(); assert(#W.S.queue==0 and W.S.completed==1)')
+        w.execute('W.ui.main:Click(); assert(#W.S.queue==0 and W.db.driven==1)')
         deliver(w,r,"WHISPER")
         r.execute('assert(not W.S.ride)')
         w.execute('W.ui.stop:Click()')
@@ -381,7 +455,7 @@ class Prototype(unittest.TestCase):
         for token in ("SendChatMessage","AcceptTrade","SetTradeMoney","JoinChannelByName","InviteUnit","RunMacro","CastSpell","loadstring","https://","WuberDB","IsCreator","StarterFounders","Ashveil","Demo","WRB_TEST"):
             self.assertNotIn(token,code)
         self.assertEqual(code.count("C_ChatInfo.SendAddonMessage"),1)
-        self.assertNotIn("SavedVariables",(p/"WuberReboot.toc").read_text())
+        self.assertIn("SavedVariablesPerCharacter: WuberRebootDB",(p/"WuberReboot.toc").read_text())
 
 if __name__=="__main__":
     unittest.main(verbosity=2)

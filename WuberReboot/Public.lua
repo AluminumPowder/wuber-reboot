@@ -52,14 +52,17 @@ end
 local function ready(d)
     local p=W.Here()
     local shards,count,warlock=W.Ready()
+    if W.opt.awayGuard and UnitIsAFK and W.Plain(UnitIsAFK("player")) then return false end
+    if W.opt.autoPause and shards and shards<W.opt.minShards then return false end
     return p and p.name==d.place and warlock and count>=2 and shards and shards>0
         and (not IsPlayerSpell or W.Plain(IsPlayerSpell(698)))
 end
 local function respond(key,from,nonce,asked)
     local s,now=W.S,GetTime()
     local d=s.live
-    if not d or d.scope~="PUBLIC" or d.expires-now<2 or #s.queue>=10
+    if not d or d.scope~="PUBLIC" or d.expires-now<2 or #s.queue>=W.opt.cap
         or not W.ValidPrice(d.price) or InCombatLockdown() then return end
+    if W.db.hidden[key] or (W.opt.onlyWhenOpened and not W.window:IsShown()) then return end
     if not P.id() or (d.replies[key] and asked-d.replies[key].at<10) then return end
     for _,row in ipairs(s.queue) do if row.key==key then return end end
     if not ready(d) then return end
@@ -67,7 +70,7 @@ local function respond(key,from,nonce,asked)
     d.nextReply=now+.4
     local quote=W.NewRideId()
     local seconds=math.min(90,math.floor(d.expires-now))
-    if W.Send("WHISPER",from,"D",d.id,d.place,d.price,#s.queue,nonce,quote,seconds) then
+    if W.Send("WHISPER",from,"D",d.id,d.place,d.price,#s.queue,nonce,quote,seconds,W.Card()) then
         d.replies[key]={at=asked,id=quote,expires=now+seconds,name=from}
     end
 end
@@ -90,11 +93,15 @@ function P.flush(d)
 end
 function P.offer(key,from,f)
     local s,now=W.S,GetTime()
-    if #f~=7 or not s.lookup or f[5]~=s.lookup or now-s.asked>10 or s.ride then return end
+    if (#f~=12 and #f~=7) or not s.lookup or f[5]~=s.lookup or now-s.asked>10 or s.ride then return end
     local place,price,waiting,sec=W.ByName[f[2]],W.Int(f[3]),W.Int(f[4]),W.Int(f[7])
     if not place or not W.PlaceUsable(place) or not W.ValidPrice(price) or not waiting or waiting>=10
         or not W.ValidID(f[6]) or not sec or sec<1 or sec>90 or s.offers[key] or #W.List()>=100 then return end
-    s.offers[key]={key=key,name=from,place=place.name,id=f[1],price=price,wait=waiting,scope="PUBLIC",
+    local n,avg,votes=W.Int(f[8]),W.Int(f[9]),W.Int(f[10])
+    if #f==12 and (not n or not avg or avg>50 or not votes or votes>500 or #f[11]>32) then return end
+    local share=f[12]=="1"
+    s.offers[key]={rank=share and n or nil,avg=share and avg or 0,votes=share and votes or 0,
+        note=W.Clean(f[11],32),key=key,name=from,place=place.name,id=f[1],price=price,wait=waiting,scope="PUBLIC",
         token=f[6],expires=now+sec}
     if not s.place and s.filter=="" then s.place=place.name end
     s.note=""

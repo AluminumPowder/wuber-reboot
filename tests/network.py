@@ -49,6 +49,19 @@ def public_pair():
     w.execute("assert(#W.S.queue==1); W.ui.rows[1]:Click()")
     return w,r
 
+def finish(w,r,arrive=True,cast=True):
+    w.execute("W.ui.rows[1]:Click(); W.ui.main:Click()")
+    whisper(w,r,"A")
+    if cast:
+        w.globals().targetName=r.eval("player")
+        w.execute('Fire("UNIT_SPELLCAST_SUCCEEDED","player","Cast",698)')
+    if arrive:
+        r.globals().zone=w.eval("zone")
+        r.execute('Advance(1)')
+        whisper(r,w,"L")
+    w.execute("W.ui.main:Click()")
+    whisper(w,r,"F")
+
 def fleet():
     drivers=[user(*entry) for entry in [
         ("Ashveil","Blackrock Mountain","1g"),("Voidroot","Blackrock Mountain","1g 25s"),

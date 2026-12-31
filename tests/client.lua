@@ -16,10 +16,12 @@ GameTooltip={
 }
 SlashCmdList={}
 STANDARD_TEXT_FONT="FRIZQT"
+function GetServerTime() return 1798716000+math.floor(now) end
 function GetTime() return now end
 function GetNormalizedRealmName() return "CAMWOWEU4Realm7" end
 function UnitName(unit)
     if unit=="player" then return player end
+    if unit=="target" then return targetName end
     if unit=="NPC" then return tradeName end
     return party[tonumber(unit:match("%d+"))]
 end

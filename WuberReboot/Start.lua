@@ -13,29 +13,33 @@ local function update(_,dt)
     end
 end
 local function event(_,name,...)
-    if name=="CHAT_MSG_ADDON" then W.Receive(...)
+    if name=="PLAYER_LOGIN" then W.Init()
+    elseif name=="UNIT_SPELLCAST_SUCCEEDED" then W.Cast(...)
+    elseif name=="CHAT_MSG_ADDON" then W.Receive(...)
     elseif name:match("^TRADE_") then W.Trade(name)
-    elseif name=="PLAYER_REGEN_ENABLED" then W.PaintPins()
+    elseif name=="PLAYER_REGEN_ENABLED" then W.PaintPins() if W.S.review then W.window:Show() W.Draw() end
     elseif name=="GROUP_ROSTER_UPDATE" or name=="PLAYER_GUILD_UPDATE" then
         W.Tick()
         W.Draw()
     elseif W.S.tab=="serve" then W.Draw() end
 end
 events:SetScript("OnEvent",event)
+events:RegisterEvent("PLAYER_LOGIN")
 function W.Open(scope,serve)
+    W.Init()
     if not W.registered and C_ChatInfo and C_ChatInfo.RegisterAddonMessagePrefix then
         local ok,v=pcall(C_ChatInfo.RegisterAddonMessagePrefix,W.PREFIX)
         W.registered=ok and v~=false
     end
     W.S.listening=W.registered or false
     if not W.registered then W.S.note="Addon messages unavailable. Check account permissions." end
-    for _,name in ipairs({"CHAT_MSG_ADDON","BAG_UPDATE_DELAYED","ZONE_CHANGED","ZONE_CHANGED_NEW_AREA",
+    for _,name in ipairs({"CHAT_MSG_ADDON","UNIT_SPELLCAST_SUCCEEDED","BAG_UPDATE_DELAYED","ZONE_CHANGED","ZONE_CHANGED_NEW_AREA",
         "TRADE_SHOW","TRADE_CLOSED","TRADE_MONEY_CHANGED","GROUP_ROSTER_UPDATE","PLAYER_GUILD_UPDATE",
         "PLAYER_REGEN_ENABLED"}) do events:RegisterEvent(name) end
     events:SetScript("OnUpdate",update)
     W.window:Show()
     if not W.Switch(scope) then W.Draw() return end
-    if serve then W.S.tab="serve" end
+    if serve then W.S.tab="serve" elseif W.S.tab~="serve" then W.S.tab="find" end
     if W.registered and scope=="PUBLIC" and W.S.tab=="find" and not W.S.ride and
         (not W.S.asked or GetTime()-W.S.asked>=12) then
         if W.Public.id() then W.Public.refresh()
@@ -55,6 +59,11 @@ SlashCmdList.WUBERREBOOT=function(arg)
         events:SetScript("OnUpdate",nil)
         W.window:Hide()
         W.PaintPins()
+    elseif arg=="settings" or arg=="profile" or arg=="history" then
+        W.Init()
+        W.S.tab=arg
+        W.window:Show()
+        W.Draw()
     elseif arg=="group" then W.Open("PARTY")
     elseif arg=="guild" then W.Open("GUILD")
     elseif arg=="serve" then W.Open("PUBLIC",true)

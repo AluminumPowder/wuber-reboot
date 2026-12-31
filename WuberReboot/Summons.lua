@@ -85,11 +85,14 @@ W.Send=send
 function W.List(place)
     local list={}
     for _,d in pairs(W.S.offers) do
-        if (not place or place==d.place) and d.expires>GetTime() and eligible(d.price) then
+        if (not place or place==d.place) and d.expires>GetTime() and eligible(d.price)
+            and not W.db.hidden[d.key] and (not W.opt.favoritesOnly or W.db.favs[d.key])
+            and (W.opt.bookMaxGold==0 or d.price<=W.opt.bookMaxGold*10000) then
             list[#list+1]=d
         end
     end
     table.sort(list,function(a,b)
+        if W.opt.sortWait and a.wait~=b.wait then return a.wait<b.wait end
         if a.price~=b.price then return a.price<b.price end
         if a.wait~=b.wait then return a.wait<b.wait end
         return a.key<b.key
@@ -123,6 +126,7 @@ end
 function W.Search(text)
     local s=W.S
     s.filter,s.offset=text,0
+    if W.opt.rememberSearch then W.opt.search=W.Clean(text,48) end
     local places=W.Destinations()
     W.Select(places[1] and places[1].name)
 end
@@ -149,8 +153,10 @@ function W.Share(text)
     if scope=="PUBLIC" then
         if s.live and not send("CHANNEL",W.Public.id(),"X",s.live.id) then return false end
         s.sent=GetTime()
-        s.live={id=id,place=p.name,price=price,scope=scope,expires=s.sent+900,replies={}}
-        W.Note("Online for 15 minutes. Riders can now find your fare.")
+        if not s.live then s.shiftCount=0 end
+        if W.opt.saveFare then W.opt.price=W.Money(price) end
+        s.live={id=id,place=p.name,price=price,scope=scope,expires=s.sent+W.opt.shift*60,replies={}}
+        W.Note("Online for "..W.opt.shift.." minutes. Riders can now find your fare.")
         return true
     end
     if not send(scope,nil,"D",id,p.name,price,#s.queue) then return false end
@@ -188,7 +194,8 @@ function W.Request()
         if not send("WHISPER",d.name,"R",d.id,id,d.price,d.place,d.token) then return false end
         s.offers[d.key],s.selected=nil,nil
     elseif not send("WHISPER",d.name,"R",d.id,id,d.price,d.place) then return false end
-    s.ride={id=id,key=d.key,name=d.name,price=d.price,place=d.place,
+    local here=W.Here()
+    s.ride={away=here and here.name~=d.place,id=id,key=d.key,name=d.name,price=d.price,place=d.place,
         expires=GetTime()+WAIT,accepted=false}
     W.Note("Request sent. Waiting for the Warlock.")
     return true
@@ -214,7 +221,7 @@ function W.Resolve(row,kind)
             else
                 table.remove(s.queue,i)
                 s.chosen=nil
-                if kind=="F" then s.completed=(s.completed or 0)+1 end
+                if kind=="F" then W.Finished(v,true) end
                 W.Note(kind=="F" and "Marked complete." or "Request declined.")
             end
             return true
@@ -240,6 +247,7 @@ function W.Receive(prefix,text,route,from,_,_,channelID,channelName)
     local key=W.Key(from)
     if not key or key==W.Key(W.UnitName("player")) then return end
     local kind,_,f=W.Decode(text)
+    if W.db.hidden[key] and (kind=="D" or kind=="Q" or kind=="R") then return end
     if not kind or not validID(f[1]) then return end
     local now=GetTime()
     if s.scope=="PUBLIC" and route=="CHANNEL" then
@@ -269,10 +277,11 @@ function W.Receive(prefix,text,route,from,_,_,channelID,channelName)
             if not s.place and s.filter=="" then s.place=place.name end
         end
     elseif route~="WHISPER" then return
+    elseif kind=="T" or kind=="L" then return W.Feedback(kind,f,key,from)
     elseif kind=="R" then
         local d=s.live
         if not d or d.id~=f[1] or not validID(f[2]) or d.expires<=now or not eligible(d.price)
-            or W.Int(f[3])~=d.price or f[4]~=d.place or #s.queue>=MAX or d.scope~=W.Scope()
+            or W.Int(f[3])~=d.price or f[4]~=d.place or #s.queue>=W.opt.cap or d.scope~=W.Scope()
             or s.seen[key..":"..f[2]] then return end
         if d.scope=="PUBLIC" then
             if #f~=5 or not W.Public.confirm(d,key,from,f[5]) then return end
@@ -283,7 +292,8 @@ function W.Receive(prefix,text,route,from,_,_,channelID,channelName)
         for _,v in ipairs(s.queue) do if v.key==key then return end end
         s.seen[key..":"..f[2]]=now+WAIT
         s.queue[#s.queue+1]={name=from,key=key,id=f[2],price=d.price,place=d.place,expires=now+WAIT}
-        s.note="New request from "..W.SplitName(from).."."
+        s.note="New request from "..W.Display(from).."."
+        W.Alert(s.note)
     elseif kind=="C" and #f==1 then
         for i,v in ipairs(s.queue) do
             if v.key==key and v.name==from and v.id==f[1] then
@@ -298,10 +308,11 @@ function W.Receive(prefix,text,route,from,_,_,channelID,channelName)
         if not r or r.key~=key or r.name~=from or #f~=1 or r.id~=f[1] or r.expires<=now then return end
         if kind=="A" and not r.accepted then
             r.accepted,r.expires=true,now+600
-            s.note=s.scope=="PUBLIC" and ("Accepted. Trade "..W.Money(r.price).." with "..W.SplitName(r.name).." after arrival.")
+            s.note=s.scope=="PUBLIC" and ("Accepted. Trade "..W.Money(r.price).." with "..W.Display(r.name).." after arrival.")
                 or s.scope=="GUILD" and "Accepted. Group up with the Warlock and wait for the ritual."
                 or "Accepted. Wait for the Warlock to summon you."
         elseif kind=="N" or (kind=="F" and r.accepted) then
+            if kind=="F" then W.Finished(r,false) end
             s.ride=nil
             s.note=kind=="N" and "Request declined." or "Marked complete."
         else return end
@@ -310,6 +321,7 @@ function W.Receive(prefix,text,route,from,_,_,channelID,channelName)
 end
 function W.Tick()
     local s,t=W.S,GetTime()
+    W.ProfileTick(t)
     local changed=s.scope=="PUBLIC" and W.Public.tick(t)
     for k,d in pairs(s.offers) do
         if d.expires<=t or d.scope~=W.Scope() then forget(k) changed=true end
@@ -333,7 +345,7 @@ end
 function W.Switch(scope)
     local s=W.S
     if s.scope==scope then return true end
-    if s.live or s.ride or #s.queue>0 then return fail("Close your listing and finish requests before switching.") end
+    if s.live or s.ride or s.review or #s.queue>0 then return fail("Close your listing and finish requests before switching.") end
     if InCombatLockdown() then return fail("Switch after combat.") end
     local joined=scope~="PUBLIC" or W.Public.enter()
     if s.scope=="PUBLIC" then W.Public.leave() end
@@ -350,5 +362,6 @@ function W.Reset()
     if W.S.live or W.S.ride or #W.S.queue>0 then return fail("Stop listing and finish your requests first.") end
     W.Public.leave()
     W.S=fresh()
+    W.S.price=W.opt.saveFare and W.opt.price or "1g"
     return true
 end

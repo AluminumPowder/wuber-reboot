@@ -6,7 +6,7 @@ out.mkdir(parents=True,exist_ok=True)
 target=out/"WuberReboot-1.0.0.zip"
 addon=Path("WuberReboot")
 files=sorted(p for p in addon.rglob("*") if p.is_file())
-assert len(files)==14
+assert len(files)==17
 with zipfile.ZipFile(target,"w") as z:
     for p in files:
         assert p.suffix in (".lua",".toc",".md",".tga") or p.name in ("LICENSE","NOTICE")

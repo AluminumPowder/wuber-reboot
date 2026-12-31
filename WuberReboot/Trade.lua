@@ -10,7 +10,7 @@ function W.Trade(event)
     local s=W.S
     if event=="TRADE_CLOSED" then s.trading=nil s.tradeLine=nil W.Draw() return end
     if event=="TRADE_SHOW" then s.trading=true end
-    if not s.trading or s.scope~="PUBLIC" then return end
+    if not W.opt.tradeCheck or not s.trading or s.scope~="PUBLIC" then return end
     local key=W.Key(W.UnitName("NPC"))
     local row,money,other
     if s.ride and s.ride.accepted and s.ride.key==key then

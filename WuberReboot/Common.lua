@@ -219,7 +219,7 @@ function W.Shards()
 end
 
 local NETK = {MAX_BYTES=240}
-local KINDS = { Q=true, D=true, X=true, R=true, A=true, C=true, F=true, N=true }
+local KINDS = { L=true,T=true, Q=true, D=true, X=true, R=true, A=true, C=true, F=true, N=true }
 W.PROTO=1
 local function clamp(n,low,high) return math.max(low,math.min(n,high)) end
 local localInt=W.Int
