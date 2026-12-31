@@ -111,10 +111,33 @@ class Prototype(unittest.TestCase):
             W.ui.search:Type("BrM"); assert(W.S.place=="Blackrock Mountain")
             W.ui.search:Type("ratche"); assert(W.S.place=="Ratchet")
             W.ui.search:Type("zzzzzzzz"); assert(not W.S.place and not W.ui.main.enabled)
-            W.ui.clear:Click(); assert(W.S.filter=="" and W.S.places>80)
+            W.ui.search.ClearButton:Click(); assert(W.S.filter=="" and W.S.places>80)
             W.ui.places[1]:GetParent():Run("OnMouseWheel",-1)
             assert(W.S.offset==1)
             W.ui.places[1]:Click(); assert(W.S.place=="Booty Bay")
+        ''')
+    def test_native_controls(self):
+        client('''
+            Open(); assert(W.window.template=="PortraitFrameTemplate")
+            assert(W.ui.find.selected and not W.ui.serve.selected)
+            assert(W.ui.main.template=="UIPanelButtonTemplate" and not W.ui.main.enabled)
+            W.ui.main:Click(); assert(#sent==0)
+            W.ui.scope:Click(); assert(W.ui.scope.checked)
+            W.ui.mode:Click(); assert(W.S.demo and W.ui.mode.checked)
+            W.ui.serve:Click(); assert(W.ui.serve.selected and not W.ui.find.selected)
+            W.ui.find:Click(); W.ui.search:Type("brm")
+            W.window.CloseButton:Click(); assert(not W.window.shown)
+            Open(); assert(W.ui.search.text=="brm" and W.ui.find.selected)
+            W.ui.mode:Click(); assert(not W.S.demo and W.ui.search.text=="")
+        ''')
+    def test_coin_markup_and_tooltips(self):
+        client('''
+            Open("demo")
+            assert(W.ui.rows[1].cost.text:find("GoldIcon"))
+            assert(W.ui.rows[2].cost.text:find("SilverIcon"))
+            W.ui.map:Run("OnEnter")
+            assert(GameTooltip.shown and GameTooltip.lines[1]=="World Map")
+            W.ui.map:Run("OnLeave"); assert(not GameTooltip.shown and #sent==0)
         ''')
     def test_native_map_and_zoom(self):
         client('''

@@ -14,7 +14,7 @@ local function choose(b)
     W.S.filter=""
     W.S.offset=0
     W.Select(b.place)
-    W.Note("Destination selected. Close the World Map to view summons.")
+    W.Note(b.place.." selected on the World Map.")
     W.returnToList=true
 end
 local function make(parent)

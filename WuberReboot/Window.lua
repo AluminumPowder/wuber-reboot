@@ -1,7 +1,7 @@
 -- Wuber Reboot, 2026-12-31. GPL-3.0-only.
-local _, W = ...
-local gold,white,dim,green,purple="ffda80","fff3de","c2b7a4","77df8b","caabff"
-local path="Interface\\AddOns\\WuberReboot\\Art\\"
+-- Use the client's panel templates, font objects, sounds and control states.
+local _,W=...
+local gold,white,dim,green,purple="ffd100","fff4db","c6bca4","65e67a","c79cff"
 local function rgb(c)
     return tonumber(c:sub(1,2),16)/255,tonumber(c:sub(3,4),16)/255,tonumber(c:sub(5,6),16)/255
 end
@@ -10,70 +10,93 @@ local function at(o,p,x,y,w,h)
     o:SetPoint("TOPLEFT",p,"TOPLEFT",x,-y)
     return o
 end
-local function pic(p,name,x,y,w,h,layer)
-    local o=at(p:CreateTexture(nil,layer or "BACKGROUND"),p,x,y,w,h)
-    if #name==6 and name:match("^%x+$") then o:SetColorTexture(rgb(name))
-    else o:SetTexture(path..name) end
-    return o
-end
 local function label(p,text,x,y,w,h,size,color,align)
-    local t=at(p:CreateFontString(nil,"OVERLAY"),p,x,y,w,h)
-    t:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",size)
+    local font=size=="large" and "GameFontNormalLarge" or size=="small" and "GameFontHighlightSmall" or "GameFontHighlight"
+    local t=at(p:CreateFontString(nil,"OVERLAY",font),p,x,y,w,h)
     t:SetJustifyH(align or "LEFT")
     t:SetJustifyV("MIDDLE")
-    t:SetShadowColor(0,0,0,1)
-    t:SetShadowOffset(1,-1)
     t:SetWordWrap(false)
     t:SetTextColor(rgb(color or white))
     t:SetText(text)
     return t
 end
-local function button(p,text,x,y,w,h,fn,skin)
-    local b=at(CreateFrame("Button",nil,p),p,x,y,w,h)
-    b.skin=pic(b,skin or "Bronze",0,0,w,h)
-    b.caption=label(b,text,3,0,w-6,h,h>32 and 16 or 14,gold,"CENTER")
-    b:SetScript("OnClick",fn)
-    b:SetScript("OnEnter",function(self) self.skin:SetVertexColor(1,.87,.55) end)
-    b:SetScript("OnLeave",function(self) self.skin:SetVertexColor(1,1,1) end)
+local function line(p,x,y,w)
+    local l=at(p:CreateTexture(nil,"ARTWORK"),p,x,y,w,1)
+    l:SetColorTexture(.49,.39,.25,.72)
+end
+local function click()
+    if SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON then PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON) end
+end
+local coins={g="Gold",s="Silver",c="Copper"}
+local function fareText(n)
+    if n==0 then return "Free" end
+    return (W.Money(n):gsub("([gsc])",function(k)
+        return "|TInterface\\MoneyFrame\\UI-"..coins[k].."Icon:12:12:0:0|t"
+    end))
+end
+local function tipFor(b,head,body)
+    b:HookScript("OnEnter",function(self)
+        GameTooltip:SetOwner(self,"ANCHOR_RIGHT")
+        GameTooltip:AddLine(head,1,.82,0)
+        GameTooltip:AddLine(body,1,1,1,true)
+        GameTooltip:Show()
+    end)
+    b:HookScript("OnLeave",function() GameTooltip:Hide() end)
+end
+local function button(p,text,x,y,w,fn)
+    local b=at(CreateFrame("Button",nil,p,"UIPanelButtonTemplate"),p,x,y,w,22)
+    b:SetText(text)
+    b:SetScript("OnClick",function() click() fn() end)
     return b
 end
-local function style(b,skin,enabled)
-    b:SetEnabled(enabled~=false)
-    b.skin:SetTexture(path..(enabled==false and "Off" or skin))
-    b.caption:SetTextColor(rgb(enabled==false and "999590" or gold))
+local function arrow(p,x,y,prev,fn)
+    local b=at(CreateFrame("Button",nil,p),p,x,y,26,26)
+    local tex="Interface\\Buttons\\UI-SpellbookIcon-"..(prev and "Prev" or "Next").."Page-"
+    b:SetNormalTexture(tex.."Up")
+    b:SetPushedTexture(tex.."Down")
+    b:SetDisabledTexture(tex.."Disabled")
+    b:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight","ADD")
+    b:SetScript("OnClick",function() click() fn() end)
+    return b
+end
+local function check(p,text,x,y,w,fn)
+    local b=at(CreateFrame("CheckButton",nil,p,"UICheckButtonTemplate"),p,x,y,24,24)
+    b.caption=label(b,text,25,0,w,24,nil,gold)
+    b:SetHitRectInsets(0,-w,0,0)
+    b:SetScript("OnClick",function() click() fn() end)
+    return b
 end
 local function edit(p,x,y,w,search)
-    pic(p,"Input",x,y,w,32,"BORDER")
-    local pad=search and 32 or 10
-    local e=at(CreateFrame("EditBox",nil,p),p,x+pad,y,w-pad-8,32)
+    local e=at(CreateFrame("EditBox",nil,p,search and "SearchBoxTemplate" or "InputBoxTemplate"),p,x,y,w,21)
     e:SetAutoFocus(false)
     e:SetMaxLetters(search and 48 or 16)
-    e:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF",15)
-    e:SetTextColor(rgb(white))
+    if search and e.Instructions then e.Instructions:SetText("Search destinations") end
     e:SetScript("OnEscapePressed",function(self) self:ClearFocus() end)
     e:SetScript("OnEnterPressed",function(self) self:ClearFocus() end)
-    e:SetScript("OnTextChanged",function(self,user)
-        if not user then return end
-        if search then W.Search(self:GetText()) else W.S.price=self:GetText() end
+    e:HookScript("OnTextChanged",function(self)
+        local text=self:GetText() or ""
+        if search and text~=W.S.filter then W.Search(text)
+        elseif not search then W.S.price=text end
     end)
     return e
 end
 local function row(p,x,y,w,h,fn)
     local r=at(CreateFrame("Button",nil,p),p,x,y,w,h)
-    r.bg=pic(r,"292626",0,0,w,h-1)
-    r.line=pic(r,"edb544",0,0,3,h-1,"BORDER")
+    r.bg=at(r:CreateTexture(nil,"BACKGROUND"),r,0,0,w,h-1)
+    r.selection=at(r:CreateTexture(nil,"BORDER"),r,0,0,w,h-1)
+    r.selection:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
+    r.selection:SetBlendMode("ADD")
+    r.selection:SetVertexColor(1,.83,.38,.72)
+    r:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight","ADD")
     r:SetScript("OnClick",fn)
-    r:SetScript("OnEnter",function(self) self.bg:SetColorTexture(rgb("56432a")) end)
-    r:SetScript("OnLeave",function(self) self.bg:SetColorTexture(rgb(self.fill)) end)
     return r
 end
 local function fill(r,v,i,selected)
     r.value=v
     r:SetShown(v~=nil)
     if not v then return end
-    r.fill=selected and "66451c" or (i%2==1 and "2c2826" or "211f1f")
-    r.bg:SetColorTexture(rgb(r.fill))
-    r.line:SetShown(selected)
+    r.bg:SetColorTexture(1,.84,.61,i%2==0 and .055 or .012)
+    r.selection:SetShown(selected==true)
 end
 local function scroll(p,field,total,step)
     local function move(d)
@@ -86,113 +109,130 @@ local function scroll(p,field,total,step)
     return move
 end
 
-local f=CreateFrame("Frame","WuberRebootWindow",UIParent)
+local f=CreateFrame("Frame","WuberRebootWindow",UIParent,"PortraitFrameTemplate")
 W.window=f
-f:SetSize(832,484)
+f:SetSize(776,420)
 f:SetPoint("CENTER",UIParent,"CENTER",0,0)
+if f.SetTitle then f:SetTitle("Wuber Reboot")
+elseif f.TitleText then f.TitleText:SetText("Wuber Reboot") end
+local portal="Interface\\AddOns\\WuberReboot\\Art\\Gate"
+if f.SetPortraitTextureRaw then f:SetPortraitTextureRaw(portal,nil,nil,"TRILINEAR")
+elseif f.portrait then f.portrait:SetTexture(portal) end
 f:SetFrameStrata("DIALOG")
 f:SetClampedToScreen(true)
+f:SetClampRectInsets(-8,0,8,-35)
 f:SetMovable(true)
 f:EnableMouse(true)
 f:RegisterForDrag("LeftButton")
 f:SetScript("OnDragStart",function(self) self:StartMoving() end)
 f:SetScript("OnDragStop",function(self) self:StopMovingOrSizing() end)
-f:SetScript("OnShow",function(self)
-    self:SetScale(math.min(1,(UIParent:GetWidth()-22)/832,(UIParent:GetHeight()-18)/484))
+f:HookScript("OnShow",function(self)
+    self:SetScale(math.min(1,(UIParent:GetWidth()-24)/776,(UIParent:GetHeight()-56)/420))
 end)
 f:Hide()
 table.insert(UISpecialFrames,"WuberRebootWindow")
-pic(f,"Frame",0,0,832,484)
-pic(f,"Gate",-11,-12,85,85,"ARTWORK")
-label(f,"Wuber Reboot",240,8,352,36,21,gold,"CENTER")
-button(f,"X",788,12,29,29,function() f:Hide() end,"Action")
 local ui={places={},rows={}}
 W.ui=ui
-local function tab(which)
-    W.S.tab,W.S.first,W.S.note=which,0,""
-    ui.search:ClearFocus()
-    ui.price:ClearFocus()
-    W.Draw()
+local function tab(which,text,x,w,id)
+    local b=at(CreateFrame("Button",nil,f,"PanelTabButtonTemplate"),f,x,415,w,32)
+    b:SetID(id)
+    b:SetText(text)
+    PanelTemplates_TabResize(b,0,w)
+    b:SetScript("OnClick",function()
+        if SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB then PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB) end
+        W.S.tab,W.S.first,W.S.note=which,0,""
+        ui.search:ClearFocus()
+        ui.price:ClearFocus()
+        W.Draw()
+    end)
+    return b
 end
-ui.find=button(f,"Find Summon",76,56,152,31,function() tab("find") end)
-ui.serve=button(f,"Summoner",230,56,132,31,function() tab("serve") end)
-ui.mode=button(f,"Demo",572,56,94,31,function() W.Open(not W.S.demo) end)
-ui.scope=button(f,"Group",670,56,139,31,function() W.ChangeScope() end)
-local offline=label(f,"Public preview",664,56,145,31,15,purple,"CENTER")
-local left=at(CreateFrame("Frame",nil,f),f,18,100,277,333)
-pic(left,"Inset",0,0,277,333)
-local find=at(CreateFrame("Frame",nil,left),left,0,0,277,333)
-local serve=at(CreateFrame("Frame",nil,left),left,0,0,277,333)
-local right=at(CreateFrame("Frame",nil,f),f,302,100,512,333)
-pic(right,"Inset",0,0,512,333)
-local status=label(f,"",22,441,788,30,14,dim,"CENTER")
-label(find,"Destination",14,8,145,28,17,gold)
-ui.map=button(find,"World Map",156,8,110,28,W.OpenMap)
-ui.search=edit(find,12,44,216,true)
-pic(find,"Search",21,52,16,16,"ARTWORK")
-local hint=label(find,"Search a place or alias",44,44,177,32,14,"a2988b")
-ui.clear=button(find,"X",232,44,33,32,function() W.Search("") end)
+ui.find=tab("find","Find Summon",11,133,1)
+ui.serve=tab("serve","Summoner",145,116,2)
+ui.mode=check(f,"Demo",667,32,70,function() W.Open(not W.S.demo) end)
+ui.scope=check(f,"Guild only",537,32,89,W.ChangeScope)
+local offline=label(f,"Offline",399,32,247,24,nil,purple,"RIGHT")
+tipFor(ui.mode,"Demo","Try public prices and sample requests offline. No messages are sent.")
+tipFor(ui.scope,"Guild only","Check to share free summons with your guild. Leave unchecked for your party or raid.")
+local locate=at(CreateFrame("Frame",nil,f),f,70,30,319,30)
+ui.search=edit(locate,3,4,203,true)
+ui.map=button(locate,"World Map",217,3,95,W.OpenMap)
+tipFor(ui.map,"World Map","Select a portal and close the map. Large portals have offers.")
+local banner=label(f,"Ritual of Summoning",74,31,299,27,"large",gold)
+local left=at(CreateFrame("Frame",nil,f,"InsetFrameTemplate"),f,9,66,253,317)
+local find=at(CreateFrame("Frame",nil,left),left,0,0,253,317)
+local serve=at(CreateFrame("Frame",nil,left),left,0,0,253,317)
+local right=at(CreateFrame("Frame",nil,f,"InsetFrameTemplate"),f,266,66,500,317)
+local status=label(f,"",16,385,744,27,nil,dim,"CENTER")
+label(find,"Destinations",15,7,160,26,nil,gold)
+label(find,"Offers",172,7,62,26,nil,gold,"RIGHT")
+line(find,10,34,233)
 local move=scroll(find,"offset","places",8)
-local range=label(find,"",16,295,155,28,13,dim)
-local prev=button(find,"<",191,295,35,27,function() move(-8) end)
-local nextP=button(find,">",230,295,35,27,function() move(8) end)
+local range=label(find,"",16,275,137,29,"small",dim)
+local prev=arrow(find,178,277,true,function() move(-8) end)
+local nextP=arrow(find,209,277,false,function() move(8) end)
 for i=1,8 do
-    local r=row(find,10,83+(i-1)*26,257,26,function(self) W.Select(self.value.name) end)
-    r.name=label(r,"",10,0,218,26,14)
-    r.count=label(r,"",229,0,19,26,14,green,"RIGHT")
+    local r=row(find,7,40+(i-1)*28,239,28,function(self) W.Select(self.value.name) end)
+    r.name=label(r,"",9,0,201,27)
+    r.count=label(r,"",201,0,26,27,nil,green,"RIGHT")
     ui.places[i]=r
 end
-label(serve,"Summon location",16,11,243,24,16,gold)
-local here=label(serve,"",16,39,243,28,17)
-pic(serve,"735837",15,77,247,1,"ARTWORK")
-label(serve,"Soul Shards",16,86,167,24,15,dim)
-label(serve,"Other group members",16,113,185,24,14,dim)
-local shards=label(serve,"",185,86,74,24,15,green,"RIGHT")
-local crew=label(serve,"",190,113,69,24,15,green,"RIGHT")
-pic(serve,"735837",15,148,247,1,"ARTWORK")
-local fare=at(CreateFrame("Frame",nil,serve),serve,0,155,277,70)
-label(fare,"Public price",16,3,125,24,16,gold)
-label(fare,"Minimum 1g",141,3,118,24,14,dim,"RIGHT")
-ui.price=edit(fare,14,31,247,false)
-local private=at(CreateFrame("Frame",nil,serve),serve,0,155,277,70)
-label(private,"Private summon",16,3,245,24,16,gold)
-label(private,"Free for your group or guild.",16,32,245,24,14,dim)
-ui.share=button(serve,"Share listing",14,232,157,35,function() W.Share(W.S.price) end,"Action")
-ui.stop=button(serve,"Stop",175,232,86,35,W.Stop)
-local live=label(serve,"",10,276,257,42,14,green,"CENTER")
+line(find,10,269,233)
+label(serve,"Summon location",16,11,220,23,nil,gold)
+local here=label(serve,"",16,34,221,29,"large")
+line(serve,13,72,227)
+label(serve,"Soul Shards",16,83,154,22,nil,dim)
+label(serve,"Other group members",16,110,169,22,nil,dim)
+local shards=label(serve,"",175,83,60,22,nil,green,"RIGHT")
+local crew=label(serve,"",175,110,60,22,nil,green,"RIGHT")
+line(serve,13,142,227)
+local fare=at(CreateFrame("Frame",nil,serve),serve,0,153,253,64)
+label(fare,"Public price",16,0,110,21,nil,gold)
+label(fare,"Minimum 1g",128,0,107,21,"small",dim,"RIGHT")
+ui.price=edit(fare,21,29,214,false)
+local private=at(CreateFrame("Frame",nil,serve),serve,0,153,253,64)
+label(private,"Private summon",16,0,220,22,nil,gold)
+label(private,"Free for your group or guild.",16,27,220,22,nil,dim)
+ui.share=button(serve,"Share listing",14,230,136,function() W.Share(W.S.price) end)
+ui.stop=button(serve,"Stop",155,230,83,W.Stop)
+tipFor(ui.share,"Share availability","Show your location and queue for three minutes. Refresh manually to update them.")
+tipFor(ui.stop,"Stop sharing","Remove your listing. Existing requests stay in your queue.")
+local live=label(serve,"",10,266,233,30,nil,green,"CENTER")
 
-local title=label(right,"",17,9,376,33,20,gold)
-local sub=label(right,"",18,40,476,23,14,dim)
-local badge=label(right,"",371,11,124,29,14,green,"RIGHT")
-pic(right,"473a29",10,71,492,25,"BORDER")
-local who=label(right,"",25,71,189,25,14,gold)
-label(right,"Price",219,71,125,25,14,gold,"RIGHT")
-local wait=label(right,"",352,71,129,25,14,gold,"RIGHT")
+local title=label(right,"",16,10,360,25,"large",gold)
+local sub=label(right,"",17,35,387,19,nil,dim)
+local badge=label(right,"",373,10,108,24,nil,green,"RIGHT")
+line(right,11,60,478)
+local who=label(right,"",21,62,186,24,nil,gold)
+label(right,"Price",206,62,125,24,nil,gold,"RIGHT")
+local wait=label(right,"",340,62,135,24,nil,gold,"RIGHT")
+line(right,11,87,478)
 local page=scroll(right,"first","total",5)
-local up=button(right,"<",420,37,36,26,function() page(-5) end)
-local down=button(right,">",459,37,36,26,function() page(5) end)
+local up=arrow(right,426,31,true,function() page(-5) end)
+local down=arrow(right,458,31,false,function() page(5) end)
 for i=1,5 do
-    local r=row(right,10,98+(i-1)*31,492,31,function(self)
+    local r=row(right,7,91+(i-1)*31,486,31,function(self)
         local s=W.S
         if s.tab=="find" then s.selected,s.quote=self.value,self.value.price else s.chosen=self.value end
         W.Note("")
     end)
-    r.name=label(r,"",15,0,191,31,15)
-    r.cost=label(r,"",207,0,127,31,15,gold,"RIGHT")
-    r.state=label(r,"",341,0,130,31,14,green,"RIGHT")
+    r.name=label(r,"",14,0,189,30)
+    r.cost=label(r,"",200,0,124,30,nil,gold,"RIGHT")
+    r.state=label(r,"",335,0,133,30,nil,green,"RIGHT")
     ui.rows[i]=r
 end
-local empty=label(right,"",13,143,486,52,16,dim,"CENTER")
-pic(right,"795f39",13,260,486,1,"ARTWORK")
-local summary=label(right,"",18,270,278,24,16,white)
-local help=label(right,"",18,295,297,22,13,dim)
-ui.main=button(right,"Request Summon",309,274,187,39,function()
+local empty=label(right,"",10,141,480,48,nil,dim,"CENTER")
+line(right,11,251,478)
+local summary=label(right,"",17,261,273,20,nil,white)
+local help=label(right,"",17,282,283,20,"small",dim)
+ui.main=button(right,"Request Summon",332,272,151,function()
     local s=W.S
     if s.tab=="find" then
         if s.ride then W.Cancel() else W.Request() end
     else W.Resolve(s.chosen,s.chosen and s.chosen.accepted and "F" or "A") end
-end,"Action")
-ui.decline=button(right,"Decline",208,274,94,39,function() W.Resolve(W.S.chosen,"N") end)
+end)
+ui.decline=button(right,"Decline",227,272,99,function() W.Resolve(W.S.chosen,"N") end)
+
 
 local function set(e,text)
     if e:GetText()~=text then e:SetText(text) end
@@ -201,13 +241,17 @@ function W.Draw()
     if not f:IsShown() then return end
     local s=W.S
     local looking=s.tab=="find"
-    local scope=s.scope=="GUILD" and "Guild" or (IsInRaid() and "Raid" or "Group")
     find:SetShown(looking)
     serve:SetShown(not looking)
-    style(ui.find,looking and "On" or "Bronze")
-    style(ui.serve,looking and "Bronze" or "On")
-    ui.mode.caption:SetText(s.demo and "Exit demo" or "Demo")
-    ui.scope.caption:SetText(scope.." only  >")
+    locate:SetShown(looking)
+    banner:SetShown(not looking)
+    if ui.lastTab~=s.tab then
+        PanelTemplates_DeselectTab(looking and ui.serve or ui.find)
+        PanelTemplates_SelectTab(looking and ui.find or ui.serve)
+        ui.lastTab=s.tab
+    end
+    ui.mode:SetChecked(s.demo)
+    ui.scope:SetChecked(s.scope=="GUILD")
     ui.scope:SetShown(not s.demo)
     offline:SetShown(s.demo)
     fare:SetShown(s.demo)
@@ -215,7 +259,6 @@ function W.Draw()
     local list,sel
     if looking then
         set(ui.search,s.filter)
-        hint:SetShown(s.filter=="" and not ui.search:HasFocus())
         local places,counts=W.Destinations()
         s.places=#places
         s.offset=math.min(s.offset,math.max(0,#places-8))
@@ -228,8 +271,8 @@ function W.Draw()
             end
         end
         range:SetText(#places==0 and "No matches" or (s.offset+1).." - "..math.min(#places,s.offset+8).." of "..#places)
-        style(prev,"Bronze",s.offset>0)
-        style(nextP,"Bronze",s.offset+8<#places)
+        prev:SetEnabled(s.offset>0)
+        nextP:SetEnabled(s.offset+8<#places)
         list=s.place and W.List(s.place) or {}
         if s.selected and (s.offers[s.selected.key]~=s.selected or s.selected.price~=s.quote) then
             s.selected=nil
@@ -248,8 +291,8 @@ function W.Draw()
         summary:SetText(d and (W.SplitName(d.name).."   -   "..W.Money(d.price)) or "Select a Warlock")
         help:SetText(ride and ((ride.accepted and "Accepted" or "Waiting").."  /  "..ride.place) or
             (s.demo and "Trade in person after arrival." or "Free private summons only."))
-        ui.main.caption:SetText(ride and "Cancel request" or "Request Summon")
-        style(ui.main,"Action",d~=nil)
+        ui.main:SetText(ride and "Cancel request" or "Request Summon")
+        ui.main:SetEnabled(d~=nil)
     else
         set(ui.price,s.price)
         local p=W.Here()
@@ -259,8 +302,8 @@ function W.Draw()
         crew:SetText(n.." / 2")
         shards:SetTextColor(rgb((amount or 0)>0 and green or "ff8761"))
         crew:SetTextColor(rgb(n>=2 and green or "ff8761"))
-        ui.share.caption:SetText(s.live and "Refresh" or "Share listing")
-        style(ui.stop,"Bronze",s.live~=nil)
+        ui.share:SetText(s.live and "Refresh" or "Share listing")
+        ui.stop:SetEnabled(s.live~=nil)
         local remaining=s.live and math.max(0,math.ceil(s.live.expires-GetTime()))
         live:SetText(s.live and ("Listed for "..W.Money(s.live.price).."   /   "..remaining.."s left") or (isLock and "Listing inactive" or "Warlock required"))
         list,sel=s.queue,s.chosen
@@ -272,8 +315,8 @@ function W.Draw()
         empty:SetText("New requests will appear here.")
         summary:SetText(sel and W.SplitName(sel.name) or "Select a player")
         help:SetText(sel and sel.place or "Choose a request above.")
-        ui.main.caption:SetText(sel and sel.accepted and "Mark complete" or "Accept request")
-        style(ui.main,"Action",sel~=nil)
+        ui.main:SetText(sel and sel.accepted and "Mark complete" or "Accept request")
+        ui.main:SetEnabled(sel~=nil)
     end
     summary:SetWidth(looking and 278 or 182)
     help:SetWidth(looking and 285 or 182)
@@ -289,7 +332,7 @@ function W.Draw()
         if v then
             r.name:SetText(W.SplitName(v.name))
             r.name:SetTextColor(rgb(looking and purple or white))
-            r.cost:SetText(W.Money(v.price))
+            r.cost:SetText(fareText(v.price))
             local ready=looking and v.wait==0 or v.accepted
             r.state:SetTextColor(rgb(ready and green or dim))
             r.state:SetText(looking and (ready and "Ready" or v.wait.." waiting") or (ready and "Accepted" or "Pending"))
@@ -298,8 +341,6 @@ function W.Draw()
     local tip=looking and "Choose a destination and a Warlock. Each shared listing lasts 3 minutes." or
         "Invite and summon manually. Sharing never casts a spell."
     if s.note~="" then tip=s.note end
-    if s.demo then tip="DEMO    /    "..tip end
+    if not s.demo then tip=(s.scope=="GUILD" and "Guild" or (IsInRaid() and "Raid" or "Group")).."   -   "..tip end
     status:SetText(tip)
 end
-ui.search:SetScript("OnEditFocusGained",function() hint:Hide() end)
-ui.search:SetScript("OnEditFocusLost",function() hint:SetShown(W.S.filter=="") end)

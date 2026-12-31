@@ -8,6 +8,12 @@ guild={"Brunna","Ashveil","Mistleaf"}
 shards=12
 sent={}
 UISpecialFrames={}
+GameTooltip={
+    SetOwner=function(self,o) self.owner=o self.lines={} end,
+    AddLine=function(self,t) table.insert(self.lines,t) end,
+    Show=function(self) self.shown=true end,
+    Hide=function(self) self.shown=false end,
+}
 SlashCmdList={}
 STANDARD_TEXT_FONT="FRIZQT"
 function GetTime() return now end
@@ -50,13 +56,46 @@ local function node(kind,name,parent,layer)
     if name then _G[name]=o end
     return o
 end
-function CreateFrame(kind,name,parent)
+function CreateFrame(kind,name,parent,template)
     local o=node(kind,name,parent)
+    o.template=template
+    if template=="PortraitFrameTemplate" then
+        o.CloseButton=node("Button",nil,o)
+        o.CloseButton.template="UIPanelCloseButton"
+        o.CloseButton.scripts.OnClick=function() o:Hide() end
+    elseif template=="SearchBoxTemplate" then
+        o.Instructions=node("Instructions",nil,nil)
+        o.ClearButton=node("Button",nil,o)
+        o.ClearButton.scripts.OnClick=function() o:SetText("") end
+    end
     table.insert(frames,o)
     return o
 end
 function mt:CreateTexture(name,layer) return node("Texture",name,self,layer) end
-function mt:CreateFontString(name,layer) return node("FontString",name,self,layer) end
+function mt:CreateFontString(name,layer,font)
+    local t=node("FontString",name,self,layer)
+    t.font=font
+    t.size=({GameFontNormalLarge=16,GameFontHighlightSmall=11,GameFontHighlight=13})[font] or 12
+    return t
+end
+function mt:SetTitle(s) self.title=s end
+function mt:SetPortraitTextureRaw(s) self.portrait=s end
+function mt:SetNormalTexture(s) self.normal=s end
+function mt:SetDisabledTexture(s) self.disabled=s end
+function mt:SetPushedTexture(s) self.pushed=s end
+function mt:SetHighlightTexture(s) self.highlight=s end
+function mt:SetChecked(v) self.checked=v end
+function mt:SetID(id) self.id=id end
+function mt:SetClampRectInsets() end
+function mt:SetHitRectInsets() end
+function mt:SetBlendMode() end
+function mt:HookScript(name,fn)
+    local old=self.scripts[name]
+    self.scripts[name]=function(...) if old then old(...) end fn(...) end
+end
+function PanelTemplates_TabResize(b,_,width) b.w=width end
+function PanelTemplates_SelectTab(b) b.selected=true b.enabled=false end
+function PanelTemplates_DeselectTab(b) b.selected=false b.enabled=true end
 function mt:SetSize(w,h) self.w,self.h=w,h end
 function mt:SetPoint(point,parent,anchor,x,y)
     assert(parent==self.parent)
@@ -91,7 +130,12 @@ function mt:Hide() self:SetShown(false) end
 function mt:IsShown() return self.shown end
 function mt:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
 function mt:SetEnabled(v) self.enabled=v end
-function mt:Click() assert(self:IsVisible(),"hidden button") if self.enabled then self:Run("OnClick") end end
+function mt:Click()
+    assert(self:IsVisible(),"hidden button")
+    if not self.enabled then return end
+    if self.kind=="CheckButton" then self.checked=not self.checked end
+    self:Run("OnClick")
+end
 function mt:SetText(text,user)
     self.text=tostring(text)
     if self.kind=="EditBox" then self:Run("OnTextChanged",user) end

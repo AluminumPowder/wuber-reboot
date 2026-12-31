@@ -3,9 +3,11 @@ No screenshot templates. Uses the shipped TGA files. The client's font is replac
 """
 from pathlib import Path
 import argparse
+import re
 from functools import lru_cache
 from PIL import Image,ImageDraw,ImageFont
 from runtime import load
+from templates import render_template
 
 S=2
 layers={"BACKGROUND":0,"BORDER":1,"ARTWORK":2,"OVERLAY":3}
@@ -23,20 +25,47 @@ def texture(name,w,h):
     file=Path(name.replace("\\","/").split("AddOns/")[-1]+".tga")
     return Image.open(file).convert("RGBA").resize((w,h),Image.Resampling.LANCZOS)
 def paint(root,out):
-    img=Image.new('RGB',((root.w+44)*S,(root.h+48)*S),'#111014')
+    img=Image.new("RGB",((root.w+44)*S,(root.h+75)*S),"#111014")
     d=ImageDraw.Draw(img)
     def render(o,x,y):
         if not o.shown: return
         if o.parent and o.name!='WuberRebootWindow': x,y=x+round(o.x*S),y+round(o.y*S)
         w,h=round(o.w*S),round(o.h*S)
-        if o.kind=="Texture":
+        if o.template or o.normal or (o.tex and "QuestTitleHighlight" in o.tex):
+            render_template(img,o,x,y,w,h,texture,font,S)
+        elif o.kind=="Texture":
             if o.tex:
                 t=texture(o.tex,w,h)
                 img.paste(t,(x,y),t)
-            else: d.rectangle((x,y,x+w-1,y+h-1),fill=color(o))
-        if o.kind in ('FontString','EditBox') and o.text:
+            else:
+                alpha=o.color[4] if o.color[4] is not None else 1
+                img.paste(color(o),(x,y,x+w,y+h),Image.new("L",(w,h),round(alpha*255)))
+        if o.kind=='FontString' and o.text:
             face=font(o.size)
             t=o.text
+            if "|T" in t:
+                parts=re.split(r"\|TInterface\\MoneyFrame\\UI-(\w+)Icon:[^|]*\|t",t)
+                tokens=list(enumerate(parts))
+                cost=sum(12*S if i%2 else d.textlength(v,face) for i,v in tokens)
+                assert cost<=w and o.align=="RIGHT"
+                a=x+w-cost
+                cy=y+h//2
+                for i,v in tokens:
+                    if i%2:
+                        palette={"Gold":["331d08","ffc43f","94570a","e7a421","ffdd56"],
+                                 "Silver":["23252b","dae6fc","63717d","9da4b0","e3e6ea"],
+                                 "Copper":["3b1707","f99a57","80391d","bb612d","e78251"]}[v]
+                        cx=a+6*S
+                        for j,c in enumerate(palette):
+                            r=5*S-j
+                            d.ellipse((cx-r,cy-r,cx+r,cy+r),fill="#"+c)
+                        d.line((cx-4,cy-4,cx-1,cy-6),fill="#fffbe6",width=S)
+                        a+=12*S
+                    else:
+                        d.text((a+S,cy+S),v,font=face,anchor="lm",fill="black")
+                        d.text((a,cy),v,font=face,anchor="lm",fill=color(o))
+                        a+=d.textlength(v,face)
+                return
             if d.textlength(t,face)>w:
                 print('Truncated',t)
                 while t and d.textlength(t+'...',face)>w: t=t[:-1]
