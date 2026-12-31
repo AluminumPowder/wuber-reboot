@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: Wuber Reboot
+## Notes: Manual summon coordination for your group or guild. Type /wrb to open.
+## Author: AluminumPowder, based on Wuber by Anita Lift
+## Version: 0.1.0-prototype
+## X-License: GPL-3.0-only
+## IconTexture: Interface\AddOns\WuberReboot\Art\Gate
+## Category: Transportation
+
+Common.lua
+Places.lua
+MapMath.lua
+Summons.lua
+Map.lua
+Window.lua
+Start.lua

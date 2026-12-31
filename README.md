@@ -1,56 +1,42 @@
-# Wuber
+# Wuber Reboot
 
-**[Get Wuber on CurseForge](https://www.curseforge.com/wow/addons/wuber)** · [Website](https://wuber.io/) · [Watch live](https://www.youtube.com/@WuberAddon/live) · [Support on Ko-fi](https://ko-fi.com/wuber)
+WoW Forever 1.60.1 · Interface 16001 · Prototype 0.1.0 · GPL-3.0-only
 
-**Wuber - Summoning Portals, Food & Water Delivery.** Warlock summon service and summoning portals, plus Mage conjured food and water delivery, in WoW Forever: book in one click.
+Find a destination, select a Warlock, and manage summons in a movable window. This branch contains the standalone prototype and its offline test client. The upstream snapshot stays in history and on main. See [provenance](WuberReboot/PROVENANCE.md) for reused code and rights.
 
-Wuber is a World of Warcraft addon that lets you call a summon the way you would call a ride. It shows which Warlocks are online, where they are and what they charge, and you book one with a click. Warlocks can drive too: the Drive tab runs a queue, invites riders, opens the trade for the fare and keeps a small ledger.
+## Try the prototype
 
-Summons are paid for in game gold between players; Wuber never takes or moves gold by itself and never sends a chat line without a click of yours, except the optional auto-reply a driver switches on.
+Copy only the WuberReboot folder into _forever_/Interface/AddOns. The expected path ends in WuberReboot/WuberReboot.toc. Disable the original Wuber during a test to avoid confusing the two. No desktop app, login credentials, web endpoint or persistent database are needed.
 
-## For players
-Read the [player guide](docs/PLAYER-GUIDE.md).
+* **/wrb demo** opens a local public-listing preview. Try BRM or Ratchet. Click a Warlock and request a summon. The demo simulates an acceptance. Switch to Summoner and try 99s 99c, then 1g. The preview requires 10,000 copper with no promotions or account exceptions. All names and queues are fixtures. It never sends messages.
+* **/wrb** toggles the window. The default session coordinates free summons in your own group or raid. The upper-right scope button switches between your group and guild. Open the window on both clients and select the same scope before sharing. **/wrb live** exits the demo.
+* **World Map** opens the client's existing map at the selected destination when supported. Use M as a fallback. A large portal has offers, a small portal is a known destination. Click a portal, then close the map. Selection alone sends nothing. Pins use approximate destination coordinates, never the Warlock's exact position.
+* **Summoner** checks class, group count and shard inventory. Two other group members are required. The game still decides who can assist, spell readiness, distance and eligibility. Share once for three minutes. Refresh manually to update the displayed queue. Accept or decline a request, group up, cast manually and mark complete. The addon cannot confirm arrival.
+* **/wrb off** ends listening and removes pins outside combat. Stop active shares and finish or cancel open requests first. Closing the window alone leaves listening active until off or reload.
 
-In game, type `/wuber` (or `/ride`) to open Wuber. Useful subcommands: `/wuber advanced` (Simple/Advanced mode), `/wuber drive`, `/wuber price`, `/wuber ping`, `/wuber map`, `/wuber minimap`, `/wuber status`, `/wuber tips`, `/wuber why`, `/wuber updates`, `/wuber bug`, `/wuber test`, and `/wuber emblem`.
+## Scope and privacy
 
-In Settings under Window, the `Theme` control switches the Wuber window live without `/reload` (`Classic`, `Daylight`, `Night`, `Fel`).
+No public paid discovery runs in the game. [Blizzard's UI policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534) prohibits advertising goods and services. The [organized services policy](https://us.forums.blizzard.com/en/wow/t/policy-update-for-organized-in-game-services-january-2022/1176836) is also relevant. This prototype makes no claim of policy approval. Private mode allows only zero-cost coordination. Keep the priced public flow offline pending clarification.
 
-## Install
-1. Get the latest version from [Wuber on CurseForge](https://www.curseforge.com/wow/addons/wuber) (or download the release zip from this repository's Releases when it has one).
-2. Unzip so that the folder `Wuber` sits inside your game's `Interface\AddOns` folder.
-3. Start the game, tick Wuber on the AddOns list and type `/wuber`.
+Clicking Share sends your character's availability, named destination, listing ID, zero price and queue length via an addon message to the selected group, raid or guild. The channel is visible to other addons listening there. Requests and replies use targeted addon whispers. No login or periodic broadcasts, public channels, founder contacts, privileged ranking, chat scans, automatic invitations, trades or spell casts. No interoperability with original Wuber. Guild reception requires an available guild roster. Pending requests expire after three minutes and accepted requests after ten. Group changes or dropped messages can leave stale entries until expiry.
 
-To run from a clone of this repository, copy (or link) the `Wuber` folder from the repository into `Interface\AddOns`.
+## Reproduce the checks
 
-## Run the checks
-Wuber has a fake copy of the game's API, so the whole addon is tested without starting the game.
+Use Python with the packages in tests/requirements.txt from the repository root.
 
-You need Lua 5.1 (not LuaJIT; the tests rely on 5.1's table order), Python 3, and Git Bash on Windows. See [docs/RUNNING-TESTS.md](docs/RUNNING-TESTS.md) for setup, what a pass looks like and where failures are written.
+~~~sh
+python -m pip install -r tests/requirements.txt
+python tests/verify.py
+python tests/capture.py captures
+python tests/package.py build
+~~~
 
-    lua5.1 tools/check.lua                       # syntax, globals and bytecode
-    lua5.1 tests/run.lua "<text>"                # only tests whose name contains the text
-    lua5.1 tests/run.lua                         # every test (serial)
-    WUBER_LUA=lua5.1 bash tools/suite-par.sh .   # the whole suite in parallel shards
-    lua5.1 tools/layout-check.lua                # screens: nothing clipped or covered
-    python scrub-check.py . --patterns scrub-patterns.public.txt   # no personal data in the tree
-    python test_scrub_check.py                   # tests for the scrub checker itself
+The simulator loads the actual TOC in Lua 5.1. Independent Lua states exchange packets through simulated CHAT_MSG_ADDON events. The capture script paints the running frame tree with the shipped TGA textures at 2× resolution. Font substitution uses Georgia and Trebuchet MS on Windows or DejaVu on Linux. The simulator does not render Blizzard's world or prove native font metrics, combat restrictions, server delivery or spell operation. Rebuild the included original textures with python tests/art.py if needed.
 
-## Layout
-- `Wuber/`: the addon (Core, Net, Drive, UI, FX, Theme, Media).
-- `tests/`: the fake game (tests/harness.lua) and the tests.
-- `tools/`: checks and the scripts that draw the textures.
-- `lab/`: an in-game test addon for what only the real game can show (the addon itself never mentions it).
-- `brand/`: logo art (not shipped in the addon).
-- `streamer-kit/`: OBS scenes, overlays and guides for players who stream with Wuber (not part of the addon; see its README).
-- `ARCHITECTURE.md`: what each file does and what it may use.
-- `AGENTS.md`, `ROLES.md`, `CODE-RULES.md`: how a person or an AI assistant should work in this repository.
+## Remaining client checks
 
-## Contributing
-Work is tracked in the Issues tab. Open a branch, make the change with a test, open a pull request. Any new words that players see need the maintainer's approval first. See CONTRIBUTING.md.
+1. On Forever, verify login, /wrb demo, Escape, resizing via UI scale, typing and mouse-wheel navigation without Lua errors. Check faction filtering and portal alignment on the real map during pan and zoom.
+2. Have a Warlock with a shard, two nearby assistants and a rider open the same private scope. Verify the listing, request, accept, manual ritual, arrival and completion. Repeat cancellation and withdrawal. Check the recipient's name with a Forever surname.
+3. Verify in combat that sends and map changes are blocked, that leaving combat restores pins, and that /wrb off removes them. Check no saved state across reloads.
 
-## Credits
-Font: Inter (SIL Open Font License 1.1). Logo art by Anita Lift. Arcane effects pack: six pieces from the Google pack and three from the Claude pack, rendered with Blender (see docs/FX-REPORT.md).
-
-## Licence
-GNU General Public License, version 3 only (GPL-3.0-only; see LICENSE). Releases tagged before this change stay under the MIT License. Inter fonts are under the SIL Open Font License; the art and logo are not relicensed (see NOTICE and docs/THIRD-PARTY.md).
-World of Warcraft is a trademark of Blizzard Entertainment; Wuber is not affiliated with Blizzard.
+These client checks remain open. No release to CurseForge has been made.
