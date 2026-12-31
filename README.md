@@ -18,6 +18,7 @@ Copy the WuberReboot folder to _forever_/Interface/AddOns. Check that the path e
 - **/wrb serve** opens the Summoner tab. Group with two assistants, carry a Soul Shard, set a fare of at least 1g and choose Go online. Availability lasts 15 minutes. Updating the fare invalidates unused quotes. Existing requests retain the agreed price.
 - **/wrb group** and **/wrb guild** coordinate free summons. Both players should open the same scope before sharing. Group and guild listings last three minutes. **/wrb public** returns to the public channel.
 - **/wrb profile**, **/wrb history** and **/wrb settings** open your personal pages. Profile and settings do not join a channel on their own.
+- **Settings → Crew** lets you save two assistants from your group and pause public discovery when either is missing. Assign shortcuts under **Key Bindings → Wuber Reboot** in the game options.
 - **/wrb off** stops listening and removes pins. Stop listing and finish requests first. Closing the window alone leaves the session running.
 
 When the Warlock marks an accepted request complete, a one-to-five-star prompt opens automatically. Rate only once you have arrived or choose Skip. No score is sent until you choose one. A received rating is accepted only once from the booked rider within three minutes. The driver title advances after a matching ritual and arrival report, once per rider per UTC day. The public rank and average are self-reported by the other addon. They are not independently verified and never affect price order.
